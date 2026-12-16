@@ -1,0 +1,3126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>灵犀公寓 v0.1</title>
+<script>
+  /* ===== 上线前只改这一行：填你的 CloudBase 后端地址（以 /api 结尾）=====
+     例：window.LINGXI_API = 'https://你的环境ID.service.tcloudbase.com/api';
+     留空 = 纯本地试玩（数据只存在这台手机的浏览器里）。 */
+  window.LINGXI_API = '';
+</script>
+<link rel="preconnect" href="https://media.doubao.com" crossorigin>
+<link rel="preload" as="image" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8t7b3YrmoC42qx88mIcn9menYb">
+<link rel="preload" as="image" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GDfkb3T5loSplUxplCSc2J2ynue">
+<style>
+  :root{
+    --paper:#FFF6E4;
+    --paper2:#F6E7CD;
+    --ink:#4A3421;
+    --ink2:#8A6A46;
+    --gold:#D9A24B;
+    --gold-d:#B8812F;
+    --water:#7CC8E8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:#241509;
+    overflow:hidden;
+    user-select:none;
+  }
+  body::before{
+    content:"";position:fixed;inset:-30px;z-index:0;
+    background:url(https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GDfkb3T5loSplUxplCSc2J2ynue) center/cover no-repeat;
+    filter:blur(26px) brightness(.55) saturate(1.15);
+    transform:scale(1.06);
+  }
+  #app{
+    position:relative;z-index:1;
+    height:100%;
+    display:flex;flex-direction:column;
+    max-width:520px;margin:0 auto;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 8px;
+    flex:none;
+  }
+  .brand{
+    display:flex;align-items:center;gap:6px;white-space:nowrap;
+    flex:1 1 auto;min-width:0;overflow:hidden;
+    font-size:14.5px;font-weight:800;color:#FFEBC8;
+    letter-spacing:.4px;
+    text-shadow:0 2px 6px rgba(0,0,0,.45);
+  }
+  .brand #brandTxt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .brand .logo{
+    flex:none;width:24px;height:24px;border-radius:9px;
+    background:linear-gradient(160deg,#FFE1A8,#D9A24B);
+    display:grid;place-items:center;font-size:14px;
+    box-shadow:0 2px 0 rgba(120,80,30,.5);
+  }
+  .hud-right{display:flex;align-items:center;gap:4px;flex:none;}
+  .hud-right .mail{width:28px;height:28px;font-size:14px;border-radius:10px;}
+  .hud-right .coin{padding:4px 9px 4px 6px;font-size:14px;}
+  .hud-right .coin .lingxi{width:20px;height:20px;}
+  .hud .back{flex:none;}
+  .coin{
+    display:flex;align-items:center;gap:5px;
+    background:linear-gradient(180deg,#FFF9EC,#F4E3C4);
+    border-radius:999px;padding:5px 11px 5px 7px;
+    font-weight:800;font-size:15px;color:#5B3D18;
+    box-shadow:0 3px 0 #C9A469,0 6px 14px rgba(0,0,0,.3);
+  }
+  .coin .lingxi{width:22px;height:22px;object-fit:contain;display:block;
+    filter:drop-shadow(0 1px 1px rgba(120,80,20,.35));}
+  .coin .unit{font-size:10px;font-weight:700;color:#8A6A3C;letter-spacing:.5px;
+    background:rgba(200,160,90,.16);border-radius:999px;padding:2px 6px;margin-left:1px;}
+  .coin.pop{animation:coinPop .32s ease;}
+  .mail{
+    position:relative;width:30px;height:30px;border-radius:11px;border:none;padding:0;
+    display:grid;place-items:center;font-size:15px;cursor:pointer;
+    background:linear-gradient(180deg,#FFF9EC,#F0DCB8);
+    box-shadow:0 3px 0 #C9A469,0 5px 12px rgba(0,0,0,.28);
+  }
+  .mail .dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;
+    background:#E4572E;box-shadow:0 0 0 2px #FFF9EC;}
+  .mail:active{transform:translateY(2px);box-shadow:0 1px 0 #C9A469;}
+  @keyframes coinPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+  .mute{
+    width:30px;height:30px;border-radius:11px;border:none;padding:0;
+    background:rgba(255,246,228,.92);font-size:14px;line-height:1;
+    box-shadow:0 3px 0 #C9A469;cursor:pointer;
+  }
+
+  /* ---------- 场景 ---------- */
+  .stagewrap{
+    flex:1;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .stagefill{position:relative;width:100%;max-width:520px;aspect-ratio:670/880;flex:none;}
+  .stage{
+    position:absolute;inset:0;
+    overflow:hidden;
+    background:#8EC3D6;
+  }
+  .stage .scene{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  }
+  .stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(30,15,0,.18) 100%);
+  }
+
+  /* ---------- 花盆单元 ---------- */
+  .cell{
+    position:absolute;
+    transform:translate(-50%,-100%);
+    aspect-ratio:765/585;
+    cursor:pointer;
+  }
+  .cell .pot{width:100%;display:block;pointer-events:none;}
+  .cell .shadow{
+    position:absolute;left:50%;bottom:2%;width:74%;height:8%;
+    transform:translateX(-50%);
+    background:radial-gradient(ellipse at 50% 50%,rgba(38,20,6,.55),rgba(38,20,6,0) 72%);
+    filter:blur(3px);pointer-events:none;
+  }
+  .cell .plant{
+    position:absolute;left:50%;bottom:76%;
+    transform:translateX(-50%);
+    width:auto;pointer-events:none;
+    transform-origin:50% 100%;
+    backface-visibility:hidden;
+  }
+  .cell.s1 .plant{height:72%;}
+  .cell.s2 .plant{height:92%;}
+  .cell.s3 .plant{height:112%;}
+  .cell.growing .plant{animation:sway 3.4s ease-in-out infinite;}
+  @keyframes sway{0%,100%{transform:translateX(-50%) rotate(-1.6deg)}50%{transform:translateX(-50%) rotate(1.6deg)}}
+  .cell.ripe .plant{animation:ripeHop 1.5s ease-in-out infinite;}
+  @keyframes ripeHop{
+    0%,100%{transform:translateX(-50%) scale(1)}
+    50%{transform:translateX(-50%) translateY(-3%) scale(1.05)}
+  }
+  .cell .badge{
+    position:absolute;top:-2%;right:-2%;
+    width:17px;height:17px;border-radius:50%;
+    display:grid;place-items:center;font-size:9px;font-weight:800;
+    background:#FFF3C4;color:#9A7222;
+    box-shadow:0 2px 4px rgba(0,0,0,.3);
+    opacity:0;transform:scale(.5);transition:.2s;
+  }
+  .cell.ripe .badge{opacity:1;transform:scale(1);}
+  .cell.thirsty .badge{opacity:1;transform:scale(1);background:#E6F6FF;color:#2E7FA8;
+    animation:blink 1.3s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:.45}50%{opacity:1}}
+  .cell .bar{
+    position:absolute;left:14%;right:14%;bottom:-6.5%;
+    height:5px;border-radius:99px;
+    background:rgba(28,16,4,.62);
+    box-shadow:0 1px 3px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.18);
+    overflow:hidden;opacity:0;transition:opacity .2s;
+    pointer-events:none;z-index:8;
+  }
+  .cell.thirsty .bar{background:rgba(96,38,10,.62);}
+  .cell.nowater .bar{opacity:0!important;}
+  .cell.growing .bar{opacity:1;}
+  .cell .bar i{
+    display:block;width:100%;height:100%;border-radius:99px;
+    transform:scaleX(0);transform-origin:left center;
+    transition:transform .25s linear;
+    background:linear-gradient(90deg,#BFF0FF,#35A8DC);
+    box-shadow:0 0 6px rgba(90,205,245,.75);
+  }
+  .cell .hit{position:absolute;left:-2%;right:-2%;top:-40%;bottom:-4%;}
+
+  .cell .buff{
+    position:absolute;left:-6%;top:-9%;width:16px;height:16px;border-radius:50%;
+    display:none;align-items:center;justify-content:center;font-size:10.5px;line-height:1;
+    background:linear-gradient(180deg,#FFF9E4,#FFE9B8);border:1.5px solid #DDB56B;
+    box-shadow:0 2px 5px rgba(80,45,10,.35);z-index:7;cursor:pointer;pointer-events:auto;
+  }
+  .cell.hasbuff .buff{display:flex;}
+  .cell .lockicon{
+    position:absolute;right:-2%;top:10%;transform:none;
+    display:none;align-items:center;justify-content:center;z-index:9;
+    width:13px;height:13px;border-radius:50%;font-size:8px;line-height:1;
+    color:#FFE9BC;background:rgba(58,38,14,.82);box-shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+  .cell.locked .lockicon{display:flex;}
+  .cell.locked .pot{filter:grayscale(.45) brightness(.9);}
+  .gangline{font-size:10px;font-weight:800;color:#B08A57;letter-spacing:.4px;min-height:12px;}
+  .plate .gangline{color:#C79A5E;font-size:11px;margin-top:1px;}
+  .roomcard .gangline{margin-top:1px;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fcard .gangline{font-size:9px;color:#B99A6E;}
+
+  /* ---------- 提示条 ---------- */
+  .hint{
+    flex:none;display:flex;align-items:center;gap:7px;
+    margin:6px 12px 0;
+    background:rgba(255,246,228,.94);
+    border-radius:14px;padding:7px 10px;
+    box-shadow:0 3px 0 rgba(150,110,60,.45);
+  }
+  .hint .chick{font-size:17px;flex:none;animation:hop 2.6s ease-in-out infinite;}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .hint .txt{font-size:11px;line-height:1.35;color:#6B4E2E;font-weight:600;}
+  .hint .txt.bump{animation:bump .35s ease;}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+  /* ---------- 底部操作 ---------- */
+  .dock{
+    flex:none;
+    padding:9px 12px calc(env(safe-area-inset-bottom) + 10px);
+  }
+  .seedbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .seed{
+    display:flex;align-items:center;gap:7px;
+    background:linear-gradient(180deg,#FFFBF1,#F7E9CE);
+    border-radius:15px;padding:6px 8px;
+    border:2px solid transparent;
+    box-shadow:0 4px 0 rgba(150,110,60,.5);
+    cursor:pointer;transition:transform .12s,border-color .15s;
+    min-width:0;
+  }
+  .seed:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(150,110,60,.5);}
+  .seed.on{border-color:#E7B45C;box-shadow:0 4px 0 rgba(150,110,60,.5),0 0 0 3px rgba(231,180,92,.28);}
+  .seed.poor{opacity:.5;}
+  .seed .pic{width:30px;height:30px;flex:none;display:grid;place-items:center;overflow:hidden;}
+  .seed .pic img{max-width:100%;max-height:100%;object-fit:contain;}
+  .seed .info{min-width:0;}
+  .seed .nm{font-size:11px;font-weight:800;color:#5A3D22;white-space:nowrap;}
+  /* ---------- 异变抽取弹层 ---------- */
+  .mutlayer{
+    position:fixed;inset:0;z-index:130;display:none;
+    align-items:center;justify-content:center;padding:22px;
+    background:radial-gradient(circle at 50% 42%,rgba(80,44,8,.72),rgba(24,12,2,.9));
+    backdrop-filter:blur(3px);
+  }
+  .mutlayer.show{display:flex;animation:mutFade .22s ease;}
+  @keyframes mutFade{from{opacity:0}to{opacity:1}}
+  .mutcard{
+    width:100%;max-width:330px;border-radius:26px;padding:16px 16px 18px;
+    background:linear-gradient(180deg,#FFFDF6,#FBEFD6);
+    box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 3px rgba(255,214,130,.55);
+    text-align:center;position:relative;
+    animation:mutPop .34s cubic-bezier(.2,1.3,.4,1);
+  }
+  @keyframes mutPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+  .muttag{
+    display:inline-block;font-size:11px;font-weight:900;color:#8A4B00;
+    background:linear-gradient(180deg,#FFE7A8,#FFC960);
+    border-radius:999px;padding:4px 12px;letter-spacing:1px;
+    box-shadow:0 2px 0 rgba(160,100,20,.35);
+  }
+  .mutpic{position:relative;display:grid;place-items:center;height:168px;margin:6px 0 2px;}
+  .mutpic::before{
+    content:'';position:absolute;width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,214,120,.85),rgba(255,214,120,0) 70%);
+    animation:holyPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes holyPulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+  .mutpic img{position:relative;max-height:160px;max-width:80%;
+    filter:drop-shadow(0 8px 12px rgba(60,30,0,.35));}
+  .mutname{font-size:17px;font-weight:900;color:#5B3D18;letter-spacing:1px;margin-top:2px;}
+  .mutsub{font-size:11px;color:#A98F6B;margin-top:3px;}
+  .mutnum{
+    font-size:38px;font-weight:900;color:#C8791C;letter-spacing:1px;
+    margin:10px 0 2px;font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 #FFE3A8;
+  }
+  .mutnum.rolling{color:#B58B54;}
+  .mutdraw{
+    margin-top:12px;width:100%;border:none;border-radius:16px;padding:13px;
+    font-family:inherit;font-size:15px;font-weight:900;color:#6B3E00;letter-spacing:2px;
+    background:linear-gradient(180deg,#FFDF95,#F6BE55);
+    box-shadow:0 4px 0 #C08B33;cursor:pointer;
+  }
+  .mutdraw:active{transform:translateY(2px);box-shadow:0 2px 0 #C08B33;}
+  .mutdraw.wait{filter:saturate(.6);}
+
+  /* ---------- 异变排行榜 ---------- */
+  .rankblock{background:#fff;border-radius:16px;padding:10px 11px;margin-bottom:9px;
+    box-shadow:0 3px 0 #EBDCC2;}
+  .rankhead{display:flex;align-items:center;gap:8px;}
+  .rankhead .ic{width:30px;height:30px;object-fit:contain;flex:none;background:#FFF6E2;border-radius:9px;}
+  .rankhead .nm{font-weight:800;color:#5B3D18;font-size:13.5px;}
+  .rankhead .cnt{font-size:10px;color:#A98F6B;font-weight:700;background:#FAF1DF;
+    border-radius:999px;padding:2px 7px;}
+  .rankhead .bst{margin-left:auto;font-weight:900;color:#C8791C;font-size:15px;}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;}
+  .chip{font-size:11px;font-weight:800;color:#8A6A3C;background:#FBF1DC;
+    border-radius:8px;padding:3px 7px;font-variant-numeric:tabular-nums;}
+  .chip.top{background:linear-gradient(180deg,#FFE7A8,#FFD070);color:#8A4B00;}
+  .chip.none{background:transparent;color:#C3B49A;font-weight:600;}
+  .rankrow{
+    display:flex;align-items:center;gap:10px;
+    background:#fff;border-radius:16px;padding:9px 12px;margin-bottom:8px;
+    box-shadow:0 3px 0 #EBDCC2;
+  }
+  .rankrow .ic{width:34px;height:34px;object-fit:contain;flex:none;
+    background:#FFF6E2;border-radius:11px;}
+  .rankrow .nm{font-weight:800;color:#5B3D18;font-size:14px;}
+  .rankrow .sc{margin-left:auto;text-align:right;}
+  .rankrow .sc b{font-size:17px;color:#C8791C;letter-spacing:.5px;}
+  .rankrow .sc span{display:block;font-size:10px;color:#A98F6B;}
+  .rankrow.best{background:linear-gradient(180deg,#FFF7E0,#FFEFC6);box-shadow:0 3px 0 #E4C079;}
+  .ranktop{display:flex;align-items:center;gap:8px;font-size:12px;color:#7A5A2E;
+    padding:6px 4px;border-bottom:1px dashed #EBDCC2;}
+  .ranktop:last-child{border-bottom:none;}
+  .ranktop .no{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:800;background:#F0E0C4;color:#8A6A3C;flex:none;}
+  .ranktop .no.g1{background:#FFD465;color:#7A4A00;}
+  .ranktop .no.g2{background:#E6E6E6;color:#5F5F5F;}
+  .ranktop .no.g3{background:#EFC49A;color:#7A4A18;}
+  .ranktop .nm{font-weight:700;color:#5B3D18;}
+  .ranktop .sc{margin-left:auto;font-weight:800;color:#C8791C;}
+  .seed .pr{font-size:10px;font-weight:700;color:#A5824E;white-space:nowrap;
+    display:flex;align-items:center;gap:3px;}
+  .seed .pr .ic{width:13px;height:13px;object-fit:contain;display:block;}
+  .row2{display:flex;gap:8px;margin-top:8px;}
+  .btn{
+    flex:1;border:none;border-radius:15px;padding:11px 10px;
+    font-family:inherit;font-size:13px;font-weight:800;color:#5B3D18;
+    background:linear-gradient(180deg,#FFE7B4,#F0CB86);
+    box-shadow:0 4px 0 #C69A55;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    cursor:pointer;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #C69A55;}
+  .btn.mini{flex:none;padding:11px 12px;font-size:12.5px;gap:4px;
+    background:linear-gradient(180deg,#FFF3D6,#F7E2BC);box-shadow:0 4px 0 #D6B57C;}
+  .btn.mini:active{box-shadow:0 2px 0 #D6B57C;}
+  .btn.mini.off{opacity:.5;}
+  .badge-n{
+    min-width:17px;height:17px;padding:0 5px;border-radius:9px;
+    background:#C4553C;color:#fff;font-size:10px;font-weight:800;
+    display:grid;place-items:center;
+  }
+  .badge-n.zero{display:none;}
+
+  /* ---------- 飘字 ---------- */
+  .float{
+    position:fixed;z-index:90;pointer-events:none;
+    font-weight:900;font-size:14px;color:#fff;
+    text-shadow:0 2px 0 #D08A22,0 3px 8px rgba(0,0,0,.35);
+    animation:floatUp 1s ease-out forwards;
+  }
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate(-50%,0) scale(.6)}
+    22%{opacity:1;transform:translate(-50%,-12px) scale(1.1)}
+    100%{opacity:0;transform:translate(-50%,-56px) scale(1)}
+  }
+  .float.mut{color:#FFF1B8;font-size:16px;
+    text-shadow:0 2px 0 #C8791C,0 0 14px rgba(255,196,84,.95),0 3px 10px rgba(0,0,0,.4);}
+  @keyframes mutGlow{
+    0%{filter:drop-shadow(0 0 0 rgba(255,210,110,0)) brightness(1)}
+    35%{filter:drop-shadow(0 0 12px rgba(255,214,110,1)) brightness(1.18)}
+    100%{filter:drop-shadow(0 0 0 rgba(255,210,110,0)) brightness(1)}
+  }
+  .cell.mutflash .pot{animation:mutGlow .9s ease-out;}
+  .drop{position:fixed;z-index:89;pointer-events:none;font-size:12px;
+    animation:dropOut .8s ease-out forwards;}
+  @keyframes dropOut{
+    0%{opacity:0;transform:translate(-50%,0) scale(.5)}
+    30%{opacity:1;transform:translate(-50%,-8px) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-30px) scale(.85)}
+  }
+
+  /* ---------- 仓库 ---------- */
+  .mask{
+    position:fixed;inset:0;z-index:100;background:rgba(30,16,4,.5);
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .mask.show{opacity:1;pointer-events:auto;}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:101;
+    max-width:520px;margin:0 auto;
+    background:linear-gradient(180deg,#FFF9EC,#FDF1DA);
+    border-radius:24px 24px 0 0;
+    padding:14px 15px calc(env(safe-area-inset-bottom) + 14px);
+    transform:translateY(110%);
+    transition:transform .28s cubic-bezier(.2,.9,.3,1);
+    max-height:78vh;overflow:auto;
+    box-shadow:0 -10px 30px rgba(0,0,0,.4);
+  }
+  .sheet.show{transform:translateY(0);}
+  .sheet h3{margin:0 0 3px;font-size:16px;display:flex;align-items:center;gap:6px;}
+  .sheet .sub{font-size:11px;color:var(--ink2);margin-bottom:11px;}
+  .good{
+    display:flex;align-items:center;gap:9px;
+    background:#fff;border-radius:15px;padding:8px 10px;
+    box-shadow:0 3px 0 #EBDCC2;margin-bottom:8px;
+  }
+  .good .pic{width:38px;height:38px;display:grid;place-items:center;flex:none;}
+  .good .pic img{max-width:100%;max-height:100%;object-fit:contain;}
+  .good .info{flex:1;min-width:0;}
+  .good .info b{font-size:12.5px;}
+  .good .info span{display:block;font-size:10.5px;color:var(--ink2);margin-top:2px;}
+  .good button{
+    border:none;font-family:inherit;font-weight:800;font-size:11.5px;
+    border-radius:11px;padding:8px 10px;color:#5B3D18;
+    background:linear-gradient(180deg,#FFDE9C,#F3C672);
+    box-shadow:0 3px 0 #CB9A4B;cursor:pointer;white-space:nowrap;
+  }
+  .empty-tip{text-align:center;font-size:12px;color:var(--ink2);padding:20px 0 6px;}
+  .total>span{display:flex;align-items:center;}
+  .total{
+    margin-top:10px;display:flex;align-items:center;justify-content:space-between;
+    font-size:12px;font-weight:700;color:var(--ink2);
+  }
+  .total b{color:#C08423;font-size:14px;margin-left:2px;}
+  .sellall{
+    border:none;font-family:inherit;font-size:11.5px;font-weight:800;
+    border-radius:11px;padding:8px 13px;color:#5B3D18;
+    background:linear-gradient(180deg,#FFDE9C,#F3C672);
+    box-shadow:0 3px 0 #CB9A4B;cursor:pointer;
+  }
+  .sellall:disabled{background:#EFE4D2;color:#BDAF98;box-shadow:0 3px 0 #DDD2C0;}
+  .close{
+    margin-top:11px;width:100%;border:none;border-radius:15px;padding:11px;
+    font-family:inherit;font-weight:800;font-size:13.5px;color:#5B3D18;
+    background:#fff;box-shadow:0 4px 0 #EBDCC2;cursor:pointer;
+  }
+  /* ================= 屏幕切换 ================= */
+  .screen{display:none;flex:1;min-height:0;flex-direction:column;position:relative;}
+  .screen.on{display:flex;}
+  .hud .back{
+    width:30px;height:30px;border-radius:10px;border:none;padding:0;margin-right:2px;
+    background:rgba(255,244,222,.92);color:#5B3D18;font-size:15px;font-weight:900;
+    box-shadow:0 2px 0 rgba(120,80,30,.45);cursor:pointer;flex:none;
+  }
+  .hud .back[hidden]{display:none;}
+  .brand .sub{font-size:10px;font-weight:700;color:#E8CFA4;letter-spacing:.5px;margin-left:2px;}
+
+  /* ================= 公寓门厅 ================= */
+  .lobby{
+    flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 10px;
+  }
+  .apart-head{
+    display:flex;align-items:center;gap:8px;padding:2px 2px 8px;
+  }
+  .apart-head h2{font-size:15px;margin:0;color:#FFEBC8;letter-spacing:1px;}
+  .apart-head .tip{font-size:10.5px;color:#E0C69B;margin-left:auto;}
+  .frd{
+    display:flex;align-items:center;gap:4px;border:none;border-radius:999px;padding:4px 9px;
+    font-family:inherit;font-size:10.5px;font-weight:800;color:#5B3D18;cursor:pointer;
+    background:linear-gradient(180deg,#FFE7B4,#F3CB86);box-shadow:0 2px 0 rgba(150,110,60,.45);
+  }
+  .frd .n{background:rgba(90,55,20,.16);border-radius:999px;padding:1px 5px;font-size:9.5px;}
+  .frd:active{transform:translateY(1px);}
+  .fs-title{font-size:10px;font-weight:800;color:#A98F6B;letter-spacing:1px;margin:6px 2px 7px;}
+  .frow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:9px 10px;
+    margin-bottom:8px;box-shadow:0 3px 0 #EBDCC2;}
+  .frow .fi{flex:1;min-width:0;}
+  .frow .fn{font-size:12.5px;font-weight:900;color:#5B3D18;}
+  .frow .fs{font-size:10px;color:#A98F6B;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .frow button{border:none;border-radius:9px;padding:6px 9px;font-family:inherit;font-size:10.5px;
+    font-weight:800;cursor:pointer;flex:none;}
+  .frow .go{color:#4A3410;background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 2px 0 #C08B33;}
+  .frow .del{color:#8A6A46;background:#F4E9D6;}
+  .floors{
+    display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;
+  }
+  .floors::-webkit-scrollbar{display:none;}
+  .floors button{
+    flex:none;border:none;border-radius:11px;padding:6px 12px;font-family:inherit;
+    font-size:12px;font-weight:800;color:#6B4A22;cursor:pointer;
+    background:linear-gradient(180deg,#FFF6E2,#F0DCB6);
+    box-shadow:0 3px 0 #C9A469;
+  }
+  .floors button.on{background:linear-gradient(180deg,#FFD98A,#F0B44F);color:#5A3300;
+    box-shadow:0 3px 0 #B8812F;}
+  .rooms{
+    flex:1;min-height:0;overflow-y:auto;padding:2px 0 12px;
+    display:grid;grid-template-columns:repeat(2,1fr);gap:9px;
+  }
+  .roomcard{
+    background:linear-gradient(180deg,rgba(255,248,235,.96),rgba(246,231,205,.96));
+    border-radius:16px;padding:10px 11px;cursor:pointer;position:relative;
+    box-shadow:0 4px 0 rgba(150,110,60,.45);
+    border:2px solid transparent;
+  }
+  .roomcard:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(150,110,60,.45);}
+  .roomcard .no{font-size:16px;font-weight:900;color:#5B3D18;letter-spacing:1px;}
+  .roomcard .nm{font-size:11.5px;color:#8A6A46;font-weight:700;margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px;}
+  .roomcard .who{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:10px;color:#A98F6B;}
+  .roomcard .dot{width:6px;height:6px;border-radius:50%;background:#8FBF6A;}
+  .roomcard .dot.b{background:#7FA9CF;}
+  .roomcard.empty{background:linear-gradient(180deg,rgba(60,40,22,.5),rgba(40,26,12,.5));
+    border:2px dashed rgba(255,225,170,.35);box-shadow:none;color:#EBD6B4;}
+  .roomcard.empty .no{color:#F3DFC0;}
+  .roomcard.empty .nm{color:rgba(235,214,180,.7);}
+  .roomcard.mine{border-color:#F2C46A;box-shadow:0 4px 0 rgba(150,110,60,.45),0 0 0 3px rgba(242,196,106,.28);}
+  .roomcard .tag{
+    position:absolute;top:8px;right:9px;font-size:9.5px;font-weight:800;color:#7A4A00;
+    background:linear-gradient(180deg,#FFE7A8,#FFC960);border-radius:999px;padding:2px 7px;
+  }
+
+  /* ================= 房间（图一） ================= */
+  .scene-fill{
+    position:absolute;inset:0;background-size:cover;background-position:center;
+    background-repeat:no-repeat;
+  }
+  .scene-fill.dim::after{
+    content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,16,4,.45),rgba(30,16,4,.15) 40%,rgba(30,16,4,.55));
+  }
+  .room-actions{
+    position:absolute;left:0;right:0;bottom:13%;display:flex;gap:9px;
+    justify-content:center;padding:0 16px;
+  }
+  .roomcfg{
+    position:absolute;left:12px;top:10px;border:none;border-radius:12px;padding:7px 12px;
+    font-family:inherit;font-size:11.5px;font-weight:800;color:#5B3D18;cursor:pointer;
+    background:rgba(255,246,228,.92);box-shadow:0 3px 0 rgba(150,110,60,.45);
+  }
+  .roomcfg:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(150,110,60,.45);}
+  @keyframes mblink{0%,100%{opacity:1}50%{opacity:.25}}
+  .matebar{
+    position:absolute;left:12px;top:44px;display:none;align-items:center;gap:6px;
+    border:none;border-radius:12px;padding:7px 12px;font-family:inherit;font-size:11px;
+    font-weight:800;color:#5B3D18;cursor:pointer;
+    background:linear-gradient(180deg,#FFE7B4,#F3CB86);box-shadow:0 3px 0 rgba(150,110,60,.45);
+  }
+  .matebar.on{display:flex;}
+  .matebar::before{content:"";width:7px;height:7px;border-radius:50%;background:#E8603C;animation:mblink 1.3s infinite;}
+  .matebar:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(150,110,60,.45);}
+  .approw{
+    display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:9px 11px;
+    margin-bottom:8px;box-shadow:0 3px 0 #EBDCC2;
+  }
+  .approw .an{font-size:13px;font-weight:900;color:#5B3D18;flex:none;}
+  .approw .as{font-size:10px;color:#A98F6B;flex:1;min-width:0;line-height:1.35;}
+  .approw button{
+    border:none;border-radius:9px;padding:6px 10px;font-family:inherit;font-size:10.5px;
+    font-weight:800;cursor:pointer;flex:none;
+  }
+  .approw .yes{color:#4A3410;background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 2px 0 #C08B33;}
+  .approw .no{color:#8A6A46;background:#F4E9D6;}
+  .movebar{
+    display:none;align-items:center;gap:8px;margin:0 12px 8px;padding:9px 12px;
+    border-radius:14px;background:linear-gradient(180deg,#FFE7B4,#F3CB86);
+    font-size:11.5px;font-weight:800;color:#5B3D18;
+    box-shadow:0 3px 0 rgba(150,110,60,.45);
+  }
+  .movebar.on{display:flex;}
+  .movebar button{
+    margin-left:auto;border:none;border-radius:9px;padding:5px 10px;font-family:inherit;
+    font-size:11px;font-weight:800;color:#5B3D18;background:#FFF6E2;cursor:pointer;
+    box-shadow:0 2px 0 #D6B57C;
+  }
+  .bigbtn{
+    flex:1;max-width:150px;border:none;border-radius:18px;padding:14px 6px;
+    font-family:inherit;font-size:13.5px;font-weight:900;color:#5B2D00;letter-spacing:2px;
+    background:linear-gradient(180deg,#FFEAB4,#F6C86E);
+    box-shadow:0 5px 0 #C08B33,0 10px 22px rgba(0,0,0,.35);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+  }
+  .bigbtn span.em{font-size:19px;}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #C08B33;}
+  .plate{
+    position:absolute;left:50%;top:12%;transform:translateX(-50%);
+    background:linear-gradient(180deg,rgba(255,246,228,.94),rgba(240,220,186,.94));
+    border-radius:16px;padding:9px 18px;text-align:center;min-width:150px;
+    box-shadow:0 4px 0 rgba(150,110,60,.5),0 10px 24px rgba(0,0,0,.3);
+  }
+  .plate .no{font-size:17px;font-weight:900;color:#5B3D18;letter-spacing:2px;}
+  .plate .nm{font-size:12px;color:#8A6A46;font-weight:700;margin-top:2px;}
+  .plate .mates{font-size:10px;color:#A98F6B;margin-top:4px;}
+
+  /* ================= 展示栏 ================= */
+  .wall-wrap{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+    background:url(https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8t7b3YrmoC42qx88mIcn9menYb) center/cover no-repeat;}
+  .wall-wrap::before{content:"";position:absolute;inset:0;background:rgba(28,14,4,.55);}
+  .wall-wrap>*{position:relative;}
+  .wall-title{text-align:center;font-size:12px;color:#EBD6B4;letter-spacing:2px;padding-bottom:8px;font-weight:800;}
+  .wall-view{position:relative;width:100%;aspect-ratio:1200/695;
+    background-size:cover;background-position:center;background-repeat:no-repeat;}
+  .cardrow{
+    position:absolute;left:9%;right:9%;top:22%;bottom:26%;
+    display:flex;gap:2.4%;align-items:stretch;
+  }
+  .fcard{
+    flex:1;min-width:0;border-radius:14px;position:relative;cursor:pointer;overflow:hidden;
+    background:linear-gradient(160deg,rgba(255,252,242,.95),rgba(247,231,200,.92));
+    box-shadow:0 6px 16px rgba(90,50,10,.28),inset 0 0 0 2px rgba(255,255,255,.6);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:5% 5%;
+  }
+  .fcard::after{ /* 闪卡光泽 */
+    content:"";position:absolute;inset:-40%;
+    background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 60%);
+    animation:shine 3.6s ease-in-out infinite;pointer-events:none;
+  }
+  @keyframes shine{0%{transform:translateX(-60%)}55%{transform:translateX(60%)}100%{transform:translateX(60%)}}
+  .fcard img{width:52%;max-height:40%;object-fit:contain;}
+  .fcard .cn{font-size:9.5px;font-weight:800;color:#7B5A2E;}
+  .fcard .cs{font-size:12px;font-weight:900;color:#C8791C;font-variant-numeric:tabular-nums;
+    letter-spacing:.3px;white-space:nowrap;}
+  .fcard .cr{font-size:8.5px;line-height:1.25;color:#8A6A46;font-weight:700;width:100%;
+    text-align:center;word-break:break-all;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .fcard.none{opacity:.72;}
+  .fcard.none .cs{color:#B8A488;font-size:11px;}
+
+  /* 选分列表 */
+  .pickrow{
+    display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;border:none;
+    font-family:inherit;
+    padding:10px 12px;margin-bottom:8px;box-shadow:0 3px 0 #EBDCC2;cursor:pointer;
+  }
+  .pickrow.on{background:linear-gradient(180deg,#FFF3D2,#FFE6AE);box-shadow:0 3px 0 #E4C079;}
+  .pickrow .sc{font-size:17px;font-weight:900;color:#C8791C;font-variant-numeric:tabular-nums;}
+  .pickrow .dt{font-size:10px;color:#A98F6B;margin-left:auto;}
+  .pickrow .cur{font-size:10px;font-weight:800;color:#8A4B00;background:#FFE0A0;
+    border-radius:999px;padding:2px 7px;}
+
+  /* ================= 访客条 ================= */
+  #screenBalcony.visit .seedbar,
+  #screenBalcony.visit #harvestAllBtn{display:none;}
+  .visitbar{
+    flex:none;display:flex;align-items:center;gap:8px;padding:6px 14px 2px;
+    font-size:11.5px;color:#FFE6BD;font-weight:700;
+  }
+  .visitbar[hidden]{display:none;}
+  .visitbar b{color:#FFD98A;}
+  .visitbar #visitWho{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .visitbar .esc{flex:none;border:none;border-radius:10px;padding:6px 9px;font-family:inherit;
+    font-size:10.5px;font-weight:800;color:#5B3D18;cursor:pointer;
+    background:linear-gradient(180deg,#FFF6E2,#F0DCB6);box-shadow:0 2px 0 #C9A469;
+  }
+
+  /* ================= 排行榜 tabs / 前三特效 ================= */
+  .tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tabs button{
+    flex:none;border:none;border-radius:12px;padding:7px 14px;font-family:inherit;
+    font-size:12px;font-weight:800;color:#6B4A22;cursor:pointer;
+    background:linear-gradient(180deg,#FFF6E2,#F0DCB6);box-shadow:0 3px 0 #C9A469;
+    display:flex;align-items:center;gap:5px;
+  }
+  .tabs button img{width:16px;height:16px;object-fit:contain;}
+  .tabs button.on{background:linear-gradient(180deg,#FFD98A,#F0B44F);box-shadow:0 3px 0 #B8812F;}
+  .rkrow{
+    display:flex;align-items:center;gap:9px;background:#fff;border-radius:15px;
+    padding:9px 11px;margin-bottom:8px;box-shadow:0 3px 0 #EBDCC2;position:relative;
+    overflow:hidden;
+  }
+  .rkrow .no{
+    width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:11px;font-weight:900;background:#F0E0C4;color:#8A6A3C;
+  }
+  .rkrow .rm{flex:1;min-width:0;}
+  .rkrow .rm b{font-size:12.5px;color:#5B3D18;font-weight:800;display:block;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rkrow .rm span{font-size:10px;color:#A98F6B;}
+  .rkrow .sc{font-size:16px;font-weight:900;color:#C8791C;font-variant-numeric:tabular-nums;}
+  .rkrow.t1{background:linear-gradient(120deg,#FFF3C8,#FFE09A 55%,#FFD37A);
+    box-shadow:0 3px 0 #D9A24B,0 0 18px rgba(255,196,84,.75);}
+  .rkrow.t1 .no{background:linear-gradient(180deg,#FFE79B,#F0A93C);color:#6B3700;
+    box-shadow:0 0 10px rgba(255,190,60,.9);}
+  .rkrow.t1::after{content:"";position:absolute;inset:-40%;pointer-events:none;
+    background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.85) 50%,transparent 58%);
+    animation:shine 3s ease-in-out infinite;}
+  .rkrow.t2{background:linear-gradient(120deg,#F4F7FA,#E4EBF2 60%,#DCE5EE);
+    box-shadow:0 3px 0 #AEBECD,0 0 14px rgba(190,210,230,.6);}
+  .rkrow.t2 .no{background:linear-gradient(180deg,#EFF4F9,#C3D0DC);color:#4A5C6C;}
+  .rkrow.t3{background:linear-gradient(120deg,#FBEFE2,#F3DFC8 60%,#EBD2B4);
+    box-shadow:0 3px 0 #C79E76,0 0 14px rgba(230,180,120,.55);}
+  .rkrow.t3 .no{background:linear-gradient(180deg,#F6DDC2,#D2A87E);color:#6B4520;}
+  .rkrow.me{outline:2px solid rgba(242,196,106,.9);}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <button class="back" id="backBtn" hidden>‹</button>
+    <div class="brand"><span class="logo">🪴</span><span id="brandTxt">灵犀公寓</span></div>
+    <div class="hud-right">
+      <button class="mail" id="friendBtn" aria-label="好友">👥<i class="dot" id="friendDot" hidden></i></button>
+      <button class="mail" id="rankBtn" aria-label="排行榜">🏆</button>
+      <button class="mail" id="mailBtn" aria-label="邮箱">📮</button>
+      <button class="mute" id="noticeBtn" aria-label="公告">📢</button>
+      <div class="coin" id="coinBox"><img class="lingxi" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YurFb12fpoeNfCxpxX3c6Q5mnfT" alt=""><span id="coinNum">100</span></div>
+    </div>
+  </header>
+
+  <!-- ========== 门厅：选房 ========== -->
+  <section class="screen on" id="screenLobby">
+    <div class="lobby">
+      <div class="movebar" id="moveBar">🧳 正在换房：选一间空房搬过去<button id="moveCancelBtn">取消</button></div>
+      <div class="apart-head">
+        <h2>灵犀公寓 · 择居</h2>
+
+        <span class="tip" id="lobbyTip">6 层 · 每层 12 间</span>
+      </div>
+      <div class="floors" id="floors"></div>
+      <div class="rooms" id="roomGrid"></div>
+    </div>
+  </section>
+
+  <!-- ========== 房间内景 ========== -->
+  <section class="screen" id="screenRoom">
+    <div class="scene-fill dim" id="roomScene" style="background-image:url('https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8t7b3YrmoC42qx88mIcn9menYb')"></div>
+    <div class="plate">
+      <div class="no" id="plateNo">601</div>
+      <div class="nm" id="plateName">拾光小院</div>
+      <div class="mates" id="plateMates">合住 · 青禾</div>
+      <div class="gangline" id="plateGang"></div>
+    </div>
+    <button class="roomcfg" id="roomCfg">⚙︎ 房间设置</button>
+    <button class="roomcfg" id="gangBtn" style="left:auto;right:12px;top:10px">🏯 帮派认证</button>
+    <button class="matebar" id="mateBar">邻居申请合住</button>
+    <div class="room-actions">
+      <button class="bigbtn" id="toBalcony"><span class="em">🪴</span>阳台</button>
+      <button class="bigbtn" id="toBoard"><span class="em">🖼️</span>展示栏</button>
+      <button class="bigbtn" id="toVisit"><span class="em">🚪</span>串门</button>
+    </div>
+  </section>
+
+  <!-- ========== 阳台（种植） ========== -->
+  <section class="screen" id="screenBalcony">
+    <div class="visitbar" id="visitBar" hidden>
+      <span id="visitWho">串门中</span>
+      <button class="esc" id="visitBoard" style="margin-left:auto">看展示栏</button>
+      <button class="esc" id="leaveVisit">回自己家</button>
+      <button class="esc" id="visitLobby" style="background:#FFE7B4">🏠 门厅</button>
+    </div>
+    <div class="stagewrap">
+      <div class="stagefill"><div class="stage" id="stage">
+        <img class="scene" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GDfkb3T5loSplUxplCSc2J2ynue" alt="">
+        <div id="cells"></div>
+      </div></div>
+    </div>
+    <div class="hint">
+      <span class="chick">🐤</span>
+      <span class="txt" id="bubble">点花盆：空盆播种 · 生长中浇水 · 成熟收获</span>
+    </div>
+    <footer class="dock">
+      <div class="seedbar" id="seedbar"></div>
+      <div class="row2">
+        <button class="btn mini" id="waterAllBtn">💧 一键浇水</button>
+        <button class="btn mini" id="harvestAllBtn">🌾 一键收获</button>
+        <button class="btn" id="marketBtn">🧺 仓库 <span class="badge-n zero" id="bagCount">0</span></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ========== 展示栏 ========== -->
+  <section class="screen" id="screenBoard">
+    <div class="wall-wrap">
+      <div class="wall-title">🖼 我的展示栏</div>
+      <div class="wall-view" id="wallView" style="background-image:url('https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HWe9bjcCKo5ZuKxIm2EcBFfzn5f')">
+        <div class="cardrow" id="cardRow"></div>
+      </div>
+      <div style="text-align:center;font-size:11px;color:#E4CBA3;padding:10px 16px 0" id="boardTip">
+        点闪卡可换成你已获得的其它分数 · 串门的人也能看到
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="mutlayer" id="mutLayer">
+  <div class="mutcard">
+    <span class="muttag">✨ 异变出现</span>
+    <div class="mutpic"><img id="mutImg" alt=""></div>
+    <div class="mutname" id="mutName">翡翠白菜</div>
+    <div class="mutsub">点一下抽取它的分值（1 ~ 999999）</div>
+    <div class="mutnum" id="mutNum">?</div>
+    <button class="mutdraw" id="mutDraw">抽取分数</button>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+
+<div class="sheet" id="mateSheet">
+  <h3>🤝 合住申请</h3>
+  <div class="sub">同意后：产量 ×2 · 卖菜灵犀币与室友一人一半 · 排行榜挂两个人的名字</div>
+  <div id="mateList"></div>
+  <button class="close" id="mateClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2">收起</button>
+</div>
+
+<div class="sheet" id="roomSheet">
+  <h3>🏠 房间设置 · <span id="rsNo">602</span></h3>
+  <div class="sub">房间名会显示在房间号下面，串门的人也能看到</div>
+  <input id="rsName" maxlength="8" placeholder="给小屋取个名字"
+    style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+    font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:12px">
+  <div style="display:flex;gap:9px;margin-bottom:14px">
+    <button class="pickrow" id="rsAlone" style="flex:1;margin:0;justify-content:center"><b style="font-size:13px;color:#5B3D18">单人入住</b></button>
+    <button class="pickrow" id="rsShare" style="flex:1;margin:0;justify-content:center"><b style="font-size:13px;color:#5B3D18">双人入住</b></button>
+  </div>
+  <button class="close" id="rsSave" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">保存</button>
+  <button class="close" id="rsMove" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">换房（清空花盆作物）</button>
+  <button class="close" id="rsGang" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">🏯 帮派认证（解锁金纹盆）</button>
+  <button class="close" id="rsClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>
+  <div class="sub" style="text-align:center;margin:10px 0 0">灵犀公寓 v0.1</div>
+</div>
+
+<div class="sheet" id="moveSheet">
+  <h3>🏠 入住 <b id="moveNo">601</b></h3>
+  <div class="sub">给你的小屋取个名字，会显示在房间号下面</div>
+  <input id="moveName" maxlength="8" placeholder="比如 拾光小院"
+    style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+    font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:12px">
+  <div style="display:flex;gap:9px;margin-bottom:14px">
+    <button class="pickrow" id="moveAlone" style="flex:1;margin:0;justify-content:center">
+      <b style="font-size:13px;color:#5B3D18">独居</b>
+    </button>
+    <button class="pickrow" id="moveShare" style="flex:1;margin:0;justify-content:center">
+      <b style="font-size:13px;color:#5B3D18">找个室友</b>
+    </button>
+  </div>
+  <button class="close" id="moveGo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">确认入住</button>
+  <button class="close" id="moveCancel" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">再看看</button>
+</div>
+
+<div class="sheet" id="pickSheet">
+  <h3 id="pickTitle">选择展出分数</h3>
+  <div class="sub">展示栏是一面公开的墙，串门的人也能看到</div>
+  <div id="pickList"></div>
+  <button class="close" id="pickClose">收起</button>
+</div>
+
+<div class="sheet" id="visitSheet">
+  <h3 id="visitTitle">串门</h3>
+  <div class="sub" id="visitSub"></div>
+  <button class="close" id="visitGo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">敲门进去</button>
+  <button class="close" id="visitFrd" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">🤝 加为好友</button>
+  <button class="close" id="visitCancel" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">下次吧</button>
+</div>
+
+<div class="sheet" id="stealSheet">
+  <h3>👀 顺手摘一个？</h3>
+  <div class="sub" id="stealSub"></div>
+  <button class="close" id="stealGo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">偷走</button>
+  <button class="close" id="stealCancel" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">算了</button>
+</div>
+<div class="sheet" id="sheet">
+  <h3>🧺 我的仓库</h3>
+  <div class="sub">成熟作物可以在这里换成灵犀币</div>
+  <div id="goods"></div>
+  <div class="total"><span>预估总价 <b id="totalVal">0 灵犀币</b></span><button class="sellall" id="sellAll">全部出售</button></div>
+  <button class="close" id="closeSheet">回去继续照料</button>
+</div>
+
+<div class="sheet" id="rankSheet">
+  <h3>🏆 异变排行榜</h3>
+  <div class="sub">收获时有概率发生异变，分值越高越稀有（1 ~ 999999）</div>
+  <div id="rankList"></div>
+  <button class="close" id="closeRank">收下</button>
+</div>
+
+<div class="sheet" id="friendSheet">
+  <h3>👥 我的好友</h3>
+  <div class="sub">好友可以直接串门，不用敲门</div>
+  <div id="friendList"></div>
+  <button class="close" id="closeFriend" style="background:#fff;box-shadow:0 3px 0 #EBDCC2">收起</button>
+</div>
+
+<div class="sheet" id="noticeSheet">
+  <h3>📢 公寓公告</h3>
+  <div class="sub">灵犀公寓最新动态都在这里</div>
+  <div id="noticeList"></div>
+  <div class="approw" style="margin-top:4px">
+    <span class="an">音效</span>
+    <span class="as">播种、收获、抽奖的小声音</span>
+    <button class="no" id="soundToggle">—</button>
+  </div>
+  <button class="close" id="closeNotice" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:6px">知道啦</button>
+</div>
+
+<div class="sheet" id="gangSheet">
+  <h3>🏯 帮派认证</h3>
+  <div class="sub">填表认证后，第一排左边两只金纹盆会为你解锁；帮派名由管理员写入，会显示在你的房间号下面。</div>
+  <a class="close" id="gangGo" href="https://wj.qq.com/s2/29085871/iq2w/" target="_blank" rel="noopener"
+     style="display:block;text-align:center;text-decoration:none;color:#5B3D18;background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">去填写认证表</a>
+  <button class="close" id="lingxiDemo" style="background:#FFF;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">试玩：开通灵犀身份（四盆全开）</button>
+  <button class="close" id="gangClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">稍后再说</button>
+</div>
+
+<div class="sheet" id="buffSheet">
+  <h3 id="buffTitle">✨ 金纹盆增益</h3>
+  <div class="sub" id="buffDesc"></div>
+  <button class="close" id="buffClose">知道了</button>
+</div>
+
+<div class="sheet" id="mailSheet">
+  <h3>📮 灵犀邮箱</h3>
+  <div class="sub">活动奖励、补偿和公告都会寄到这里</div>
+  <div class="empty-tip">暂时没有新邮件，先去照料你的小菜园吧 🌿</div>
+  <button class="close" id="closeMail">知道啦</button>
+</div>
+
+<script>
+/* =========================================================================
+   窗边花盆农场 v2  ——  4×4 花盆架：播种 / 浇水 / 收获 / 出售
+   ========================================================================= */
+
+const ASSET = {
+ "assets/scene.jpg": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GDfkb3T5loSplUxplCSc2J2ynue",
+ "assets/pot-plain.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B17ybIoGcoNdAHxWB5xcM32Zn8e",
+ "assets/pot-gold.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Psd5b0GkAoOsNfxji9EcDVWynmJ",
+ "assets/mut-jade.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LF1hbVxL7ovVxHxDDPscy8Z3nse",
+ "assets/mut-crystal.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GheebYiZioMqgIx4qxicr9iqn0b",
+ "assets/mut-flame.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ELpvbDo4woaZQvxguvXcZYU6nMS",
+ "assets/cabbage-1.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HthGb1E4koBA7Tx6u84cHHOyntb",
+ "assets/cabbage-2.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FZsebxqyJoxmvFxDIOYcWdHwngD",
+ "assets/cabbage-3.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/G728bd6eOoV7IcxWtZ5cLPODnLg",
+ "assets/potato-1.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VM0WbWAcmoeGTix2898cFRjLnsb",
+ "assets/potato-2.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B8Kwb1PJAoRRy6xVDPXc92oZnwc",
+ "assets/potato-3.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WlpcbpR30ofoA8xfLrVcyhsanBg",
+ "assets/tomato-1.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/H41XbRtrKotkkTx9BS9ctUchnDb",
+ "assets/tomato-2.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Af57b63WoowjHWxSIUTc3dx8nIf",
+ "assets/tomato-3.png": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Ex7dbt2ZNoymLSxQJbkcM9X2ntJ"
+};
+
+/* ---------- 1. 作物 ---------- */
+const CROPS = {
+  cabbage: {name:'白菜', seed:10, unit:9,  total:14, yieldMin:2, yieldMax:3, icon:ASSET['assets/cabbage-3.png'],
+            mutName:'翡翠白菜', mutIcon:ASSET['assets/mut-jade.png']},
+  potato:  {name:'土豆', seed:24, unit:22, total:20, yieldMin:2, yieldMax:3, icon:ASSET['assets/potato-3.png'],
+            mutName:'水晶土豆', mutIcon:ASSET['assets/mut-crystal.png']},
+  tomato:  {name:'番茄', seed:45, unit:70, total:28, yieldMin:1, yieldMax:2, icon:ASSET['assets/tomato-3.png'],
+            mutName:'烈焰番茄', mutIcon:ASSET['assets/mut-flame.png']}
+};
+const CROP_KEYS = ['cabbage','potato','tomato'];
+const MOIST_SEC = 14;            // 一次浇水的有效生长时长
+const SAVE_KEY = 'lingxi_balcony_v1';
+
+/* ---------- 后端地址：?api=https://xxx 或 window.LINGXI_API，留空=纯本地试玩 ---------- */
+const API_BASE = String(
+  (new URLSearchParams(location.search).get('api') || window.LINGXI_API || '')
+).replace(/\/+$/, '');
+const ONLINE = !!API_BASE;
+
+/* ---------- 2. 花盆架布局（据背景图测量，单位：场景宽/高的百分比） ---------- */
+// 逐格测量：每排因透视不同，四列中心位置有位移
+const CELL_X = [
+  [13.7, 36.3, 56.6, 77.2],
+  [14.3, 36.2, 56.6, 77.3],
+  [16.0, 36.8, 55.6, 75.2],
+  [17.0, 37.0, 55.3, 74.0]
+];
+const CELL_Y = [32.9, 51.4, 66.9, 80.4];   // 每排盆底基线
+const POT_W = 11.8;                        // 盆宽（占场景宽）
+
+/* ---------- 3. 状态 ---------- */
+const N = 16;
+let state = {
+  coins: 100,
+  bag: {cabbage:0, potato:0, tomato:0},
+  seed: 'cabbage',
+  plots: Array.from({length:N},()=>({crop:null, growth:0, moist:0})),
+  muted: false,
+  mut: [],           // 异变记录 [{k, score, t}]
+  user: {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], gangName:'', pots:null, lingxi:false},    // 入住信息
+  board: {cabbage:0, potato:0, tomato:0},      // 展示栏上卡片的分数
+  friends: [],                                 // 好友房号
+  friendOut: [],                               // 我发出、等对方同意的申请 {id,due}
+  friendIn: [],                                // 别人申请加我 {id,t}
+  visitors: [],                                // 最近来访 {id,t}
+  pos: 'lobby',                                // 上次所在的界面
+  nb: {}                                       // 邻居家状态（偷菜标记等）
+};
+let PLOTS = [];                 // 当前正在查看的 16 个花盆（自己 / 邻居）
+function idx(r,c){ return r*4 + c; }
+function isSpecial(i){ return i < 4; }
+
+/* ---------- 金纹盆：锁位 + 随机增益 ---------- */
+const POT_DEFAULT_LOCKS = ['gang', 'gang', 'lingxi', 'lingxi'];   // 上排四只金纹盆
+const BUFFS = {
+  double:  {name:'产量翻倍', icon:'🌾', desc:'这一盆收获时产量 ×2'},
+  mut:     {name:'必定异变', icon:'🍀', desc:'这一盆收获必定异变，还能抽高分'},
+  instant: {name:'立刻成熟', icon:'⚡', desc:'种下就熟，马上可以收'},
+  fast:    {name:'成熟减半', icon:'⏩', desc:'生长时间只要一半'},
+  nosteal: {name:'无法被偷', icon:'🛡', desc:'别人来串门偷不走这一盆'},
+  nowater: {name:'无需浇水', icon:'💤', desc:'不用浇水也会一直长'}
+};
+const BUFF_KEYS = Object.keys(BUFFS);
+
+function potLock(i){
+  const list = (state.user && Array.isArray(state.user.pots)) ? state.user.pots : null;
+  if(list && list[i] && list[i].lock) return list[i].lock;
+  return POT_DEFAULT_LOCKS[i] || 'open';
+}
+function potUnlocked(i){
+  const lk = potLock(i);
+  if(lk === 'open') return true;
+  // 灵犀身份一开，四只金纹盆全解锁（左边两只帮派盆跟着开）
+  if(state.user.lingxi) return true;
+  if(lk === 'gang') return !!(state.user.gangName || '').trim();
+  if(lk === 'lingxi') return false;
+  return true;
+}
+function gangNameOf(){
+  const g = (state.user && state.user.gangName) ? String(state.user.gangName).trim() : '';
+  return g;
+}
+function gangLineHtml(){
+  const g = gangNameOf();
+  return g ? `<div class="gangline">🏯 ${escapeHtml(g)}</div>` : '<div class="gangline"></div>';
+}
+function showBuff(key){
+  const b = BUFFS[key];
+  if(!b) return;
+  document.getElementById('buffTitle').textContent = `${b.icon} 金纹盆 · ${b.name}`;
+  document.getElementById('buffDesc').textContent = b.desc + '。这只盆每次播种都会重新随机一种效果。';
+  maskEl.classList.add('show');
+  document.getElementById('buffSheet').classList.add('show');
+}
+function lockedPotTip(i){
+  const lk = potLock(i);
+  SFX.no();
+  if(lk === 'gang'){
+    toast('这只金纹盆要认证帮派后解锁 🏯');
+    openGangSheet();
+  }else{
+    toast('这只金纹盆是灵犀专属 ✨');
+  }
+  return true;
+}
+function openGangSheet(){
+  maskEl.classList.add('show');
+  document.getElementById('gangSheet').classList.add('show');
+  beep(560,.09,'sine',.04);
+}
+document.getElementById('gangClose').addEventListener('click', ()=>{
+  document.getElementById('gangSheet').classList.remove('show');
+  if(!document.getElementById('sheet').classList.contains('show') &&
+     !document.getElementById('roomSheet').classList.contains('show')) maskEl.classList.remove('show');
+});
+document.getElementById('gangGo').addEventListener('click', ()=>{
+  document.getElementById('gangSheet').classList.remove('show');
+  maskEl.classList.remove('show');
+  if(!ONLINE && !state.user.gangName){
+    state.user.gangName = '试玩帮派';
+    save(); renderRoom();
+    toast('本地试玩版已临时解锁；线上需要管理员审核后写入帮派名');
+  }else{
+    toast('填完表后等管理员审核，通过就会显示你的帮派名');
+  }
+});
+document.getElementById('rsGang').addEventListener('click', ()=>openGangSheet());
+(function(){
+  const demo = document.getElementById('lingxiDemo');
+  if(ONLINE){ demo.style.display = 'none'; return; }   // 线上必须由管理员在中控台开通
+  demo.addEventListener('click', ()=>{
+    state.user.lingxi = true;
+    save(); renderRoom(); paintAll();
+    document.getElementById('gangSheet').classList.remove('show');
+    maskEl.classList.remove('show');
+    toast('试玩：灵犀身份已开通，四只金纹盆全解锁 ✨');
+  });
+})();
+document.getElementById('gangBtn').addEventListener('click', ()=>openGangSheet());
+document.getElementById('buffClose').addEventListener('click', ()=>{
+  document.getElementById('buffSheet').classList.remove('show');
+  maskEl.classList.remove('show');
+});
+
+function load(){
+  if(ONLINE){
+    try{
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      if(CROPS[d.seed]) state.seed = d.seed;
+      state.muted = !!d.muted;
+      if(typeof d.pos === 'string') state.pos = d.pos;
+    }catch(e){}
+    return;
+  }
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.plots)) return;
+    state.coins = d.coins ?? 100;
+    state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag||{});
+    state.seed = CROPS[d.seed] ? d.seed : 'cabbage';
+    state.muted = !!d.muted;
+    state.mut = Array.isArray(d.mut) ? d.mut.filter(m=>CROPS[m.k]&&m.score>0).slice(0,200) : [];
+    if(d.user && d.user.room) state.user = {room:d.user.room, roomName:d.user.roomName||d.user.name||'我的小窝',
+      mates:Array.isArray(d.user.mates)?d.user.mates:[], shareOpen:!!d.user.shareOpen,
+      applicants:Array.isArray(d.user.applicants)?d.user.applicants:[],
+      gangName: typeof d.user.gangName === 'string' ? d.user.gangName : '',
+      pots: Array.isArray(d.user.pots) ? d.user.pots : null,
+      lingxi: !!d.user.lingxi};
+    if(d.board) state.board = Object.assign({cabbage:0,potato:0,tomato:0}, d.board);
+    if(typeof d.pos === 'string') state.pos = d.pos;
+    if(Array.isArray(d.friends)) state.friends = d.friends.filter(x=>typeof x === 'string').slice(0,60);
+    if(Array.isArray(d.friendOut)) state.friendOut = d.friendOut.filter(o=>o&&o.id).slice(0,20);
+    if(Array.isArray(d.friendIn)) state.friendIn = d.friendIn.filter(o=>o&&o.id).slice(0,20);
+    if(Array.isArray(d.visitors)) state.visitors = d.visitors.filter(o=>o&&o.id).slice(0,12);
+    if(d.nb && typeof d.nb === 'object') state.nb = d.nb;
+    state.plots = d.plots.slice(0,N).map(p=>({
+      crop: CROPS[p.crop] ? p.crop : null,
+      growth:+p.growth||0, moist:+p.moist||0,
+      buff: (p.buff && BUFFS[p.buff]) ? p.buff : null
+    }));
+    while(state.plots.length < N) state.plots.push({crop:null,growth:0,moist:0});
+    const dt = Math.min(90, Math.max(0,(Date.now() - (d.at||Date.now()))/1000));
+    if(dt > 0.5){
+      state.plots.forEach(p=>{
+        if(!p.crop) return;
+        const total = CROPS[p.crop].total;
+        const freeWater = p.buff === 'nowater';
+        const grow = freeWater
+          ? Math.min(dt, total - p.growth)
+          : Math.min(dt, p.moist/100*MOIST_SEC, total - p.growth);
+        if(grow > 0){
+          p.growth += grow;
+          if(!freeWater) p.moist = Math.max(0, p.moist - grow/MOIST_SEC*100);
+          if(total - p.growth < 0.05) p.growth = total;
+        }
+      });
+    }
+  }catch(e){}
+}
+function save(){
+  if(ONLINE){
+    try{ localStorage.setItem(SAVE_KEY, JSON.stringify({seed:state.seed, muted:state.muted, pos:state.pos})); }catch(e){}
+    return;
+  }
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      coins:state.coins, bag:state.bag, seed:state.seed, muted:state.muted, mut:state.mut,
+      user:state.user, board:state.board, pos:state.pos, nb:state.nb, friends:state.friends,
+      friendOut:state.friendOut, friendIn:state.friendIn, visitors:state.visitors,
+      plots:state.plots.map(p=>({crop:p.crop, growth:+p.growth.toFixed(1), moist:+p.moist.toFixed(1)})),
+      at:Date.now()
+    }));
+  }catch(e){}
+}
+
+/* ---------- 4. 音效 ---------- */
+let actx=null;
+function beep(f,dur,type,vol){
+  if(state.muted) return;
+  try{
+    if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.07, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+dur);
+  }catch(e){}
+}
+const SFX={
+  plant(){ beep(520,.12,'sine',.06); setTimeout(()=>beep(700,.12,'sine',.05),80); },
+  water(){ beep(900,.08,'sine',.045); setTimeout(()=>beep(680,.1,'sine',.04),70); },
+  harvest(){ beep(660,.1,'triangle',.06); setTimeout(()=>beep(880,.1,'triangle',.05),80); setTimeout(()=>beep(1040,.15,'triangle',.05),160); },
+  coin(){ beep(1046,.07,'square',.035); setTimeout(()=>beep(1318,.1,'square',.03),65); },
+  no(){ beep(180,.14,'sine',.05); },
+  mut(){ beep(880,.08,'triangle',.06); setTimeout(()=>beep(1108,.09,'triangle',.055),80);
+         setTimeout(()=>beep(1318,.09,'triangle',.05),160); setTimeout(()=>beep(1760,.22,'triangle',.05),240); }
+};
+
+/* ---------- 5. 渲染 ---------- */
+const stageEl = document.getElementById('stage');
+const cellsEl = document.getElementById('cells');
+const coinNumEl = document.getElementById('coinNum');
+const coinBoxEl = document.getElementById('coinBox');
+const seedbarEl = document.getElementById('seedbar');
+const bagCountEl = document.getElementById('bagCount');
+const bubbleEl = document.getElementById('bubble');
+const cellEls = [];
+
+function buildCells(){
+  cellsEl.innerHTML='';
+  for(let r=0;r<4;r++){
+    for(let c=0;c<4;c++){
+      const i = idx(r,c);
+      const el = document.createElement('div');
+      el.className = 'cell empty';
+      el.dataset.i = i;
+      el.style.left = CELL_X[r][c] + '%';
+      el.style.top  = CELL_Y[r] + '%';
+      el.style.width = POT_W + '%';
+      el.style.zIndex = 10 + r*3;
+      el.innerHTML = `
+        <div class="shadow"></div>
+        <img class="pot" src="${isSpecial(i)?'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Psd5b0GkAoOsNfxji9EcDVWynmJ':'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B17ybIoGcoNdAHxWB5xcM32Zn8e'}" alt="">
+        <span class="badge"></span>
+        <span class="lockicon"></span>
+        <span class="buff"></span>
+        <div class="bar"><i></i></div>
+        <div class="hit"></div>`;
+      el.addEventListener('click', ()=>onCell(i, el));
+      cellsEl.appendChild(el);
+      cellEls[i] = {
+        root: el,
+        pot: el.querySelector('.pot'),
+        bar: el.querySelector('.bar'),
+        barFill: el.querySelector('.bar i'),
+        badge: el.querySelector('.badge'),
+        buff: el.querySelector('.buff'),
+        lock: el.querySelector('.lockicon'),
+        plant: null
+      };
+      cellEls[i].buff.addEventListener('click', ev=>{
+        ev.stopPropagation();
+        const p = PLOTS[i];
+        if(p && p.buff) showBuff(p.buff);
+      });
+    }
+  }
+}
+
+function buildSeeds(){
+  seedbarEl.innerHTML = CROP_KEYS.map(k=>{
+    const c = CROPS[k];
+    return `<div class="seed" data-k="${k}">
+      <div class="pic"><img src="${c.icon}" alt=""></div>
+      <div class="info"><div class="nm">${c.name}</div><div class="pr"><img class="ic" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YurFb12fpoeNfCxpxX3c6Q5mnfT" alt=""><span>${c.seed}</span></div></div>
+    </div>`;
+  }).join('');
+  seedbarEl.querySelectorAll('.seed').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const k = el.dataset.k;
+      if(state.coins < CROPS[k].seed){ SFX.no(); toast('灵犀币不够啦，先卖点作物吧～'); return; }
+      state.seed = k; renderSeeds(); beep(600,.08,'sine',.045);
+      toast(`已选中${CROPS[k].name}，点空花盆就能种下～`);
+    });
+  });
+  renderSeeds();
+}
+function renderSeeds(){
+  seedbarEl.querySelectorAll('.seed').forEach(el=>{
+    const k = el.dataset.k;
+    el.classList.toggle('on', state.seed===k);
+    el.classList.toggle('poor', state.coins < CROPS[k].seed);
+  });
+}
+function renderCoins(pop){
+  coinNumEl.textContent = state.coins;
+  if(pop){ coinBoxEl.classList.remove('pop'); void coinBoxEl.offsetWidth; coinBoxEl.classList.add('pop'); }
+}
+function renderBag(){
+  const n = Object.values(state.bag).reduce((a,b)=>a+b,0);
+  bagCountEl.textContent = n;
+  bagCountEl.classList.toggle('zero', n===0);
+}
+
+function stageOf(p){
+  if(!p.crop) return 0;
+  const r = p.growth / CROPS[p.crop].total;
+  if(r >= 1) return 3;
+  if(r >= 0.45) return 2;
+  return 1;
+}
+
+function paintCell(i){
+  const p = PLOTS[i], el = cellEls[i];
+  if(!el) return;
+  if(!p.crop){
+    const lk = isSpecial(i) && !potUnlocked(i);
+    el.root.className = 'cell empty' + (lk ? ' locked' : '');
+    if(el.lock){
+      const txt = lk ? '🔒' : '';
+      if(el._lock !== txt){ el._lock = txt; el.lock.textContent = txt; }
+    }
+    if(el.plant){ el.plant.remove(); el.plant=null; }
+    if(el._badge){ el._badge=''; el.badge.textContent=''; }
+    if(el._w !== 0){ el._w = 0; el.barFill.style.transform='scaleX(0)'; }
+    el._cls = 'cell empty';
+    return;
+  }
+  const ripe = p.growth >= CROPS[p.crop].total;
+  const st = stageOf(p);
+  const key = p.crop+st;
+  if(el.root.dataset.art !== key){
+    el.root.dataset.art = key;
+    if(el.plant) el.plant.remove();
+    const img = document.createElement('img');
+    img.className = 'plant';
+    img.src = ASSET['assets/'+p.crop+'-'+st+'.png'];
+    img.alt = '';
+    el.root.insertBefore(img, el.root.querySelector('.badge'));
+    el.plant = img;
+  }
+  let cls = 'cell s'+st + (ripe ? ' ripe' : ' growing');
+  if(!ripe && p.moist <= 0.5 && p.buff !== 'nowater') cls += ' thirsty';
+  if(p.stolen && visiting) cls += ' stolen';
+  if(p.buff) cls += ' hasbuff';
+  if(p.buff === 'nowater') cls += ' nowater';
+  if(el._lock){ el._lock = ''; if(el.lock) el.lock.textContent = ''; }
+  if(el._cls !== cls){ el._cls = cls; el.root.className = cls; }
+  const needWater = p.buff !== 'nowater' && p.moist <= 0.5;
+  const badgeTxt = visiting
+    ? (p.stolen ? '🙈' : (ripe ? '✨' : (needWater ? '💧' : '')))
+    : (ripe ? '✓' : (needWater ? '💧' : ''));
+  if(el._badge !== badgeTxt){ el._badge = badgeTxt; el.badge.textContent = badgeTxt; }
+  const buffIcon = p.buff && BUFFS[p.buff] ? BUFFS[p.buff].icon : '';
+  if(el._buff !== buffIcon){ el._buff = buffIcon; if(el.buff) el.buff.textContent = buffIcon; }
+  const w = Math.max(0, Math.min(100, p.moist)) / 100;
+  if(el._w === undefined || Math.abs(el._w - w) > 0.01){ el._w = w; el.barFill.style.transform = `scaleX(${w.toFixed(3)})`; }
+}
+function paintAll(){ for(let i=0;i<N;i++) paintCell(i); }
+
+/* ---------- 6. 交互 ---------- */
+function center(el){
+  const r = el.getBoundingClientRect();
+  return {x:r.left + r.width/2, y:r.top + r.height*0.42};
+}
+function floater(el, text, cls){
+  const c = center(el);
+  const d = document.createElement('div');
+  d.className = cls||'float';
+  d.textContent = text;
+  d.style.left = c.x+'px'; d.style.top = c.y+'px';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 1050);
+}
+function droplets(el){
+  const c = center(el);
+  for(let i=0;i<4;i++){
+    const d = document.createElement('div');
+    d.className = 'drop';
+    d.textContent = '💧';
+    d.style.left = (c.x + (Math.random()*30-15)) + 'px';
+    d.style.top  = (c.y + (Math.random()*10-6)) + 'px';
+    d.style.animationDelay = (i*45)+'ms';
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 950);
+  }
+}
+let toastTimer=null;
+function toast(msg){
+  bubbleEl.textContent = msg;
+  bubbleEl.classList.remove('bump'); void bubbleEl.offsetWidth; bubbleEl.classList.add('bump');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{
+    bubbleEl.textContent = '点花盆：空盆播种 · 生长中浇水 · 成熟收获';
+  }, 4200);
+}
+
+function onCell(i, el){
+  if(ONLINE) return onlineCell(i, el);
+  const p = PLOTS[i];
+  if(visiting) return onVisitCell(i, el, p);
+  if(!p.crop){
+    if(isSpecial(i) && !potUnlocked(i)) return lockedPotTip(i);
+    const k = state.seed, c = CROPS[k];
+    if(state.coins < c.seed){ SFX.no(); toast(`灵犀币不够买${c.name}种子啦`); return; }
+    state.coins -= c.seed;
+    p.crop = k; p.growth = 0; p.moist = 0; p.buff = null;
+    if(isSpecial(i)){
+      const key = BUFF_KEYS[Math.floor(Math.random()*BUFF_KEYS.length)];
+      p.buff = key;
+      if(key === 'instant') p.growth = c.total;
+      if(key === 'fast') p.growth = c.total / 2;
+      if(key !== 'nowater') p.moist = 100;
+      setTimeout(()=>toast(`✨ 金纹盆触发「${BUFFS[key].name}」：${BUFFS[key].desc}`), 420);
+    }
+    el.dataset.art = '';
+    paintCell(i); renderCoins(true); renderSeeds(); save();
+    SFX.plant();
+    floater(el, '🌱', 'drop');
+    if(state.coins < CROPS[state.seed].seed){
+      const cheap = CROP_KEYS.find(kk=>state.coins >= CROPS[kk].seed);
+      if(cheap){ state.seed = cheap; renderSeeds(); }
+    }
+    return;
+  }
+  if(p.growth >= CROPS[p.crop].total){ harvest(i, el); return; }
+  if(p.buff === 'nowater'){ SFX.no(); toast('这盆有「无需浇水」，自己会长～'); return; }
+  if(p.moist > 92){ SFX.no(); toast('它现在还水灵灵的呢～'); return; }
+  p.moist = 100;
+  paintCell(i); save(); SFX.water(); droplets(el);
+  if(p.buff) setTimeout(()=>toast(`✨ 这盆的增益：${BUFFS[p.buff].name} · ${BUFFS[p.buff].desc}`), 500);
+}
+
+/* ===== 异变：收获时 12% 概率触发，抽卡式手动抽取分值 1~999999 ===== */
+const MUT_CHANCE = 0.12;
+const mutQueue = [];
+let mutOpen = false, mutCur = null;
+function fmt(n){ return n.toLocaleString('en-US'); }
+function rollScore(){ return Math.floor(Math.pow(Math.random(), 4) * 999999) + 1; }
+
+const mutLayerEl = document.getElementById('mutLayer');
+const mutImgEl   = document.getElementById('mutImg');
+const mutNameEl  = document.getElementById('mutName');
+const mutNumEl   = document.getElementById('mutNum');
+const mutDrawEl  = document.getElementById('mutDraw');
+
+function pushMut(k, score){
+  mutQueue.push({k, score: (typeof score === 'number' && score > 0) ? score : null});
+  if(!mutOpen) setTimeout(openMut, 260);
+}
+function openMut(){
+  if(!mutQueue.length || mutOpen) return;
+  mutCur = mutQueue.shift();
+  mutOpen = true;
+  const c = CROPS[mutCur.k];
+  mutImgEl.src = c.mutIcon;
+  mutImgEl.alt = c.mutName;
+  mutNameEl.textContent = c.mutName;
+  mutNumEl.textContent = '?';
+  mutNumEl.classList.remove('rolling');
+  mutDrawEl.textContent = '抽取分数';
+  mutDrawEl.classList.remove('wait');
+  mutDrawEl.dataset.done = '';
+  mutDrawEl.disabled = false;
+  mutLayerEl.classList.add('show');
+  SFX.mut();
+}
+function closeMut(){
+  mutLayerEl.classList.remove('show');
+  mutOpen = false;
+  if(mutQueue.length) setTimeout(openMut, 260);
+}
+mutDrawEl.addEventListener('click', ()=>{
+  if(mutDrawEl.dataset.done === '1'){ closeMut(); return; }
+  if(mutDrawEl.disabled) return;
+  const score = (mutCur && mutCur.score) || rollScore();
+  mutDrawEl.disabled = true;
+  mutDrawEl.classList.add('wait');
+  mutNumEl.classList.add('rolling');
+  const t0 = performance.now(), dur = 1150;
+  let last = 0;
+  (function roll(now){
+    const p = Math.min(1, (now - t0) / dur);
+    if(p < 1){
+      if(now - last > 55){ mutNumEl.textContent = fmt(Math.floor(Math.random()*999999)+1); last = now; }
+      requestAnimationFrame(roll);
+    }else{
+      mutNumEl.textContent = fmt(score);
+      mutNumEl.classList.remove('rolling');
+      state.mut.unshift({k:mutCur.k, score, t:Date.now()});
+      state.mut = state.mut.slice(0, 200);
+      if(!state.board[mutCur.k] || score > state.board[mutCur.k]) state.board[mutCur.k] = score;
+      save();
+      mutDrawEl.dataset.done = '1';
+      mutDrawEl.disabled = false;
+      mutDrawEl.classList.remove('wait');
+      mutDrawEl.textContent = '收下';
+      SFX.coin();
+      if(score >= 500000) toast(`✨ 极品！${CROPS[mutCur.k].mutName} ${fmt(score)} 分`);
+    }
+  })(performance.now());
+});
+
+function harvest(i, el){
+  if(ONLINE) return onlineCell(i, el);
+  const p = PLOTS[i], c = CROPS[p.crop];
+  const k = p.crop;
+  let n = c.yieldMin + Math.floor(Math.random()*(c.yieldMax-c.yieldMin+1));
+  const shared = (state.user.mates||[]).length > 0;
+  if(shared) n *= 2;                       // 合住：产量翻倍
+  if(p.buff === 'double') n *= 2;          // 金纹盆：产量翻倍
+  const forceMut = p.buff === 'mut';
+  state.bag[k] += n;
+  p.crop=null; p.growth=0; p.moist=0; p.buff=null;
+  el.dataset.art='';
+  paintCell(i); renderBag(); renderSeeds(); save(); SFX.harvest();
+  floater(el, `+${n} ${c.name}${shared?' 双倍':''}`);
+  if(forceMut || Math.random() < MUT_CHANCE) pushMut(k);
+  else if(Object.values(state.bag).reduce((a,b)=>a+b,0) >= 4) toast('收了不少，去「仓库出售」换灵犀币吧～');
+}
+
+/* ---------- 串门：浇水 / 偷菜 ---------- */
+let stealIdx = -1;
+function onVisitCell(i, el, p){
+  if(ONLINE) return onlineVisitCell(i, el, p);
+  if(!p.crop){ SFX.no(); toast('这盆还空着呢～'); return; }
+  const c = CROPS[p.crop];
+  if(p.growth >= c.total){
+    if(p.stolen){ SFX.no(); toast('这盆已经被顺过一次啦 🕶'); return; }
+    stealIdx = i;
+    document.getElementById('stealSub').textContent =
+      `这盆${c.name}已经熟了，一次只顺手摘走 1 个归你；还有机会连异变一起带走。每盆只能偷一次。`;
+    maskEl.classList.add('show'); document.getElementById('stealSheet').classList.add('show');
+    return;
+  }
+  if(p.moist >= 95){ SFX.no(); toast('它现在水灵灵的，不用浇～'); return; }
+  p.moist = 100; paintCell(i); save(); SFX.water(); droplets(el);
+  toast(`帮邻居给${c.name}浇了水，好感 +1 💧`);
+}
+function doSteal(){
+  if(ONLINE) return onlineSteal();
+  const i = stealIdx, p = PLOTS[i];
+  if(!p || !p.crop){ closeSheet(); return; }
+  const k = p.crop, c = CROPS[k];
+  const got = 1;                    // 每次只偷 1 个
+  state.bag[k] += got;
+  p.stolen = true;
+  save(); renderBag(); paintCell(i); SFX.coin(); closeSheet();
+  floater(cellEls[i].root, `+${got} ${c.name}`);
+  toast(`顺手摘走 1 个${c.name}，别让主人发现 🕶`);
+  if(Math.random() < 0.35) setTimeout(()=>pushMut(k), 420);
+}
+
+/* 一键浇水 / 一键收获 */
+function waterAll(){
+  if(ONLINE) return onlineWaterAll();
+  let n = 0;
+  for(let i=0;i<N;i++){
+    const p = PLOTS[i];
+    if(p.crop && p.buff !== 'nowater' && p.growth < CROPS[p.crop].total && p.moist < 95){
+      p.moist = 100; n++;
+      (function(k){ setTimeout(()=>paintCell(k), (n%8)*55); })(i);
+    }
+  }
+  if(!n){ SFX.no(); toast('现在没有需要浇水的作物～'); return; }
+  save(); SFX.water();
+  toast(`给 ${n} 盆浇了水，等它们长大吧 💧`);
+}
+function harvestAll(){
+  if(ONLINE) return onlineHarvestAll();
+  const ripe = [];
+  for(let i=0;i<N;i++){
+    const p = PLOTS[i];
+    if(p.crop && p.growth >= CROPS[p.crop].total) ripe.push(i);
+  }
+  if(!ripe.length){ SFX.no(); toast('还没有成熟的作物呢～'); return; }
+  ripe.forEach((i,k)=>{
+    setTimeout(()=>harvest(i, cellEls[i].root), k*110);
+  });
+  toast(`一口气收了 ${ripe.length} 盆 🌾`);
+}
+
+/* ---------- 7. 仓库 ---------- */
+const maskEl=document.getElementById('mask'), sheetEl=document.getElementById('sheet'),
+      mailSheetEl=document.getElementById('mailSheet'), rankSheetEl=document.getElementById('rankSheet'),
+      rankListEl=document.getElementById('rankList');
+const goodsEl=document.getElementById('goods'), totalValEl=document.getElementById('totalVal');
+
+function openSheet(){ renderGoods(); maskEl.classList.add('show'); sheetEl.classList.add('show'); beep(520,.09,'sine',.045); }
+function closeSheet(){ maskEl.classList.remove('show'); sheetEl.classList.remove('show');
+  ['moveSheet','pickSheet','visitSheet','stealSheet','roomSheet','mateSheet','friendSheet','noticeSheet','authSheet','gangSheet','buffSheet'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.remove('show');});
+  mailSheetEl.classList.remove('show'); rankSheetEl.classList.remove('show'); }
+function openMail(){ maskEl.classList.add('show'); mailSheetEl.classList.add('show'); beep(560,.09,'sine',.04); }
+function openRank(){ renderRank(); maskEl.classList.add('show'); rankSheetEl.classList.add('show'); beep(600,.09,'sine',.04); }
+let rankTab = 'cabbage';
+function rankEntries(k){
+  const list = [];
+  const myBest = state.board[k] || bestMutOf(k);
+  if(myBest > 0 && state.user.room){
+    const myMates = state.user.mates || [];
+    list.push({score:myBest, who: myMates.length ? `我 & ${myMates[0]}` : '我',
+      room:state.user.room, roomName:state.user.roomName || '我的家', gang:gangNameOf(), me:true});
+  }
+  ROOM_IDS.forEach(id=>{
+    if(id === myRoomId()) return;
+    const info = baseRoom(id);
+    if(!info.occupied || !info.board[k]) return;
+    list.push({score:info.board[k], who:info.mates.join(' & '), room:id, roomName:info.roomName});
+  });
+  return list.sort((a,b)=>b.score-a.score).slice(0, 20);
+}
+function renderRank(){
+  if(ONLINE) return onlineRank();
+  const keys = Object.keys(CROPS);
+  rankListEl.innerHTML = `
+    <div class="tabs" id="rankTabs">${keys.map(k=>{
+      const c = CROPS[k];
+      return `<button data-k="${k}" class="${k===rankTab?'on':''}">
+        <img src="${c.mutIcon}" alt=""><span>${c.mutName}</span></button>`;
+    }).join('')}</div>
+    <div id="rankRows"></div>`;
+  const rows = rankEntries(rankTab);
+  document.getElementById('rankRows').innerHTML = rows.length
+    ? rows.map((e,i)=>`<div class="rkrow ${i<3?'t'+(i+1):''} ${e.me?'me':''}">
+        <span class="no">${i+1}</span>
+        <span class="rm">
+          <b>${e.room} · ${escapeHtml(e.roomName)}</b>
+          <span>住户 ${escapeHtml(e.who)}${e.me?'（你）':''}</span>
+          ${e.gang ? `<span class="gangline">🏯 ${escapeHtml(e.gang)}</span>` : ''}
+        </span>
+        <span class="sc">${fmt(e.score)}</span>
+      </div>`).join('')
+    : `<div class="empty-tip">这个品种还没有人上榜，快去挂一张闪卡吧 🃏</div>`;
+  document.getElementById('rankTabs').querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{ rankTab = b.dataset.k; renderRank(); });
+  });
+}
+
+function renderGoods(){
+  const keys = CROP_KEYS.filter(k=>state.bag[k]>0);
+  if(!keys.length){
+    goodsEl.innerHTML = `<div class="empty-tip">仓库空空的，先去收点作物吧 🌾</div>`;
+  }else{
+    goodsEl.innerHTML = keys.map(k=>{
+      const c=CROPS[k];
+      return `<div class="good">
+        <div class="pic"><img src="${c.icon}" alt=""></div>
+        <div class="info"><b>${c.name}</b><span>库存 ${state.bag[k]} · 单价 ${c.unit} 灵犀币</span></div>
+        <button data-sell="${k}">出售 ${state.bag[k]} 个</button>
+      </div>`;
+    }).join('');
+    goodsEl.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        sell(b.dataset.sell, state.bag[b.dataset.sell]);
+        renderGoods();
+      });
+    });
+  }
+  const total = keys.reduce((s,k)=>s+state.bag[k]*CROPS[k].unit,0);
+  totalValEl.textContent = total + ' 灵犀币';
+  document.getElementById('sellAll').disabled = total<=0;
+}
+function sell(k,n){
+  if(ONLINE) return onlineSell(k, n);
+  if(!state.bag[k]||n<=0) return;
+  n = Math.min(n, state.bag[k]);
+  const shared = (state.user.mates||[]).length > 0;
+  const gross = n*CROPS[k].unit;
+  const gain = shared ? Math.floor(gross/2) : gross;   // 合住：收益与室友平分
+  state.bag[k]-=n; state.coins+=gain;
+  renderCoins(true); renderBag(); renderSeeds(); save(); SFX.coin();
+  const r = sheetEl.getBoundingClientRect();
+  const d = document.createElement('div');
+  d.className='float'; d.textContent=`+${gain} 灵犀币${shared?'（与室友平分）':''}`;
+  d.style.left=(r.left+r.width/2)+'px'; d.style.top=(r.top+50)+'px';
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1050);
+}
+
+/* ---------- 8. 主循环 ---------- */
+let last = performance.now();
+/* ---------- 室友协助：合住后室友也会种/浇/收 ---------- */
+let mateNext = 0, mateQuiet = 0;
+function mateTick(){
+  const mates = state.user.mates || [];
+  if(!mates.length || !state.user.room) return;
+  if(visiting || PLOTS !== state.plots) return;
+  if(view !== 'balcony' && view !== 'room') return;
+  const now = Date.now();
+  if(!mateNext) mateNext = now + 12000;
+  if(now < mateNext) return;
+  const name = mates[0];
+  const ripe = [], thirsty = [], empty = [];
+  for(let i=0;i<N;i++){
+    const p = state.plots[i];
+    if(!p.crop) empty.push(i);
+    else if(p.growth >= CROPS[p.crop].total) ripe.push(i);
+    else if(p.moist <= 1) thirsty.push(i);
+  }
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  let done = false, msg = '';
+  if(ripe.length){                       // 先收熟的
+    const i = pick(ripe), p = state.plots[i], c = CROPS[p.crop];
+    const n = (c.yieldMin + Math.floor(Math.random()*(c.yieldMax-c.yieldMin+1))) * 2;
+    state.bag[p.crop] += n;
+    p.crop = null; p.growth = 0; p.moist = 0;
+    cellEls[i] && paintCell(i); renderBag();
+    msg = `${name} 收了 ${n} 个${c.name}（合住双倍）`; done = true;
+  }else if(thirsty.length && (!empty.length || Math.random() < .5)){   // 浇水（有空盆时一半概率改去种）
+    const i = pick(thirsty);
+    state.plots[i].moist = 100;
+    cellEls[i] && paintCell(i);
+    msg = `${name} 帮你给第 ${i+1} 盆浇了水`; done = true;
+  }else if(empty.length){                // 有空盆就自己种
+    const keys = CROP_KEYS.filter(k=>state.coins >= CROPS[k].seed);
+    if(keys.length){
+      const k = keys[Math.floor(Math.random()*keys.length)];
+      const i = pick(empty);
+      state.coins -= CROPS[k].seed;
+      state.plots[i] = {crop:k, growth:0, moist:70};
+      cellEls[i] && paintCell(i); renderCoins(true); renderSeeds();
+      msg = `${name} 用 ${CROPS[k].seed} 灵犀币种下了${CROPS[k].name}`; done = true;
+    }
+  }
+  mateNext = now + (done ? 11000 + Math.floor(Math.random()*9000) : 5000);
+  if(done){ save(); mateQuiet++; if(mateQuiet % 2 === 1){ toast(msg + ' 🌱'); SFX.water(); } }
+}
+
+let lastPaint = 0;
+function tick(now){
+  if(ONLINE){
+    requestAnimationFrame(tick);          // 先排下一帧，避免任何异常把主循环打断
+    const dt2 = Math.min(.6,(now-last)/1000); last = now;
+    try{
+      // 本地只做「预测生长」，让进度条跟手；真正的结果仍以服务端为准
+      if(typeof online !== 'undefined' && online.ready && !visiting){
+        let dirty = false, crossed = false;
+        for(let i=0;i<N;i++){
+          const p = PLOTS[i];
+          if(!p.crop) continue;
+          const total = CROPS[p.crop].total;
+          const freeWater = p.buff === 'nowater';
+          if(p.growth >= total || (!freeWater && p.moist <= 0)) continue;
+          const grow = freeWater
+            ? Math.min(dt2, total - p.growth)
+            : Math.min(dt2, total - p.growth, p.moist/100*MOIST_SEC);
+          if(grow > 0){
+            p.growth += grow;
+            if(!freeWater) p.moist = Math.max(0, p.moist - grow/MOIST_SEC*100);
+            if(total - p.growth < 0.05){ p.growth = total; crossed = true; }
+            dirty = true;
+          }
+        }
+        if(dirty && view === 'balcony' && (crossed || now - lastPaint > 260)){ lastPaint = now; paintAll(); }
+      }
+      if(typeof onlineTick === 'function') onlineTick(now);
+    }catch(e){}
+    return;
+  }
+  const dt = Math.min(.6,(now-last)/1000); last = now;
+  const canPaint = (view === 'balcony') && (now - lastPaint > 260);
+  for(let i=0;i<N;i++){
+    const p = PLOTS[i];
+    if(!p.crop) continue;
+    const total = CROPS[p.crop].total;
+    if(p.growth >= total) continue;
+    const freeWater = p.buff === 'nowater';
+    if(p.moist > 0 || freeWater){
+      const grow = Math.min(dt, total - p.growth);
+      p.growth += grow;
+      if(!freeWater) p.moist = Math.max(0, p.moist - grow/MOIST_SEC*100);
+      if(p.growth >= total){ paintCell(i); SFX.harvest(); floater(cellEls[i].root,'✨'); }
+      else if(canPaint) paintCell(i);
+    }else if(p.moist !== 0){
+      p.moist = 0; if(canPaint) paintCell(i);
+    }
+  }
+  if(canPaint) lastPaint = now;
+  checkFriendReq();
+  mateTick();
+  requestAnimationFrame(tick);
+}
+setInterval(()=>{ save(); }, 3000);
+
+/* =========================================================================
+   公寓：楼层 / 房间 / 邻居 / 展示栏 / 串门
+   ========================================================================= */
+const FLOORS = [6,5,4,3,2,1];
+const PER_FLOOR = 12;
+const NP_NAMES = ['青禾','小满','阿棠','拾一','南瓜','柚柚','阿岚','豆子','木木','七喜','柚子','沐白','阿梨','小鹿','麦子','初一'];
+const ROOM_PRE = ['拾光','云上','小满','南风','月见','青藤','橘子','菩提','无忧','听雨','旧木','木白','七分','初七','慢煮','阿萝'];
+const ROOM_SUF = ['小院','小屋','阳台','茶室','花园','角落','书房','露台','小筑','杂货铺','工坊','小馆'];
+
+function hashStr(str){
+  let h = 2166136261;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rngFrom(seed){
+  let x = seed || 1;
+  return function(){ x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+}
+const ROOM_IDS = [];
+FLOORS.forEach(f=>{ for(let i=1;i<=PER_FLOOR;i++) ROOM_IDS.push(String(f*100+i)); });
+
+const roomCache = {};
+function baseRoom(id){
+  if(roomCache[id]) return roomCache[id];
+  const r = rngFrom(hashStr(id));
+  const occupied = r() < 0.58;
+  let info = {id, occupied:false, mates:[], roomName:'', board:{}};
+  if(occupied){
+    info.occupied = true;
+    const two = r() < 0.34;
+    const a = NP_NAMES[Math.floor(r()*NP_NAMES.length)];
+    let b = NP_NAMES[Math.floor(r()*NP_NAMES.length)];
+    if(b === a) b = NP_NAMES[(NP_NAMES.indexOf(a)+3)%NP_NAMES.length];
+    info.mates = two ? [a,b] : [a];
+    info.roomName = ROOM_PRE[Math.floor(r()*ROOM_PRE.length)] + ROOM_SUF[Math.floor(r()*ROOM_SUF.length)];
+    Object.keys(CROPS).forEach(k=>{
+      info.board[k] = r() < 0.62 ? Math.floor(Math.pow(r(),4)*999999)+1 : 0;
+    });
+  }
+  return (roomCache[id] = info);
+}
+function myRoomId(){ return state.user.room; }
+function roomTaken(id){ return id === myRoomId() || baseRoom(id).occupied; }
+
+/* ---------- 邻居家的花盆（确定性生成 + 本地持久化） ---------- */
+function plotsFor(id){
+  state.nb[id] = state.nb[id] || {};
+  if(state.nb[id].plots) return state.nb[id].plots;
+  const r = rngFrom(hashStr(id+'plots'));
+  const plots = Array.from({length:N},()=>{
+    const v = r();
+    if(v < 0.3) return {crop:null, growth:0, moist:0, stolen:false};
+    const keys = Object.keys(CROPS);
+    const k = keys[Math.floor(r()*keys.length)];
+    const ripe = r() < 0.42;
+    return {crop:k, growth: ripe ? 99 : Math.floor(r()*CROPS[k].total), moist: Math.floor(r()*100), stolen:false};
+  });
+  state.nb[id].plots = plots;
+  save();
+  return plots;
+}
+
+/* ---------- 屏幕切换 ---------- */
+const screens = {
+  lobby:   document.getElementById('screenLobby'),
+  room:    document.getElementById('screenRoom'),
+  balcony: document.getElementById('screenBalcony'),
+  board:   document.getElementById('screenBoard')
+};
+const backBtn = document.getElementById('backBtn');
+const brandTxt = document.getElementById('brandTxt');
+const visitBar = document.getElementById('visitBar');
+
+let view = 'lobby';        // lobby | room | balcony | board
+let visiting = null;       // 正在串门的房间号
+
+function show(which){
+  view = which;
+  Object.keys(screens).forEach(k=>screens[k].classList.toggle('on', k === which));
+  backBtn.hidden = (which === 'lobby' || which === 'room');
+  if(which === 'lobby'){ brandTxt.textContent = '灵犀公寓'; }
+  else if(visiting && which !== 'board'){ brandTxt.textContent = `${visiting} 串门中`; }
+  else {
+    const nm = (state.user.roomName || '我的家').slice(0,8);
+    brandTxt.textContent = state.user.room ? `${state.user.room} · ${nm}` : '灵犀公寓';
+  }
+  visitBar.hidden = !(visiting && which === 'balcony');
+  screens.balcony.classList.toggle('visit', !!visiting);
+  document.getElementById('moveBar').classList.toggle('on', which === 'lobby' && movingMode);
+  if(which === 'lobby') renderLobby();
+  if(which === 'room') renderRoom();
+  if(which === 'board') renderBoard();
+  state.pos = visiting ? 'visit' : which;
+  save();
+}
+
+/* ---------- 门厅 ---------- */
+let lobbyFloor = 6;
+function renderLobby(){
+  if(ONLINE) return onlineLobby();
+  const fEl = document.getElementById('floors');
+  fEl.innerHTML = FLOORS.map(f=>`<button data-f="${f}" class="${f===lobbyFloor?'on':''}">${f}F</button>`).join('');
+  fEl.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{
+    lobbyFloor = +b.dataset.f; renderLobby();
+  }));
+  const grid = document.getElementById('roomGrid');
+  const ids = [];
+  for(let i=1;i<=PER_FLOOR;i++) ids.push(String(lobbyFloor*100+i));
+  grid.innerHTML = ids.map(id=>{
+    const mine = id === myRoomId();
+    const info = mine ? {occupied:true, mates:[], roomName:state.user.roomName, board:{}, mine:true} : baseRoom(id);
+    if(mine){
+      const mates = state.user.mates || [];
+      return `<div class="roomcard mine" data-id="${id}" data-mine="1">
+        <div class="no">${id}</div>
+        <div class="nm">${escapeHtml(state.user.roomName || '我的小窝')}</div>
+        <div class="who"><i class="dot"></i>我${mates.length?' & '+mates.join(' & ')+' 合住':''}</div>
+        ${gangLineHtml()}
+        <span class="tag">我的家</span>
+      </div>`;
+    }
+    if(!info.occupied){
+      return `<div class="roomcard empty" data-id="${id}">
+        <div class="no">${id}</div>
+        <div class="nm">空房待入住</div>
+        <div class="who">点这里入住</div>
+      </div>`;
+    }
+    return `<div class="roomcard" data-id="${id}">
+      <div class="no">${id}</div>
+      <div class="nm">${escapeHtml(info.roomName)}</div>
+      <div class="who"><i class="dot"></i>${info.mates.join(' & ')}${info.mates.length>1?' 合住':''}</div>
+      ${info.gangName ? `<div class="gangline">🏯 ${escapeHtml(info.gangName)}</div>` : '<div class="gangline"></div>'}
+      <span class="tag">${isFriend(id)?'⭐ 好友':'串门'}</span>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.roomcard').forEach(c=>{
+    c.addEventListener('click', ()=>onRoomClick(c.dataset.id, c.dataset.mine === '1'));
+  });
+  renderFriends();
+  document.getElementById('lobbyTip').textContent = state.user.room
+    ? `已入住 ${state.user.room} · 点自己家回房间`
+    : '还没有入住，选一间空房吧';
+}
+
+let rsShare = false;
+function genApplicants(n){
+  const used = new Set(state.user.mates||[]);
+  const pool = NP_NAMES.filter(x=>!used.has(x));
+  const out=[];
+  while(out.length<n && pool.length) out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  return out;
+}
+function openShare(){
+  if(ONLINE) return onlineSettings({shareOpen:true});
+  state.user.shareOpen = true;
+  state.user.applicants = (state.user.mates||[]).length ? [] : genApplicants(3);
+  save();
+}
+function renderMateBar(){
+  const bar = document.getElementById('mateBar');
+  const pending = (state.user.applicants||[]).length;
+  const showBar = !!(state.user.room && state.user.shareOpen && pending && !(state.user.mates||[]).length);
+  bar.classList.toggle('on', showBar);
+  if(showBar) bar.textContent = `${pending} 位邻居申请合住`;
+}
+function renderMateList(){
+  const box = document.getElementById('mateList');
+  const apps = state.user.applicants || [];
+  if(!apps.length){
+    box.innerHTML = `<div class="empty-tip">暂时没有新的申请，去阳台种会儿菜等等看～</div>`;
+    return;
+  }
+  box.innerHTML = apps.map(n=>`<div class="approw" data-n="${escapeHtml(n)}">
+      <span class="an">${escapeHtml(n)}</span>
+      <span class="as">想和你合住 · 产量翻倍、灵犀币平分</span>
+      <button class="yes" data-ok="${escapeHtml(n)}">同意</button>
+      <button class="no" data-no="${escapeHtml(n)}">婉拒</button>
+    </div>`).join('');
+  box.querySelectorAll('[data-ok]').forEach(b=>b.addEventListener('click',()=>acceptMate(b.dataset.ok)));
+  box.querySelectorAll('[data-no]').forEach(b=>b.addEventListener('click',()=>{
+    if(ONLINE) return onlineRespondShare(b.dataset.no, false);
+    state.user.applicants = (state.user.applicants||[]).filter(x=>x!==b.dataset.no);
+    save(); renderMateList(); renderRoom();
+    toast(`已婉拒 ${b.dataset.no}，还会有新的邻居来敲门`);
+  }));
+}
+function acceptMate(name){
+  if(ONLINE) return onlineRespondShare(name, true);
+  state.user.mates = [name];
+  state.user.shareOpen = false;
+  state.user.applicants = [];
+  save(); closeSheet(); renderRoom(); renderMateBar();
+  toast(`和 ${name} 合住啦：产量翻倍，收益一人一半 🤝`);
+  SFX.coin();
+}
+function openMateSheet(){
+  renderMateList();
+  maskEl.classList.add('show'); document.getElementById('mateSheet').classList.add('show');
+}
+
+function openRoomCfg(){
+  if(!state.user.room) return;
+  rsShare = (state.user.mates||[]).length > 0;
+  document.getElementById('rsNo').textContent = state.user.room;
+  document.getElementById('rsName').value = state.user.roomName || '';
+  document.getElementById('rsAlone').classList.toggle('on', !rsShare);
+  document.getElementById('rsShare').classList.toggle('on', rsShare);
+  maskEl.classList.add('show'); document.getElementById('roomSheet').classList.add('show');
+}
+
+let movingMode = false;
+function startMove(){
+  if(!state.user.room) return;
+  movingMode = true;
+  document.getElementById('moveBar').classList.add('on');
+  show('lobby');
+}
+function doMoveTo(id){
+  state.user.room = id;
+  state.plots = Array.from({length:N},()=>({crop:null,growth:0,moist:0}));
+  PLOTS = state.plots;
+  paintAll();
+  movingMode = false;
+  document.getElementById('moveBar').classList.remove('on');
+  save();
+  show('room');
+  toast(`已搬到 ${id}「${state.user.roomName}」，花盆清空了，排行榜记录都还在`);
+}
+
+function escapeHtml(t){ return String(t||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ---------- 入住 / 串门 ---------- */
+function onRoomClick(id, mine){
+  if(ONLINE) return onlineRoomClick(id, mine);
+  if(movingMode){
+    if(mine){ SFX.no(); toast('这就是你现在住的房间'); return; }
+    if(baseRoom(id).occupied){ SFX.no(); toast('这间已经有人住啦'); return; }
+    doMoveTo(id); return;
+  }
+  if(mine){ visiting = null; enterRoom(); return; }
+  const info = baseRoom(id);
+  if(!info.occupied){
+    if(state.user.room){ SFX.no(); toast(`你已经住在 ${state.user.room} 啦，点自己家可以回去`); return; }
+    openMoveIn(id); return;
+  }
+  openVisit(id, info);
+}
+
+function openMoveIn(id){
+  const sheet = document.getElementById('moveSheet');
+  document.getElementById('moveNo').textContent = id;
+  const inp = document.getElementById('moveName');
+  inp.value = '';
+  inp.placeholder = ROOM_PRE[Math.floor(Math.random()*ROOM_PRE.length)] + ROOM_SUF[Math.floor(Math.random()*ROOM_SUF.length)];
+  document.getElementById('moveAlone').classList.add('on');
+  document.getElementById('moveShare').classList.remove('on');
+  moveSheetRoom = id;
+  maskEl.classList.add('show'); sheet.classList.add('show');
+}
+let moveSheetRoom = null, moveShare = false;
+function enterRoom(){
+  show('room');
+  renderRoom();
+}
+function renderRoom(){
+  if(!state.user.room){ show('lobby'); return; }
+  document.getElementById('plateNo').textContent = state.user.room;
+  document.getElementById('plateName').textContent = state.user.roomName || '我的小窝';
+  const mates = state.user.mates || [];
+  const pending = (state.user.applicants||[]).length;
+  const plateGang = document.getElementById('plateGang');
+  if(plateGang) plateGang.innerHTML = gangLineHtml();
+  document.getElementById('plateMates').textContent = mates.length
+    ? `合住 · ${mates.join(' & ')}`
+    : (state.user.shareOpen ? (pending ? `待室友 · ${pending} 人申请` : '待室友 · 已开放合住') : '独居');
+  renderMateBar();
+  maybeVisitor();
+}
+
+/* ---------- 展示栏 ---------- */
+let boardOwner = null;   // null=自己的展示栏，否则是邻居房号
+function boardData(){
+  if(ONLINE && boardOwner) return {board: online.visitBoard || {}, room: boardOwner, roomName: online.visitName || '', gang: online.visitGang || '', mine:false};
+  if(!boardOwner) return {board: state.board, room: state.user.room, roomName: state.user.roomName,
+    gang: gangNameOf(), mine:true};
+  const info = baseRoom(boardOwner);
+  return {board: info.board, room: boardOwner, roomName: info.roomName, gang: info.gangName || '', mine:false};
+}
+function renderBoard(){
+  const d = boardData();
+  document.querySelector('.wall-title').textContent = d.mine ? '🖼 我的展示栏' : `🖼 ${d.room} · ${d.roomName} 的展示栏`;
+  document.getElementById('boardTip').textContent = d.mine
+    ? '点闪卡可换成你已获得的其它分数 · 串门的人也能看到'
+    : '这是邻居的展示栏，只能看哦';
+  const row = document.getElementById('cardRow');
+  row.innerHTML = Object.keys(CROPS).map(k=>{
+    const c = CROPS[k];
+    const sc = d.board[k] || 0;
+    return `<div class="fcard${sc?'':' none'}" data-k="${k}">
+      <img src="${c.mutIcon}" alt="">
+      <div class="cn">${c.mutName}</div>
+      <div class="cs">${sc?fmt(sc):'未展出'}</div>
+      <div class="cr">${escapeHtml(d.room || '')}${d.room?' · ':''}${escapeHtml(d.roomName || '')}</div>
+      <div class="cr">${escapeHtml(d.gang || '')}</div>
+    </div>`;
+  }).join('');
+  if(d.mine){
+    row.querySelectorAll('.fcard').forEach(el=>{
+      el.addEventListener('click', ()=>openPick(el.dataset.k));
+    });
+  }
+}
+function bestMutOf(k){
+  const list = state.mut.filter(m=>m.k===k).map(m=>m.score);
+  return list.length ? Math.max(...list) : 0;
+}
+function openPick(k){
+  if(ONLINE) return onlinePick(k);
+  const list = state.mut.filter(m=>m.k===k).map(m=>({score:m.score, t:m.t})).sort((a,b)=>b.score-a.score);
+  const c = CROPS[k];
+  document.getElementById('pickTitle').textContent = `${c.mutName} · 选择展出分数`;
+  const box = document.getElementById('pickList');
+  box.innerHTML = (state.board[k] ? `<div class="pickrow" data-s="0"><span class="sc" style="color:#B8A488;font-size:14px">不展出</span></div>` : '')
+    + (list.length ? list.map(m=>`<div class="pickrow${state.board[k]===m.score?' on':''}" data-s="${m.score}">
+        <span class="sc">${fmt(m.score)}</span>
+        <span class="dt">${new Date(m.t||Date.now()).toLocaleDateString('zh-CN')}</span>
+        ${state.board[k]===m.score?'<span class="cur">展出中</span>':''}
+      </div>`).join('')
+      : `<div class="empty-tip">这类作物还没出过异变，先去收获碰碰运气吧 🍀</div>`);
+  box.querySelectorAll('.pickrow').forEach(r=>r.addEventListener('click', ()=>{
+    state.board[k] = +r.dataset.s || 0;
+    save(); closeSheet(); renderBoard();
+    toast(state.board[k] ? `已把 ${fmt(state.board[k])} 挂上展示栏` : '已从展示栏取下');
+  }));
+  maskEl.classList.add('show'); document.getElementById('pickSheet').classList.add('show');
+}
+
+/* ---------- 串门 ---------- */
+/* ---------- 好友（申请制） ---------- */
+let visitSheetRoom = null;
+function isFriend(id){ return (state.friends||[]).includes(id); }
+function isRequesting(id){ return (state.friends||[]).length>=0 && (state.friendOut||[]).some(o=>o.id===id); }
+function nowMs(){ return Date.now(); }
+function ago(t){
+  const d = Math.max(0, Math.round((nowMs() - t)/1000));
+  if(d < 60) return '刚刚';
+  if(d < 3600) return Math.floor(d/60) + ' 分钟前';
+  if(d < 86400) return Math.floor(d/3600) + ' 小时前';
+  return Math.floor(d/86400) + ' 天前';
+}
+function reqFriend(id){
+  if(ONLINE) return onlineReqFriend(id);
+  if(isFriend(id)) return 'friend';
+  if(isRequesting(id)) return 'pending';
+  state.friendOut.push({id, due: nowMs() + 3000 + Math.floor(Math.random()*3000)});
+  save(); renderFriends(); renderFriendDot();
+  return 'sent';
+}
+function checkFriendReq(){
+  if(ONLINE) return;
+  if(!(state.friendOut||[]).length) return;
+  const now = Date.now();
+  let changed = false;
+  state.friendOut = state.friendOut.filter(o=>{
+    if(now >= o.due){
+      if(!isFriend(o.id)) state.friends.push(o.id);
+      changed = true;
+      const info = baseRoom(o.id);
+      toast(`${info.mates[0]||o.id} 同意了你的好友申请 🤝`);
+      beep(760,.1,'sine',.05);
+      return false;
+    }
+    return true;
+  });
+  if(changed){ save(); renderFriends(); renderFriendDot(); if(view==='lobby') renderLobby(); }
+}
+function incomingFriendReq(){
+  if(ONLINE) return;
+  const pool = ROOM_IDS.filter(id=>id!==myRoomId() && baseRoom(id).occupied && !isFriend(id)
+    && !(state.friendOut||[]).some(o=>o.id===id) && !(state.friendIn||[]).some(o=>o.id===id));
+  if(!pool.length || (state.friendIn||[]).length >= 3) return;
+  const id = pool[Math.floor(Math.random()*pool.length)];
+  state.friendIn.push({id, t: nowMs()});
+  save(); renderFriendDot();
+}
+function addVisitor(id){
+  if(!id || id === myRoomId()) return;
+  const list = (state.visitors||[]).filter(v=>v.id!==id);
+  list.unshift({id, t: nowMs()});
+  state.visitors = list.slice(0,10);
+  save();
+}
+function maybeVisitor(){
+  if(ONLINE) return;
+  if(!state.user.room) return;
+  const last = (state.visitors||[])[0];
+  if(last && nowMs() - last.t < 45000) return;
+  if(Math.random() > 0.55) return;
+  const pool = ROOM_IDS.filter(id=>id!==state.user.room && baseRoom(id).occupied);
+  if(!pool.length) return;
+  addVisitor(pool[Math.floor(Math.random()*pool.length)]);
+}
+function renderFriendDot(){
+  const dot = document.getElementById('friendDot');
+  if(!dot) return;
+  dot.hidden = !(state.friendIn||[]).length;
+}
+function renderFriends(){
+  if(ONLINE) return onlineFriends();
+  renderFriendDot();
+  const box = document.getElementById('friendList');
+  if(!box) return;
+  const parts = [];
+  const reqs = state.friendIn || [];
+  if(reqs.length){
+    parts.push(`<div class="fs-title">好友申请</div>` + reqs.map(o=>{
+      const info = baseRoom(o.id);
+      return `<div class="frow">
+        <div class="fi">
+          <div class="fn">${escapeHtml(info.mates[0]||o.id)} <span style="font-weight:700;font-size:10px;color:#A98F6B">· ${o.id} ${escapeHtml(info.roomName)}</span></div>
+          <div class="fs">想加你为好友 · ${ago(o.t)}</div>
+        </div>
+        <button class="go" data-yes="${o.id}">同意</button>
+        <button class="del" data-ign="${o.id}">忽略</button>
+      </div>`;
+    }).join(''));
+  }
+  const outs = state.friendOut || [];
+  if(outs.length){
+    parts.push(`<div class="fs-title">等待对方同意</div>` + outs.map(o=>{
+      const info = baseRoom(o.id);
+      return `<div class="frow">
+        <div class="fi"><div class="fn">${o.id} · ${escapeHtml(info.roomName)}</div>
+        <div class="fs">申请已发出，等对方点头…</div></div>
+        <button class="del" data-cancel="${o.id}">撤回</button>
+      </div>`;
+    }).join(''));
+  }
+  const list = (state.friends||[]).filter(id=>id!==myRoomId())
+    .map(id=>({id, info:baseRoom(id)})).filter(x=>x.info.occupied);
+  parts.push(`<div class="fs-title">我的好友 · ${list.length}</div>`);
+  parts.push(list.length ? list.map(({id,info})=>`<div class="frow" data-id="${id}">
+      <div class="fi">
+        <div class="fn">${id} · ${escapeHtml(info.roomName)}</div>
+        <div class="fs">${escapeHtml(info.mates.join(' & '))}${info.mates.length>1?' 合住':''}${info.gangName ? ` · 🏯 ${escapeHtml(info.gangName)}` : ''}</div>
+      </div>
+      <button class="go" data-go="${id}">串门</button>
+      <button class="del" data-del="${id}">移除</button>
+    </div>`).join('') : `<div class="empty-tip" style="margin:2px 0 10px">还没有好友，去别人家门口发个申请吧 🤝</div>`);
+
+  const vis = (state.visitors||[]).slice(0,6);
+  parts.push(`<div class="fs-title">最近来访</div>`);
+  parts.push(vis.length ? vis.map(v=>{
+    const info = baseRoom(v.id);
+    return `<div class="frow">
+      <div class="fi">
+        <div class="fn">${escapeHtml(info.mates[0]||v.id)} <span style="font-weight:700;font-size:10px;color:#A98F6B">· ${v.id}</span></div>
+        <div class="fs">${escapeHtml(info.roomName)} · ${ago(v.t)}来串过门</div>
+      </div>
+      <button class="go" data-go="${v.id}">回访</button>
+    </div>`;
+  }).join('') : `<div class="empty-tip" style="margin:2px 0 10px">还没有人来串门，去邻居家逛逛吧～</div>`);
+
+  box.innerHTML = parts.join('');
+
+  box.querySelectorAll('[data-yes]').forEach(b=>b.addEventListener('click',()=>{
+    const id = b.dataset.yes;
+    state.friendIn = (state.friendIn||[]).filter(o=>o.id!==id);
+    if(!isFriend(id)) state.friends.push(id);
+    save(); renderFriends();
+    toast(`已和 ${baseRoom(id).mates[0]} 成为好友，可以直接串门啦`);
+    beep(760,.1,'sine',.05);
+  }));
+  box.querySelectorAll('[data-ign]').forEach(b=>b.addEventListener('click',()=>{
+    state.friendIn = (state.friendIn||[]).filter(o=>o.id!==b.dataset.ign);
+    save(); renderFriends(); toast('已忽略这条申请');
+  }));
+  box.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>{
+    state.friendOut = (state.friendOut||[]).filter(o=>o.id!==b.dataset.cancel);
+    save(); renderFriends(); toast('已撤回申请');
+  }));
+  box.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>visitFriend(b.dataset.go)));
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{
+    state.friends = (state.friends||[]).filter(x=>x!==b.dataset.del); save(); renderFriends();
+    toast('已从好友列表移除');
+  }));
+}
+function visitFriend(id){
+  if(ONLINE) return onlineVisitRoom(id);
+  const info = baseRoom(id);
+  if(!info.occupied){ SFX.no(); toast('这家已经搬走了'); return; }
+  closeSheet();
+  visiting = id; boardOwner = null;
+  PLOTS = plotsFor(id);
+  document.getElementById('visitWho').textContent = `${id} · ${info.roomName} · ${info.mates.join(' & ')} 家`;
+  paintAll(); renderSeeds(); renderBag();
+  show('balcony');
+  toast(`${info.mates[0]} 家到啦，随便看 👀`);
+  if(Math.random() < 0.35) incomingFriendReq();
+}
+function openFriends(){ renderFriends(); maskEl.classList.add('show');
+  document.getElementById('friendSheet').classList.add('show'); beep(560,.09,'sine',.04); }
+
+/* ---------- 公告 ---------- */
+const NOTICES = [];   // 暂无公告
+function openNotice(){
+  const box = document.getElementById('noticeList');
+  box.innerHTML = NOTICES.length
+    ? NOTICES.map(([t,d],i)=>`<div class="approw" style="align-items:flex-start">
+        <span class="an" style="font-size:11px">${i===0?'●':'·'}</span>
+        <span class="as" style="color:#5B3D18"><b style="font-size:11.5px">${escapeHtml(t)}</b><br>${escapeHtml(d)}</span>
+      </div>`).join('')
+    : `<div class="empty-tip" style="padding:26px 8px 20px">暂无公告 · 敬请期待 🍃</div>`;
+  document.getElementById('soundToggle').textContent = state.muted ? '已关闭' : '已开启';
+  maskEl.classList.add('show'); document.getElementById('noticeSheet').classList.add('show');
+  beep(600,.09,'sine',.04);
+}
+
+function openVisit(id, info){
+  visitSheetRoom = id;
+  const fb = document.getElementById('visitFrd');
+  fb.textContent = isFriend(id) ? '⭐ 已是好友' : (isRequesting(id) ? '⏳ 申请已发送' : '🤝 加为好友');
+  fb.disabled = isFriend(id) || isRequesting(id);
+  fb.style.opacity = fb.disabled ? .55 : 1;
+  document.getElementById('visitTitle').textContent = `去 ${id} 「${info.roomName}」串门`;
+  document.getElementById('visitSub').textContent = `住户：${info.mates.join(' / ')} · 可以帮忙浇水，也能偷走成熟的菜`;
+  const btn = document.getElementById('visitGo');
+  btn.onclick = ()=>{
+    if(ONLINE) return onlineEnterVisit(id, info);
+    closeSheet();
+    visiting = id;
+    PLOTS = plotsFor(id);
+    document.getElementById('visitWho').textContent = `${id} · ${info.roomName} · ${info.mates.join(' / ')} 家`;
+    paintAll(); renderSeeds(); renderBag();
+    show('balcony');
+    toast('进了邻居家，浇浇水或者偷点菜吧 👀');
+  };
+  maskEl.classList.add('show'); document.getElementById('visitSheet').classList.add('show');
+}
+function leaveVisit(){
+  visiting = null; boardOwner = null;
+  PLOTS = state.plots;
+  paintAll();
+  show(state.user.room ? 'room' : 'lobby');
+}
+
+/* ---------- 9. 启动 ---------- */
+load(); PLOTS = state.plots; buildCells(); buildSeeds(); paintAll(); renderCoins(false); renderBag();
+document.getElementById('marketBtn').addEventListener('click', openSheet);
+document.getElementById('waterAllBtn').addEventListener('click', waterAll);
+
+/* ---- 公寓相关交互 ---- */
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  if(view === 'board' && visiting){ show('balcony'); return; }
+  if(view === 'balcony' || view === 'board'){
+    if(visiting) leaveVisit(); else show('room');
+  } else show('lobby');
+});
+document.getElementById('toBalcony').addEventListener('click', ()=>{
+  visiting = null; boardOwner = null; PLOTS = state.plots;
+  paintAll(); show('balcony'); beep(620,.08,'sine',.045);
+});
+document.getElementById('toBoard').addEventListener('click', ()=>{
+  boardOwner = null; show('board'); beep(560,.08,'sine',.045);
+});
+document.getElementById('visitBoard').addEventListener('click', ()=>{
+  boardOwner = visiting; show('board'); beep(560,.08,'sine',.045);
+});
+document.getElementById('leaveVisit').addEventListener('click', leaveVisit);
+document.getElementById('visitLobby').addEventListener('click', ()=>{
+  visiting = null; boardOwner = null; PLOTS = state.plots;
+  paintAll(); show('lobby');
+  toast('往下挑一家继续串门 🚪');
+});
+document.getElementById('toVisit').addEventListener('click', ()=>{
+  visiting = null; boardOwner = null;
+  show('lobby');
+  toast('点一间有人的房子敲门串门 🚪');
+});
+document.getElementById('roomCfg').addEventListener('click', openRoomCfg);
+document.getElementById('mateBar').addEventListener('click', openMateSheet);
+document.getElementById('friendBtn').addEventListener('click', openFriends);
+document.getElementById('closeFriend').addEventListener('click', closeSheet);
+document.getElementById('noticeBtn').addEventListener('click', openNotice);
+document.getElementById('closeNotice').addEventListener('click', closeSheet);
+document.getElementById('soundToggle').addEventListener('click', e=>{
+  state.muted = !state.muted; save();
+  e.target.textContent = state.muted ? '已关闭' : '已开启';
+  if(!state.muted) beep(720,.1,'sine',.05);
+});
+document.getElementById('visitFrd').addEventListener('click', ()=>{
+  const id = visitSheetRoom;
+  if(!id) return;
+  const r = reqFriend(id);
+  const fb = document.getElementById('visitFrd');
+  if(r === 'sent'){
+    fb.textContent = '⏳ 申请已发送'; fb.disabled = true; fb.style.opacity = .55;
+    toast(`好友申请已发给 ${id}，等对方同意后就出现在好友列表`);
+  } else if(r === 'pending') toast('申请还在等对方同意，别急～');
+  else toast('你们已经是好友啦');
+});
+document.getElementById('mateClose').addEventListener('click', closeSheet);
+document.getElementById('rsClose').addEventListener('click', closeSheet);
+document.getElementById('rsAlone').addEventListener('click', ()=>{
+  rsShare = false;
+  document.getElementById('rsAlone').classList.add('on');
+  document.getElementById('rsShare').classList.remove('on');
+});
+document.getElementById('rsShare').addEventListener('click', ()=>{
+  rsShare = true;
+  document.getElementById('rsShare').classList.add('on');
+  document.getElementById('rsAlone').classList.remove('on');
+});
+document.getElementById('rsSave').addEventListener('click', ()=>{
+  const nm = (document.getElementById('rsName').value || '').trim().slice(0,8);
+  if(ONLINE) return onlineSettings({name: nm || undefined, shareOpen: rsShare});
+  if(nm) state.user.roomName = nm;
+  const hadMate = (state.user.mates||[]).length > 0;
+  if(rsShare){
+    if(!hadMate) openShare();
+  }else{
+    state.user.mates = [];
+    state.user.shareOpen = false;
+    state.user.applicants = [];
+  }
+  save(); closeSheet(); renderRoom();
+  if(!rsShare && hadMate) toast('已改为单人入住，合住加成取消了');
+  else if(rsShare && !hadMate) toast('已开放合住：邻居会来申请，同意后才算合住 🤝');
+  else toast(`已保存：${state.user.room}「${state.user.roomName}」`);
+});
+document.getElementById('rsMove').addEventListener('click', ()=>{
+  closeSheet(); startMove();
+});
+document.getElementById('moveCancelBtn').addEventListener('click', ()=>{
+  movingMode = false; document.getElementById('moveBar').classList.remove('on');
+  show(state.user.room ? 'room' : 'lobby');
+});
+document.getElementById('pickClose').addEventListener('click', closeSheet);
+document.getElementById('visitCancel').addEventListener('click', closeSheet);
+document.getElementById('stealGo').addEventListener('click', doSteal);
+document.getElementById('stealCancel').addEventListener('click', ()=>{ stealIdx=-1; closeSheet(); });
+document.getElementById('moveCancel').addEventListener('click', closeSheet);
+document.getElementById('moveAlone').addEventListener('click', ()=>{
+  moveShare = false;
+  document.getElementById('moveAlone').classList.add('on');
+  document.getElementById('moveShare').classList.remove('on');
+});
+document.getElementById('moveShare').addEventListener('click', ()=>{
+  moveShare = true;
+  document.getElementById('moveShare').classList.add('on');
+  document.getElementById('moveAlone').classList.remove('on');
+});
+document.getElementById('moveGo').addEventListener('click', ()=>{
+  const id = moveSheetRoom;
+  if(!id) return;
+  const nm = (document.getElementById('moveName').value || document.getElementById('moveName').placeholder || '我的小窝').trim().slice(0,8);
+  if(ONLINE) return onlineMoveIn(id, nm, moveShare);
+  state.user = {room:id, roomName:nm, mates:[], shareOpen:false, applicants:[]};
+  if(moveShare) openShare();
+  state.pos = 'room';
+  PLOTS = state.plots;
+  save(); closeSheet();
+  paintAll();
+  show('room');
+  toast(moveShare ? `入住成功！已开放合住，邻居申请要你点头 🤝` : `入住成功！这里是 ${id}「${nm}」`);
+});
+document.getElementById('harvestAllBtn').addEventListener('click', harvestAll);
+document.getElementById('rankBtn').addEventListener('click', openRank);
+document.getElementById('closeRank').addEventListener('click', closeSheet);
+document.getElementById('mailBtn').addEventListener('click', openMail);
+document.getElementById('closeMail').addEventListener('click', closeSheet);
+maskEl.addEventListener('click', closeSheet);
+document.getElementById('closeSheet').addEventListener('click', closeSheet);
+document.getElementById('sellAll').addEventListener('click', ()=>{
+  CROP_KEYS.forEach(k=>{ if(state.bag[k]>0) sell(k, state.bag[k]); });
+  renderGoods();
+});
+
+requestAnimationFrame(tick);
+if(!ONLINE) setTimeout(()=>{
+  renderCoins(false); renderBag();
+if(!state.user.room){ show('lobby'); }
+else if(state.pos === 'balcony'){ visiting = null; PLOTS = state.plots; paintAll(); show('balcony'); }
+else if(state.pos === 'board'){ show('board'); }
+else { show('room'); }
+}, 40);
+</script>
+
+<script>
+/* =========================================================================
+   在线模式（真后端）：账号 / 门厅 / 种植 / 串门 / 好友 / 排行 / 合住
+   —— 没配 API_BASE 时整段不生效，纯本地试玩照旧
+   ========================================================================= */
+
+const AUTH_KEY = 'lingxi_token', DEV_KEY = 'lingxi_device';
+let TOKEN = localStorage.getItem(AUTH_KEY) || '';
+const online = { ready:false, busy:false, roomUid:{}, visitBoard:{}, visitName:'' };
+let ME = null;
+
+function deviceId(){
+  let d = localStorage.getItem(DEV_KEY);
+  if(!d){ d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); localStorage.setItem(DEV_KEY, d); }
+  return d;
+}
+
+async function api(method, path, body){
+  const r = await fetch(API_BASE + path, {
+    method,
+    headers: Object.assign({'content-type':'application/json'}, TOKEN ? {authorization:'Bearer '+TOKEN} : {}),
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let j = null;
+  try{ j = await r.json(); }catch(e){ throw new Error('网络开小差了，稍后再试'); }
+  if(!j || j.ok !== true){
+    const err = new Error((j && (j.message || j.msg)) || '请求失败');
+    err.code = (j && (j.code || j.error)) || ('HTTP' + r.status);
+    throw err;
+  }
+  return j.data;
+}
+
+/* ---------- 数据落位 ---------- */
+function toLocalPlots(list){
+  const out = Array.from({length:N}, ()=>({crop:null, growth:0, moist:0, stolen:false}));
+  (list || []).forEach(p=>{
+    const i = +p.idx;
+    if(i >= 0 && i < N) out[i] = {crop: p.crop || null, growth: +p.growth || 0, moist: +p.moist || 0,
+      stolen: !!p.stolen, buff: p.buff || null};
+  });
+  return out;
+}
+
+function applyState(d, keepVisiting){
+  ME = d;
+  state.uid = d.user.uid;
+  state.nickname = d.user.nickname;
+  state.coins = +d.user.coins || 0;
+  state.bag = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.bag || {});
+  state.board = Object.assign({cabbage:0, potato:0, tomato:0}, d.board || {});
+  if(d.room){
+    state.user = {
+      room: d.room.no, roomName: d.room.name || '我的小窝',
+      mates: (d.room.roommates || []).map(x=>x.nickname),
+      shareOpen: !!d.room.shareOpen,
+      applicants: (d.room.applicants || []).map(x=>x.nickname),
+      applicantIds: (d.room.applicants || []).map(x=>x.uid),
+      isOwner: !!d.room.isOwner,
+      gangName: d.room.gangName || '',
+      pots: Array.isArray(d.room.pots) ? d.room.pots : null,
+      lingxi: !!(d.room.flags && d.room.flags.lingxi)
+    };
+  }else{
+    state.user = {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], applicantIds:[]};
+  }
+  state.plots = toLocalPlots(d.plots);
+  if(!keepVisiting) PLOTS = state.plots;
+  renderCoins(false); renderBag(); renderSeeds();
+  if(view === 'room') renderRoom();
+}
+
+/* ---------- 启动 ---------- */
+let splashEl = null;
+function splash(on, text){
+  if(!splashEl){
+    splashEl = document.createElement('div');
+    splashEl.id = 'splash';
+    splashEl.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;'+
+      'flex-direction:column;gap:14px;background:radial-gradient(circle at 50% 35%,#FFF6E6,#F3DFC0 70%);'+
+      'font-family:inherit;color:#7A5326;font-weight:900;letter-spacing:.5px;transition:opacity .25s';
+    splashEl.innerHTML = '<div style="font-size:34px">🌿</div><div id="splashTxt" style="font-size:14px">正在进楼…</div>';
+    document.body.appendChild(splashEl);
+  }
+  const t = splashEl.querySelector('#splashTxt');
+  if(text && t) t.textContent = text;
+  splashEl.style.display = on ? 'flex' : 'none';
+  splashEl.style.opacity = on ? '1' : '0';
+}
+
+async function onlineBoot(){
+  splash(true, '正在进楼…');
+  try{
+    if(!TOKEN){
+      const d = await api('POST', '/auth/login', {deviceId: deviceId()});
+      TOKEN = d.token; localStorage.setItem(AUTH_KEY, TOKEN);
+    }
+    let d;
+    try{ d = await api('GET', '/me'); }
+    catch(e){
+      if(e.code === 'NO_AUTH' || e.code === 'BAD_TOKEN'){
+        TOKEN = ''; localStorage.removeItem(AUTH_KEY);
+        const g = await api('POST', '/auth/login', {deviceId: deviceId()});
+        TOKEN = g.token; localStorage.setItem(AUTH_KEY, TOKEN);
+        d = await api('GET', '/me');
+      }else throw e;
+    }
+    applyState(d);
+    online.ready = true;
+    ensureAuthUI();
+    await loadFriendData();
+    paintAll();
+    splash(false);
+    if(!state.user.room){ show('lobby'); }
+    else if(state.pos === 'balcony'){ visiting = null; PLOTS = state.plots; paintAll(); show('balcony'); }
+    else if(state.pos === 'board'){ show('board'); }
+    else { show('room'); }
+  }catch(e){
+    splash(false);
+    show('lobby');
+    toast('连不上服务器：' + (e.message || e.code) + '（可先用 ?api= 换个地址）');
+  }
+}
+window.__onlineBoot = onlineBoot;
+
+/* ---------- 定时同步（服务端权威，客户端不自己长） ---------- */
+let onlineNext = 0;
+async function onlineTick(now){
+  if(!online.ready || online.busy) return;
+  if(now < onlineNext) return;
+  if(document.querySelector('.sheet.show') || document.querySelector('.mutlayer.show')) return;
+  onlineNext = now + 12000;
+  try{
+    const d = await api('GET', '/me');
+    applyState(d, !!visiting);
+    if(view === 'balcony' && !visiting) paintAll();
+    if(view === 'lobby') renderFriendDot();
+    if((state.user.applicants || []).length) renderMateBar();
+  }catch(e){}
+}
+
+/* ---------- 种 / 浇 / 收 ---------- */
+async function onlineCell(i, el){
+  if(visiting) return onlineVisitCell(i, el, PLOTS[i]);
+  if(!state.user.room){ toast('先入住，才有自己的花盆～'); return; }
+  if(online.busy) return;
+  const p = PLOTS[i];
+  if(!p.crop && isSpecial(i) && !potUnlocked(i)) return lockedPotTip(i);
+  let body;
+  if(!p.crop) body = {type:'plant', crop: state.seed};
+  else if(p.growth >= CROPS[p.crop].total) body = {type:'harvest'};
+  else body = {type:'water'};
+
+  online.busy = true;
+  try{
+    const d = await api('POST', `/plots/${state.user.room}/${i}/action`, body);
+    if(body.type === 'plant'){
+      state.coins = d.coins;
+      p.crop = body.crop; p.stolen = false; p.buff = (d.plot && d.plot.buff) || null;
+      p.growth = d.plot ? (+d.plot.growth || 0) : 0;
+      p.moist = d.plot ? (+d.plot.moist || 0) : 0;
+      el.dataset.art = ''; paintCell(i); renderCoins(true); renderSeeds(); SFX.plant();
+      floater(el, '🌱', 'drop');
+      if(d.buff) setTimeout(()=>toast(`✨ 金纹盆触发「${d.buff.name}」：${d.buff.desc}`), 380);
+      else if(d.plot && d.plot.buff) setTimeout(()=>toast('✨ 金纹盆这次的增益已触发，点盆上的小图标可查看'), 380);
+      if(state.coins < CROPS[state.seed].seed){
+        const cheap = CROP_KEYS.find(k=>state.coins >= CROPS[k].seed);
+        if(cheap){ state.seed = cheap; renderSeeds(); }
+      }
+    }else if(body.type === 'water'){
+      p.growth = d.plot.growth; p.moist = d.plot.moist;
+      paintCell(i); SFX.water(); droplets(el);
+    }else{
+      const k = p.crop, n = d.gained;
+      state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag || state.bag);
+      p.crop = null; p.growth = 0; p.moist = 0; p.stolen = false;
+      el.dataset.art = ''; paintCell(i); renderBag(); SFX.harvest();
+      floater(el, `+${n} ${CROPS[k].name}${(state.user.mates||[]).length ? ' 双倍' : ''}`);
+      if(d.mutation) pushMut(d.mutation.crop, d.mutation.score);
+      else toast(`收了 ${n} 个${CROPS[k].name}，去仓库换灵犀币吧～`);
+    }
+  }catch(e){
+    SFX.no(); toast(e.message || '操作失败了');
+    if(e.code === 'RIPE' || e.code === 'NOT_RIPE' || e.code === 'EMPTY' || e.code === 'STOLEN' || e.code === 'WET'){
+      try{ const d = await api('GET','/me'); applyState(d); paintAll(); }catch(_){}
+    }
+  }finally{
+    online.busy = false;
+  }
+}
+
+async function onlineWaterAll(){
+  if(visiting || !state.user.room) return toast('回到自己家再一键浇水');
+  const ids = [];
+  for(let i=0;i<N;i++){
+    const p = state.plots[i];
+    if(p.crop && p.growth < CROPS[p.crop].total && p.moist < 95) ids.push(i);
+  }
+  if(!ids.length){ SFX.no(); toast('现在没有需要浇水的作物～'); return; }
+  if(online.busy) return;
+  online.busy = true;
+  let n = 0;
+  for(const i of ids){
+    try{
+      const d = await api('POST', `/plots/${state.user.room}/${i}/action`, {type:'water'});
+      state.plots[i].moist = d.plot.moist; state.plots[i].growth = d.plot.growth;
+      paintCell(i); n++;
+    }catch(e){}
+  }
+  online.busy = false; SFX.water();
+  toast(n ? `给 ${n} 盆浇了水，等它们长大吧 💧` : '没浇上，稍后再试试');
+}
+
+async function onlineHarvestAll(){
+  if(visiting || !state.user.room) return toast('回到自己家再一键收获');
+  const ripe = [];
+  for(let i=0;i<N;i++){
+    const p = state.plots[i];
+    if(p.crop && p.growth >= CROPS[p.crop].total) ripe.push(i);
+  }
+  if(!ripe.length){ SFX.no(); toast('还没有成熟的作物呢～'); return; }
+  if(online.busy) return;
+  online.busy = true;
+  let total = 0;
+  for(const i of ripe){
+    const p = state.plots[i];
+    if(!p.crop) continue;
+    const k = p.crop;
+    try{
+      const d = await api('POST', `/plots/${state.user.room}/${i}/action`, {type:'harvest'});
+      state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag || state.bag);
+      p.crop = null; p.growth = 0; p.moist = 0; p.stolen = false;
+      if(cellEls[i]) cellEls[i].root.dataset.art = '';
+      paintCell(i); renderBag(); total += d.gained;
+      if(d.mutation) pushMut(d.mutation.crop, d.mutation.score);
+    }catch(e){ toast(e.message || '有盆没收到'); }
+    await new Promise(r=>setTimeout(r, 110));
+  }
+  online.busy = false; SFX.harvest();
+  if(total) toast(`一口气收了 ${ripe.length} 盆，共 ${total} 个 🌾`);
+}
+
+/* ---------- 出售 ---------- */
+async function onlineSell(k, n){
+  if(!state.bag[k] || n <= 0) return;
+  n = Math.min(n, state.bag[k]);
+  try{
+    const d = await api('POST', '/market/sell', {crop: k, count: n});
+    state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag || state.bag);
+    state.coins = d.coins;
+    renderCoins(true); renderBag(); renderSeeds(); SFX.coin();
+    if(sheetEl.classList.contains('show')) renderGoods();
+    toast(`卖出 ${n} 个${CROPS[k].name}，+${d.gain} 灵犀币${d.shared ? '（与室友平分）' : ''}`);
+  }catch(e){ SFX.no(); toast(e.message || '卖不出去，稍后再试'); }
+}
+
+/* ---------- 门厅 ---------- */
+async function onlineLobby(){
+  const fEl = document.getElementById('floors');
+  fEl.innerHTML = FLOORS.map(f=>`<button data-f="${f}" class="${f===lobbyFloor?'on':''}">${f}F</button>`).join('');
+  fEl.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{
+    lobbyFloor = +b.dataset.f; onlineLobby();
+  }));
+  const grid = document.getElementById('roomGrid');
+  grid.innerHTML = `<div class="empty-tip" style="grid-column:1/-1;padding:26px 8px">正在看这层楼…</div>`;
+  let rooms = [];
+  try{
+    const d = await api('GET', '/rooms?floor=' + lobbyFloor);
+    rooms = d.rooms || [];
+  }catch(e){
+    grid.innerHTML = `<div class="empty-tip" style="grid-column:1/-1;padding:26px 8px">这层楼没连上，换个楼层或稍后再试</div>`;
+  }
+  const map = {};
+  rooms.forEach(r=>{ map[r.no] = r; if((r.uids||[])[0]) online.roomUid[r.no] = r.uids[0]; });
+
+  const ids = [];
+  for(let i=1;i<=PER_FLOOR;i++) ids.push(String(lobbyFloor*100+i));
+  grid.innerHTML = ids.map(id=>{
+    const info = map[id];
+    const isMine = info ? (info.uids||[]).includes(state.uid) : (id === myRoomId());
+    if(isMine){
+      const mates = state.user.mates || [];
+      return `<div class="roomcard mine" data-id="${id}" data-mine="1">
+        <div class="no">${id}</div>
+        <div class="nm">${escapeHtml(state.user.roomName || '我的小窝')}</div>
+        <div class="who"><i class="dot"></i>我${mates.length?' & '+escapeHtml(mates.join(' & '))+' 合住':''}</div>
+        ${gangLineHtml()}
+        <span class="tag">我的家</span>
+      </div>`;
+    }
+    if(!info){
+      return `<div class="roomcard empty" data-id="${id}">
+        <div class="no">${id}</div>
+        <div class="nm">空房待入住</div>
+        <div class="who">${state.user.room ? '点这里搬过来' : '点这里入住'}</div>
+      </div>`;
+    }
+    return `<div class="roomcard" data-id="${id}">
+      <div class="no">${id}</div>
+      <div class="nm">${escapeHtml(info.name)}</div>
+      <div class="who"><i class="dot"></i>${escapeHtml((info.members||[]).join(' & '))}${(info.members||[]).length>1?' 合住':''}</div>
+      ${info.gangName ? `<div class="gangline">🏯 ${escapeHtml(info.gangName)}</div>` : '<div class="gangline"></div>'}
+      <span class="tag">${isFriend(id)?'⭐ 好友':(info.shareOpen?'可合住':'串门')}</span>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.roomcard').forEach(c=>{
+    c.addEventListener('click', ()=>onlineRoomClick(c.dataset.id, c.dataset.mine === '1'));
+  });
+  renderFriends();
+  document.getElementById('lobbyTip').textContent = state.user.room
+    ? `已入住 ${state.user.room} · 点自己家回房间`
+    : '还没有入住，选一间空房吧';
+}
+
+async function onlineRoomClick(id, mine){
+  if(online.busy) return;
+  if(movingMode){
+    if(mine){ SFX.no(); return toast('这就是你现在住的房间'); }
+    online.busy = true;
+    try{
+      if(state.user.room) await api('POST', '/rooms/leave', {});
+      const d = await api('POST', '/rooms/move-in', {roomNo: id, name: state.user.roomName || undefined});
+      applyState(d);
+      movingMode = false;
+      document.getElementById('moveBar').classList.remove('on');
+      PLOTS = state.plots; paintAll();
+      show('room');
+      toast(`已搬到 ${id}「${state.user.roomName}」，花盆清空了，排行榜记录都还在`);
+    }catch(e){ SFX.no(); toast(e.message || '搬家失败'); }
+    online.busy = false;
+    return;
+  }
+  if(mine){ visiting = null; boardOwner = null; PLOTS = state.plots; enterRoom(); return; }
+
+  let info = null;
+  try{
+    const d = await api('GET', '/rooms?floor=' + lobbyFloor);
+    info = (d.rooms || []).find(r=>r.no === id) || null;
+    if(info && (info.uids||[])[0]) online.roomUid[id] = info.uids[0];
+  }catch(e){}
+
+  if(!info){
+    if(state.user.room){ SFX.no(); return toast(`你已经住在 ${state.user.room} 啦，点自己家可以回去`); }
+    return openMoveIn(id);
+  }
+  openVisit(id, {roomName: info.name, mates: info.members || [], uids: info.uids || [], shareOpen: !!info.shareOpen});
+}
+
+async function onlineEnterVisit(id, info){
+  if(online.busy) return;
+  online.busy = true;
+  try{
+    const d = await api('GET', `/rooms/${id}/view`);
+    online.visitBoard = d.board || {};
+    online.visitName = d.name || '';
+    online.visitGang = d.gangName || '';
+    if((d.uids||[])[0]) online.roomUid[id] = d.uids[0];
+    visiting = id; boardOwner = null;
+    PLOTS = toLocalPlots(d.plots);
+    document.getElementById('visitWho').textContent =
+      `${id} · ${d.name || ''}${d.gangName ? ' · 🏯' + d.gangName : ''} · ${(d.members||[]).join(' / ')} 家`;
+    closeSheet();
+    paintAll(); renderSeeds(); renderBag();
+    show('balcony');
+    toast(`${(d.members||['邻居'])[0]} 家到啦，随便看 👀`);
+  }catch(e){
+    SFX.no(); toast(e.message || '这家暂时进不去');
+  }
+  online.busy = false;
+}
+
+function onlineVisitRoom(id){ return onlineEnterVisit(id, {}); }
+
+async function onlineVisitCell(i, el, p){
+  if(!p.crop){ SFX.no(); return toast('这盆还空着呢～'); }
+  const c = CROPS[p.crop];
+  if(p.growth >= c.total){
+    if(p.stolen){ SFX.no(); return toast('这盆已经被顺过一次啦 🕶'); }
+    stealIdx = i;
+    document.getElementById('stealSub').textContent =
+      `这盆${c.name}已经熟了，一次只顺手摘走 1 个归你；每盆只能偷一次。`;
+    maskEl.classList.add('show'); document.getElementById('stealSheet').classList.add('show');
+    return;
+  }
+  if(p.moist >= 95){ SFX.no(); return toast('它现在水灵灵的，不用浇～'); }
+  if(online.busy) return;
+  online.busy = true;
+  try{
+    const d = await api('POST', `/plots/${visiting}/${i}/action`, {type:'water'});
+    p.growth = d.plot.growth; p.moist = d.plot.moist;
+    paintCell(i); SFX.water(); droplets(el);
+    toast(`帮邻居给${c.name}浇了水 💧`);
+  }catch(e){ toast(e.message || '浇不上'); }
+  online.busy = false;
+}
+
+async function onlineSteal(){
+  const i = stealIdx;
+  if(i < 0 || !visiting){ closeSheet(); return; }
+  const p = PLOTS[i];
+  if(!p || !p.crop){ closeSheet(); return; }
+  const k = p.crop;
+  closeSheet();
+  if(online.busy) return;
+  online.busy = true;
+  try{
+    const d = await api('POST', `/plots/${visiting}/${i}/action`, {type:'steal'});
+    state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag || state.bag);
+    p.stolen = true;
+    renderBag(); paintCell(i); SFX.coin();
+    if(cellEls[i]) floater(cellEls[i].root, `+1 ${CROPS[k].name}`);
+    toast(`顺手摘走 1 个${CROPS[k].name}，别让主人发现 🕶`);
+    if(d.mutation) setTimeout(()=>pushMut(d.mutation.crop, d.mutation.score), 420);
+  }catch(e){ SFX.no(); toast(e.message || '没偷到'); }
+  online.busy = false;
+}
+
+/* ---------- 入住 / 设置 / 合住 ---------- */
+async function onlineMoveIn(id, nm, share){
+  if(online.busy) return;
+  online.busy = true;
+  try{
+    const d = await api('POST', '/rooms/move-in', {roomNo: id, name: nm});
+    applyState(d);
+    if(share) await api('POST', '/rooms/settings', {shareOpen: true});
+    const s2 = await api('GET', '/me'); applyState(s2);
+    closeSheet(); movingMode = false;
+    document.getElementById('moveBar').classList.remove('on');
+    PLOTS = state.plots; paintAll();
+    show('room');
+    toast(share ? '入住成功！已开放合住，邻居申请要你点头 🤝' : `入住成功！这里是 ${id}「${state.user.roomName}」`);
+  }catch(e){ SFX.no(); toast(e.message || '入住失败'); }
+  online.busy = false;
+}
+
+async function onlineSettings(patch){
+  if(online.busy) return;
+  const wasOpen = !!state.user.shareOpen, hadMate = (state.user.mates||[]).length > 0;
+  online.busy = true;
+  try{
+    const body = {};
+    if(patch.name) body.name = patch.name;
+    if(typeof patch.shareOpen === 'boolean') body.shareOpen = patch.shareOpen && !hadMate;
+    const d = await api('POST', '/rooms/settings', body);
+    applyState(d);
+    closeSheet(); renderRoom(); renderMateBar();
+    if(typeof patch.shareOpen === 'boolean' && patch.shareOpen !== wasOpen){
+      toast(patch.shareOpen ? '已开放合住：邻居会来申请，同意后才算合住 🤝' : '已改为单人入住');
+    }else{
+      toast(`已保存：${state.user.room}「${state.user.roomName}」`);
+    }
+  }catch(e){ SFX.no(); toast(e.message || '保存失败'); }
+  online.busy = false;
+}
+
+async function onlineRespondShare(name, accept){
+  const idx = (state.user.applicants || []).indexOf(name);
+  const uid = idx >= 0 ? (state.user.applicantIds || [])[idx] : null;
+  if(!uid) return toast('这条申请已经处理过了');
+  try{
+    await api('POST', '/rooms/respond-share', {applicant: uid, accept: !!accept});
+    const d = await api('GET', '/me'); applyState(d);
+    closeSheet(); renderRoom(); renderMateBar();
+    toast(accept ? `和 ${name} 合住啦：产量翻倍，收益一人一半 🤝` : `已婉拒 ${name}`);
+    if(accept) SFX.coin();
+  }catch(e){ SFX.no(); toast(e.message || '处理失败'); }
+}
+
+/* ---------- 好友 / 来访 ---------- */
+let friendData = {friends:[], incoming:[], outgoing:[]};
+let visitorData = [];
+
+async function loadFriendData(){
+  try{ friendData = Object.assign({friends:[],incoming:[],outgoing:[]}, await api('GET','/friends')); }catch(e){}
+  try{ visitorData = (await api('GET','/visitors')).list || []; }catch(e){}
+  state.friends = (friendData.friends || []).map(f=>f.room).filter(Boolean);
+  state.friendMeta = {};
+  (friendData.friends || []).forEach(f=>{ if(f.room) state.friendMeta[f.room] = f; });
+  state.friendIn = friendData.incoming || [];
+  state.friendOut = friendData.outgoing || [];
+  renderFriendDot();
+}
+
+async function onlineReqFriend(id){
+  if(isFriend(id)) return 'friend';
+  if((state.friendOut||[]).length && (state.friendOut||[]).some(o=>o.room === id)) return 'pending';
+  let uid = online.roomUid[id];
+  if(!uid){
+    try{ const d = await api('GET', `/rooms/${id}/view`); uid = (d.uids||[])[0]; if(uid) online.roomUid[id] = uid; }catch(e){}
+  }
+  if(!uid){ toast('找不到这家的主人'); return 'fail'; }
+  try{
+    await api('POST', '/friends/request', {to: uid});
+    await loadFriendData(); renderFriends();
+    toast('好友申请已发出，等对方同意 🤝');
+    return 'sent';
+  }catch(e){
+    toast(e.message || '申请发不出去');
+    return 'fail';
+  }
+}
+
+async function onlineFriendAction(kind, uid){
+  try{
+    if(kind === 'yes') await api('POST', '/friends/respond', {from: uid, accept: true});
+    if(kind === 'ign') await api('POST', '/friends/respond', {from: uid, accept: false});
+    if(kind === 'del') await api('POST', '/friends/remove', {uid});
+    await loadFriendData(); renderFriends(); renderFriendDot();
+    if(view === 'lobby') onlineLobby();
+    toast(kind === 'yes' ? '已经成为好友，可以直接串门啦 ⭐' : kind === 'del' ? '已从好友列表移除' : '已忽略这条申请');
+  }catch(e){ toast(e.message || '操作失败'); }
+}
+
+async function onlineFriends(){
+  renderFriendDot();
+  const box = document.getElementById('friendList');
+  if(!box) return;
+  box.innerHTML = `<div class="empty-tip" style="padding:20px 8px">正在看你的好友…</div>`;
+  await loadFriendData();
+  const parts = [];
+  const inc = friendData.incoming || [];
+  if(inc.length){
+    parts.push(`<div class="fs-title">好友申请</div>` + inc.map(o=>`<div class="frow">
+      <div class="fi">
+        <div class="fn">${escapeHtml(o.nickname)} <span style="font-weight:700;font-size:10px;color:#A98F6B">· ${escapeHtml(o.room||'')} ${escapeHtml(o.roomName||'')}</span></div>
+        <div class="fs">想加你为好友${o.gangName ? ` · 🏯 ${escapeHtml(o.gangName)}` : ''}</div>
+      </div>
+      <button class="go" data-yes="${o.uid}">同意</button>
+      <button class="del" data-ign="${o.uid}">忽略</button>
+    </div>`).join(''));
+  }
+  const out = friendData.outgoing || [];
+  if(out.length){
+    parts.push(`<div class="fs-title">等待对方同意</div>` + out.map(o=>`<div class="frow">
+      <div class="fi"><div class="fn">${escapeHtml(o.nickname)} · ${escapeHtml(o.room||'')} ${escapeHtml(o.roomName||'')}</div>
+      <div class="fs">申请已发出，等对方点头…</div></div>
+      <button class="del" data-del="${o.uid}">撤回</button>
+    </div>`).join(''));
+  }
+  const fr = (friendData.friends || []);
+  parts.push(`<div class="fs-title">我的好友 · ${fr.length}</div>`);
+  parts.push(fr.length ? fr.map(f=>`<div class="frow">
+      <div class="fi">
+        <div class="fn">${escapeHtml(f.room || '')} · ${escapeHtml(f.roomName || '')}</div>
+        <div class="fs">${escapeHtml(f.nickname || '')}${f.gangName ? ` · 🏯 ${escapeHtml(f.gangName)}` : ''}</div>
+      </div>
+      ${f.room ? `<button class="go" data-go="${f.room}">串门</button>` : ''}
+      <button class="del" data-del="${f.uid}">移除</button>
+    </div>`).join('') : `<div class="empty-tip" style="margin:2px 0 10px">还没有好友，去别人家门口发个申请吧 🤝</div>`);
+
+  const vis = (visitorData || []).slice(0, 8);
+  parts.push(`<div class="fs-title">最近来访</div>`);
+  parts.push(vis.length ? vis.map(v=>`<div class="frow">
+      <div class="fi">
+        <div class="fn">${escapeHtml(v.nickname)} <span style="font-weight:700;font-size:10px;color:#A98F6B">· ${escapeHtml(v.room||'')}</span></div>
+        <div class="fs">${escapeHtml(v.roomName||'')} · ${ago((v.at||0)*1000)}来串过门</div>
+      </div>
+      ${v.room ? `<button class="go" data-go="${v.room}">回访</button>` : ''}
+    </div>`).join('') : `<div class="empty-tip" style="margin:2px 0 10px">还没有人来串门，去邻居家逛逛吧～</div>`);
+
+  box.innerHTML = parts.join('');
+  box.querySelectorAll('[data-yes]').forEach(b=>b.addEventListener('click', ()=>onlineFriendAction('yes', b.dataset.yes)));
+  box.querySelectorAll('[data-ign]').forEach(b=>b.addEventListener('click', ()=>onlineFriendAction('ign', b.dataset.ign)));
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', ()=>onlineFriendAction('del', b.dataset.del)));
+  box.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click', ()=>{ closeSheet(); onlineVisitRoom(b.dataset.go); }));
+}
+
+/* ---------- 排行榜 / 展示栏 ---------- */
+async function onlineRank(){
+  const keys = Object.keys(CROPS);
+  rankListEl.innerHTML = `
+    <div class="tabs" id="rankTabs">${keys.map(k=>{
+      const c = CROPS[k];
+      return `<button data-k="${k}" class="${k===rankTab?'on':''}">
+        <img src="${c.mutIcon}" alt=""><span>${c.mutName}</span></button>`;
+    }).join('')}</div>
+    <div id="rankRows"><div class="empty-tip">正在翻榜单…</div></div>`;
+  document.getElementById('rankTabs').querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=>{ rankTab = b.dataset.k; onlineRank(); });
+  });
+  let rows = [];
+  try{ rows = (await api('GET', '/rank?crop=' + rankTab)).list || []; }catch(e){}
+  const box = document.getElementById('rankRows');
+  if(!box) return;
+  box.innerHTML = rows.length
+    ? rows.map((e,i)=>`<div class="rkrow ${i<3?'t'+(i+1):''} ${e.room===state.user.room?'me':''}">
+        <span class="no">${i+1}</span>
+        <span class="rm">
+          <b>${e.room} · ${escapeHtml(e.roomName || '')}</b>
+          <span>住户 ${escapeHtml((e.members||[]).join(' & '))}${e.room===state.user.room?'（你）':''}</span>
+          ${e.gangName ? `<span class="gangline">🏯 ${escapeHtml(e.gangName)}</span>` : ''}
+        </span>
+        <span class="sc">${fmt(e.score)}</span>
+      </div>`).join('')
+    : `<div class="empty-tip">这个品种还没有人上榜，快去挂一张闪卡吧 🃏</div>`;
+}
+
+async function onlinePick(k){
+  const c = CROPS[k];
+  document.getElementById('pickTitle').textContent = `${c.mutName} · 选择展出分数`;
+  const box = document.getElementById('pickList');
+  box.innerHTML = `<div class="empty-tip">正在读你的闪卡…</div>`;
+  maskEl.classList.add('show'); document.getElementById('pickSheet').classList.add('show');
+  let list = [];
+  try{ list = (await api('GET', '/mutations?crop=' + k)).list || []; }catch(e){}
+  const cur = state.board[k] || 0;
+  box.innerHTML = (cur ? `<div class="pickrow" data-s="0"><span class="sc" style="color:#B8A488;font-size:14px">不展出</span></div>` : '')
+    + (list.length ? list.map(m=>`<div class="pickrow${cur===m.score?' on':''}" data-s="${m.score}">
+        <span class="sc">${fmt(m.score)}</span>
+        <span class="dt">${new Date((m.at||0)*1000).toLocaleDateString('zh-CN')}</span>
+        ${cur===m.score?'<span class="cur">展出中</span>':''}
+      </div>`).join('')
+      : `<div class="empty-tip">这类作物还没出过异变，先去收获碰碰运气吧 🍀</div>`);
+  box.querySelectorAll('.pickrow').forEach(r=>r.addEventListener('click', async ()=>{
+    const sc = +r.dataset.s || 0;
+    try{
+      await api('POST', '/boards', {crop: k, score: sc});
+      state.board[k] = sc;
+      closeSheet(); renderBoard();
+      toast(sc ? `已把 ${fmt(sc)} 挂上展示栏` : '已从展示栏取下');
+    }catch(e){ SFX.no(); toast(e.message || '挂不上去'); }
+  }));
+}
+
+/* ---------- 账号：游客升级 / 账号密码登录 ---------- */
+function ensureAuthUI(){
+  if(document.getElementById('authSheet')) return;
+  const btn = document.createElement('button');
+  btn.className = 'close';
+  btn.id = 'rsAccount';
+  btn.style.cssText = 'background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-bottom:8px';
+  btn.textContent = '👤 账号与登录（换手机不丢号）';
+  const rsSave = document.getElementById('rsSave');
+  rsSave.parentNode.insertBefore(btn, rsSave);
+  btn.addEventListener('click', ()=>openAuth('bind'));
+
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.id = 'authSheet';
+  sheet.innerHTML = `
+    <h3 id="auTitle">👤 账号</h3>
+    <div class="sub" id="auSub"></div>
+    <input id="auName" maxlength="20" placeholder="账号：3~20 位字母/数字/下划线"
+      style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+      font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px">
+    <input id="auPass" type="password" maxlength="32" placeholder="密码：至少 6 位"
+      style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+      font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:14px">
+    <button class="close" id="auDo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">保存</button>
+    <button class="close" id="auSwitch" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">已有账号，去登录</button>
+    <button class="close" id="auClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
+  document.body.appendChild(sheet);
+
+  document.getElementById('auClose').addEventListener('click', closeSheet);
+  document.getElementById('auSwitch').addEventListener('click', ()=>{
+    authMode = authMode === 'bind' ? 'login' : 'bind';
+    openAuth(authMode);
+  });
+  document.getElementById('auDo').addEventListener('click', doAuth);
+}
+
+let authMode = 'bind';
+function openAuth(mode){
+  ensureAuthUI();
+  authMode = mode || 'bind';
+  const bind = authMode === 'bind';
+  document.getElementById('auTitle').textContent = bind ? '👤 设置账号密码' : '👤 登录已有账号';
+  document.getElementById('auSub').textContent = bind
+    ? '现在是游客账号（换手机就找不到），设置账号密码后，金币、房间、好友都会跟着账号走。'
+    : '用账号密码登录，回到你原来的小屋。';
+  document.getElementById('auDo').textContent = bind ? '保存账号密码' : '登录';
+  document.getElementById('auSwitch').textContent = bind ? '已有账号，去登录' : '没有账号？给这个游客号设一个';
+  document.getElementById('auName').value = '';
+  document.getElementById('auPass').value = '';
+  maskEl.classList.add('show'); document.getElementById('authSheet').classList.add('show');
+}
+
+async function doAuth(){
+  const name = (document.getElementById('auName').value || '').trim();
+  const pwd = document.getElementById('auPass').value || '';
+  const btn = document.getElementById('auDo');
+  if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)) return toast('账号要 3~20 位字母、数字或下划线');
+  if(pwd.length < 6) return toast('密码至少 6 位');
+  btn.disabled = true; btn.textContent = '处理中…';
+  try{
+    const d = await api('POST', authMode === 'bind' ? '/auth/register' : '/auth/login-password',
+      {username: name, password: pwd});
+    TOKEN = d.token; localStorage.setItem(AUTH_KEY, TOKEN);
+    const s2 = await api('GET', '/me'); applyState(s2);
+    closeSheet();
+    renderRoom(); if(view === 'lobby') onlineLobby();
+    toast(authMode === 'bind' ? '账号密码已保存，换手机也能找回这个小屋 🔐' : `欢迎回来，${state.nickname}`);
+  }catch(e){
+    toast(e.message || '没成功，再试一次');
+  }
+  btn.disabled = false;
+  btn.textContent = authMode === 'bind' ? '保存账号密码' : '登录';
+}
+
+/* 启动在线模式：所有函数都已定义，避免时序问题 */
+if(ONLINE) onlineBoot();
+
+</script>
+</body>
+</html>

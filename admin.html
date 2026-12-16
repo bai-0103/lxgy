@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>灵犀公寓 · 中控台 v0.1</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:#4A3418;background:
+      radial-gradient(circle at 15% 0%,#FFF6E4,#F6E4C4 45%,#EFD6AE 100%) fixed;
+    padding:14px 14px 40px;max-width:980px;margin:0 auto;
+  }
+  h1{font-size:19px;margin:4px 0 2px;letter-spacing:.5px}
+  .sub{font-size:12px;color:#9A7A4E;line-height:1.6}
+  .card{
+    background:rgba(255,252,244,.92);border-radius:16px;padding:14px;margin-top:12px;
+    box-shadow:0 4px 14px rgba(120,80,30,.12),inset 0 0 0 1px rgba(210,175,120,.45);
+  }
+  label{font-size:12px;font-weight:800;color:#8A6A3E}
+  input,select,button{font-family:inherit;font-size:13px;color:#4A3418}
+  input,select{
+    width:100%;padding:9px 10px;border-radius:10px;border:1.5px solid #E4CFA9;background:#FFFDF8;
+    outline:none;
+  }
+  input:focus,select:focus{border-color:#E0A94D;box-shadow:0 0 0 3px rgba(224,169,77,.16)}
+  button{
+    border:none;border-radius:11px;padding:9px 14px;font-weight:800;cursor:pointer;
+    background:linear-gradient(180deg,#FFDF95,#F4BB4E);color:#5A3E16;
+    box-shadow:0 3px 0 #C28C36;transition:transform .08s;
+  }
+  button:active{transform:translateY(2px);box-shadow:0 1px 0 #C28C36}
+  button.ghost{background:#FFFDF8;box-shadow:0 3px 0 #E6D6B8;color:#8A6A3E}
+  button.danger{background:linear-gradient(180deg,#FFC9B6,#F58D6C);box-shadow:0 3px 0 #C6603F;color:#5B2412}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > *{flex:1;min-width:110px}
+  .row .auto{flex:none;min-width:0}
+  .tabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .tabs button{flex:none;background:#FFFDF8;box-shadow:0 2px 0 #E6D6B8;color:#8A6A3E;padding:8px 13px;font-size:12.5px}
+  .tabs button.on{background:linear-gradient(180deg,#FFE7AE,#F2C567);color:#5A3E16;box-shadow:0 2px 0 #C28C36}
+  .room{
+    background:#FFFDF8;border-radius:14px;padding:11px 12px;margin-top:10px;
+    box-shadow:inset 0 0 0 1px #EEDDC0;
+  }
+  .room .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .room .no{font-size:17px;font-weight:900;letter-spacing:.5px}
+  .room .nm{font-size:12.5px;color:#8A6A3E;font-weight:800}
+  .room .meta{font-size:11.5px;color:#A98C64;margin-top:2px;line-height:1.6}
+  .pots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  .pots .p{display:flex;flex-direction:column;gap:3px}
+  .pots .p span{font-size:10px;color:#A98C64;font-weight:800;text-align:center}
+  .pots select{padding:6px 4px;font-size:11.5px;text-align:center}
+  .pill{display:inline-block;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;
+    background:#EAF3E4;color:#4E7A3C}
+  .pill.gray{background:#F1EEE6;color:#9A8A70}
+  .bandrow{display:grid;grid-template-columns:1fr 1fr 1fr 40px;gap:6px;margin-top:6px;align-items:center}
+  .bandrow input{padding:7px 8px;font-size:12px}
+  .bandrow button{padding:6px 0;border-radius:9px}
+  .hint{font-size:11.5px;color:#A98C64;margin-top:6px;line-height:1.65}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid #F0E3CB}
+  th{color:#9A7A4E;font-size:11px;font-weight:800}
+  #toast{
+    position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+    background:rgba(60,40,12,.92);color:#FFEFD0;padding:10px 16px;border-radius:12px;
+    font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:86vw;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .hide{display:none!important}
+  .kv{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .kv div{background:#FFFDF8;border-radius:12px;padding:10px 14px;box-shadow:inset 0 0 0 1px #EEDDC0;min-width:92px}
+  .kv b{display:block;font-size:20px}
+  .kv span{font-size:11px;color:#A98C64;font-weight:800}
+</style>
+</head>
+<body>
+
+<h1>🌿 灵犀公寓 · 中控台 <span style="font-size:11px;color:#A98C64">v0.1</span></h1>
+<div class="sub">管理房间、金纹盆锁位、专属帮派名、异变分数概率。只有拿得到管理密钥的人能用。</div>
+
+<div class="card" id="loginCard">
+  <label>后端地址</label>
+  <input id="apiInput" placeholder="https://你的环境.service.tcloudbase.com/api" autocomplete="off">
+  <div class="hint">填 CloudBase 云函数的访问地址（以 /api 结尾）。本地调试填 http://127.0.0.1:8787</div>
+  <div style="height:10px"></div>
+  <label>管理密钥</label>
+  <input id="keyInput" type="password" placeholder="云函数环境变量 LINGXI_ADMIN_KEY" autocomplete="off">
+  <div style="height:12px"></div>
+  <button id="loginBtn" style="width:100%">进入中控台</button>
+</div>
+
+<div id="panel" class="hide">
+  <div class="tabs">
+    <button data-tab="rooms" class="on">房间管理</button>
+    <button data-tab="bands">异变概率</button>
+    <button data-tab="users">玩家</button>
+    <button data-tab="stats">数据</button>
+  </div>
+
+  <!-- 房间 -->
+  <div class="card" id="tab-rooms">
+    <div class="row">
+      <select id="floorSel">
+        <option value="">全部楼层</option>
+        <option value="1">1F</option><option value="2">2F</option><option value="3">3F</option>
+        <option value="4">4F</option><option value="5">5F</option><option value="6">6F</option>
+      </select>
+      <button class="auto" id="reloadRooms">刷新</button>
+    </div>
+    <div class="hint">金纹盆四格依次是上排从左到右 1~4 号：左两格默认「帮派认证后解锁」，右两格默认「灵犀专属」。填帮派名只解锁左边两只；勾上「灵犀身份」= 四只全开（右边灵犀专属 + 左边帮派盆一起解锁）。</div>
+    <div id="roomList"></div>
+  </div>
+
+  <!-- 概率 -->
+  <div class="card hide" id="tab-bands">
+    <div class="hint">收获异变时按权重抽一个区间，再在区间里随机取分数。权重不用凑满 100，会按比例换算。</div>
+    <div id="bandList"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost auto" id="addBand">＋ 加一档</button>
+      <button class="auto" id="saveBands">保存概率</button>
+    </div>
+  </div>
+
+  <!-- 玩家 -->
+  <div class="card hide" id="tab-users">
+    <div class="row">
+      <input id="userQ" placeholder="搜昵称 / 房间号，留空看全部">
+      <button class="auto" id="searchUsers">搜索</button>
+    </div>
+    <div id="userList"></div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="card hide" id="tab-stats">
+    <div class="kv" id="statsBox"></div>
+    <div class="hint">「帮派」= 已经有帮派名的房间数。</div>
+    <div style="height:10px"></div>
+    <button class="ghost" id="logout">退出登录</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const LS_API = 'lingxi_admin_api', LS_KEY = 'lingxi_admin_key';
+let API = (new URLSearchParams(location.search).get('api') || localStorage.getItem(LS_API) || '').replace(/\/+$/, '');
+let KEY = localStorage.getItem(LS_KEY) || '';
+let bands = [];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('on'), 2400);
+}
+
+async function adm(method, path, body){
+  const r = await fetch(API + path, {
+    method,
+    headers: {'content-type':'application/json', 'x-admin-key': KEY},
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  let j = null;
+  try{ j = await r.json(); }catch(e){ throw new Error('后端返回的不是 JSON，地址是不是填错了'); }
+  if(!j || j.ok !== true) throw new Error((j && (j.message || j.code)) || ('HTTP ' + r.status));
+  return j.data;
+}
+
+/* ---------- 登录 ---------- */
+$('#apiInput').value = API;
+$('#keyInput').value = KEY;
+
+$('#loginBtn').addEventListener('click', async ()=>{
+  API = $('#apiInput').value.trim().replace(/\/+$/, '');
+  KEY = $('#keyInput').value.trim();
+  if(!API){ toast('先填后端地址'); return; }
+  if(!KEY){ toast('先填管理密钥'); return; }
+  $('#loginBtn').disabled = true;
+  try{
+    await adm('GET', '/admin/stats');
+    localStorage.setItem(LS_API, API);
+    localStorage.setItem(LS_KEY, KEY);
+    $('#loginCard').classList.add('hide');
+    $('#panel').classList.remove('hide');
+    await loadStats(); await loadRooms();
+    toast('进来了');
+  }catch(e){
+    toast('进不去：' + e.message);
+  }
+  $('#loginBtn').disabled = false;
+});
+
+$('#logout').addEventListener('click', ()=>{
+  localStorage.removeItem(LS_KEY);
+  $('#panel').classList.add('hide');
+  $('#loginCard').classList.remove('hide');
+  $('#keyInput').value = '';
+});
+
+/* ---------- 标签页 ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on', x === b));
+    ['rooms','bands','users','stats'].forEach(k=>{
+      $('#tab-' + k).classList.toggle('hide', k !== b.dataset.tab);
+    });
+    if(b.dataset.tab === 'bands') loadBands();
+    if(b.dataset.tab === 'users') loadUsers();
+    if(b.dataset.tab === 'stats') loadStats();
+  });
+});
+
+/* ---------- 房间 ---------- */
+const LOCK_LABEL = { gang:'帮派认证后解锁', lingxi:'灵犀专属', open:'已解锁（谁都能种）' };
+
+function roomHtml(r){
+  const members = (r.members || []).map(m => `${esc(m.nickname)}（${m.coins} 币）`).join('、') || '空房';
+  const pots = (r.pots && r.pots.length ? r.pots : [{i:0,lock:'gang'},{i:1,lock:'gang'},{i:2,lock:'lingxi'},{i:3,lock:'lingxi'}]);
+  return `<div class="room" data-no="${esc(r.no)}">
+    <div class="top">
+      <span class="no">${esc(r.no)}</span>
+      <span class="nm">${esc(r.name || '')}</span>
+      ${r.lingxi ? '<span class="pill">灵犀身份</span>' : '<span class="pill gray">普通住户</span>'}
+      ${r.gangName ? `<span class="pill">🏯 ${esc(r.gangName)}</span>` : ''}
+    </div>
+    <div class="meta">住户：${members} · 在种 ${r.plants || 0} 盆</div>
+    <div class="row" style="margin-top:8px">
+      <input class="gang" placeholder="专属帮派名（留空=撤销）" value="${esc(r.gangName || '')}" maxlength="12">
+      <input class="nmInput" placeholder="房间名" value="${esc(r.name || '')}" maxlength="8">
+      <label class="auto" style="display:flex;align-items:center;gap:5px;font-size:11.5px">
+        <input type="checkbox" class="lingxi" style="width:auto" ${r.lingxi ? 'checked' : ''}> 灵犀身份（四盆全开）
+      </label>
+    </div>
+    <div class="pots">
+      ${pots.map(p=>`<div class="p">
+        <span>${Number(p.i)+1} 号</span>
+        <select class="pot" data-i="${Number(p.i)}">
+          <option value="gang" ${p.lock==='gang'?'selected':''}>帮派锁</option>
+          <option value="lingxi" ${p.lock==='lingxi'?'selected':''}>灵犀锁</option>
+          <option value="open" ${p.lock==='open'?'selected':''}>已解锁</option>
+        </select>
+      </div>`).join('')}
+    </div>
+    <div class="row" style="margin-top:9px">
+      <button class="save auto">保存这间</button>
+      <button class="danger clear auto">强制清空</button>
+    </div>
+  </div>`;
+}
+
+async function loadRooms(){
+  const floor = $('#floorSel').value;
+  $('#roomList').innerHTML = '<div class="hint">正在读房间…</div>';
+  try{
+    const d = await adm('GET', '/admin/rooms' + (floor ? '?floor=' + floor : ''));
+    const rooms = d.rooms || [];
+    $('#roomList').innerHTML = rooms.length
+      ? rooms.map(roomHtml).join('')
+      : '<div class="hint">这个范围内还没有房间。玩家入住后才会出现在这里。</div>';
+    bindRooms();
+  }catch(e){
+    $('#roomList').innerHTML = `<div class="hint">读不到房间：${esc(e.message)}</div>`;
+  }
+}
+
+function bindRooms(){
+  document.querySelectorAll('#roomList .room').forEach(el=>{
+    const no = el.dataset.no;
+    el.querySelector('.save').addEventListener('click', async ()=>{
+      const gangName = el.querySelector('.gang').value.trim();
+      const name = el.querySelector('.nmInput').value.trim();
+      const lingxi = el.querySelector('.lingxi').checked;
+      const pots = [...el.querySelectorAll('.pot')].map(s=>({i:+s.dataset.i, lock:s.value}));
+      try{
+        await adm('POST', '/admin/rooms/set', {roomNo:no, gangName, lingxi, ...(name ? {name} : {})});
+        await adm('POST', '/admin/rooms/pots', {roomNo:no, pots});
+        toast(`${no} 已保存：帮派名「${gangName || '空'}」，${pots.filter(p=>p.lock==='open').length} 只金纹盆解锁`);
+        loadRooms();
+      }catch(e){ toast('保存失败：' + e.message); }
+    });
+    el.querySelector('.clear').addEventListener('click', async ()=>{
+      if(!confirm(`确定强制清空 ${no}？\n房间会消失、花盆和展示栏全删、住户被踢出（账号保留）。`)) return;
+      try{
+        const d = await adm('POST', '/admin/rooms/clear', {roomNo:no});
+        toast(`已清空 ${no}，踢出 ${d.kicked} 位住户`);
+        loadRooms(); loadStats();
+      }catch(e){ toast('清空失败：' + e.message); }
+    });
+  });
+}
+
+$('#reloadRooms').addEventListener('click', loadRooms);
+$('#floorSel').addEventListener('change', loadRooms);
+
+/* ---------- 概率 ---------- */
+function bandRow(b, i){
+  return `<div class="bandrow" data-i="${i}">
+    <input class="mn" type="number" min="1" max="999999" value="${b.min}" placeholder="最小分">
+    <input class="mx" type="number" min="1" max="999999" value="${b.max}" placeholder="最大分">
+    <input class="wt" type="number" min="0" step="0.1" value="${b.weight}" placeholder="权重">
+    <button class="ghost del" title="删掉这档">✕</button>
+  </div>`;
+}
+function renderBands(){
+  $('#bandList').innerHTML = bands.map(bandRow).join('');
+  document.querySelectorAll('#bandList .del').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const i = +b.closest('.bandrow').dataset.i;
+      bands.splice(i, 1);
+      if(!bands.length) bands.push({min:1,max:999999,weight:100});
+      renderBands();
+    });
+  });
+}
+async function loadBands(){
+  try{
+    const c = await adm('GET', '/admin/config');
+    bands = (c.mutationBands || []).map(b=>({min:b.min, max:b.max, weight:b.weight}));
+    if(!bands.length) bands = [{min:1,max:999999,weight:100}];
+    renderBands();
+  }catch(e){ toast('读概率失败：' + e.message); }
+}
+$('#addBand').addEventListener('click', ()=>{
+  bands.push({min:1, max:999999, weight:10});
+  renderBands();
+});
+$('#saveBands').addEventListener('click', async ()=>{
+  const list = [...document.querySelectorAll('#bandList .bandrow')].map(r=>({
+    min: +r.querySelector('.mn').value || 1,
+    max: +r.querySelector('.mx').value || 999999,
+    weight: +r.querySelector('.wt').value || 0
+  }));
+  const total = list.reduce((s,b)=>s+b.weight, 0);
+  if(total <= 0){ toast('权重起码要有一个大于 0'); return; }
+  try{
+    await adm('POST', '/admin/config', {mutationBands:list});
+    toast('概率已保存，下一次收获就按新规则抽');
+    loadBands();
+  }catch(e){ toast('保存失败：' + e.message); }
+});
+
+/* ---------- 玩家 ---------- */
+async function loadUsers(){
+  const q = $('#userQ').value.trim();
+  $('#userList').innerHTML = '<div class="hint">正在找玩家…</div>';
+  try{
+    const d = await adm('GET', '/admin/users' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    const list = d.users || [];
+    $('#userList').innerHTML = list.length ? `<table>
+      <tr><th>昵称</th><th>房间</th><th>灵犀币</th><th>帮派</th></tr>
+      ${list.map(u=>`<tr>
+        <td>${esc(u.nickname || u.uid)}</td>
+        <td>${esc(u.room || '—')}</td>
+        <td>${u.coins | 0}</td>
+        <td>${esc(u.gangName || '—')}</td>
+      </tr>`).join('')}
+    </table>` : '<div class="hint">没找到玩家。</div>';
+  }catch(e){
+    $('#userList').innerHTML = `<div class="hint">读不到玩家：${esc(e.message)}</div>`;
+  }
+}
+$('#searchUsers').addEventListener('click', loadUsers);
+$('#userQ').addEventListener('keydown', e=>{ if(e.key === 'Enter') loadUsers(); });
+
+/* ---------- 统计 ---------- */
+async function loadStats(){
+  try{
+    const s = await adm('GET', '/admin/stats');
+    $('#statsBox').innerHTML = `
+      <div><b>${s.rooms | 0}</b><span>已入住房间</span></div>
+      <div><b>${s.users | 0}</b><span>玩家</span></div>
+      <div><b>${s.mutations | 0}</b><span>异变记录</span></div>
+      <div><b>${s.gangs | 0}</b><span>帮派</span></div>`;
+  }catch(e){ /* 未登录时静默 */ }
+}
+
+/* 带密钥打开时直接进 */
+if(API && KEY){
+  (async ()=>{
+    try{
+      await adm('GET', '/admin/stats');
+      $('#loginCard').classList.add('hide');
+      $('#panel').classList.remove('hide');
+      await loadStats(); await loadRooms();
+    }catch(e){
+      toast('密钥失效或地址变了：' + e.message);
+    }
+  })();
+}
+</script>
+</body>
+</html>
