@@ -701,6 +701,9 @@
         <h2>灵犀公寓 · 择居</h2>
 
         <span class="tip" id="lobbyTip">6 层 · 每层 12 间</span>
+        <button id="accBtn" style="margin-left:auto;border:none;border-radius:999px;padding:7px 12px;
+          font-family:inherit;font-size:12px;font-weight:800;color:#7A4A12;background:#FFE7B4;
+          box-shadow:0 2px 0 #E3C08A;white-space:nowrap">👤 登录 / 注册</button>
       </div>
       <div class="floors" id="floors"></div>
       <div class="rooms" id="roomGrid"></div>
@@ -2440,13 +2443,24 @@ async function api(method, path, body){
      所以接口名、方法、令牌都塞进 body，后端按 r/m/t 解析。 */
   const payload = Object.assign({}, (body && typeof body === 'object') ? body : {}, {r: path, m: method});
   if(TOKEN) payload.t = TOKEN;
-  const r = await fetch(API_BASE, {
-    method: 'POST',
-    headers: {'content-type':'application/json'},
-    body: JSON.stringify(payload)
-  });
+  let r;
+  try{
+    r = await fetch(API_BASE, {
+      method: 'POST',
+      headers: {'content-type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+  }catch(err){
+    const e = new Error('浏览器拒绝了这个请求（跨域被拦或网络不通）');
+    e.code = 'CORS_OR_NET';
+    throw e;
+  }
   let j = null;
-  try{ j = await r.json(); }catch(e){ throw new Error('网络开小差了，稍后再试'); }
+  try{ j = await r.json(); }catch(e){
+    const err = new Error('接口返回的不是数据（HTTP ' + r.status + '），可能地址写错或被网关拦了');
+    err.code = 'BAD_JSON';
+    throw err;
+  }
   if(!j || j.ok !== true){
     const err = new Error((j && (j.message || j.msg)) || '请求失败');
     err.code = (j && (j.code || j.error)) || ('HTTP' + r.status);
@@ -2531,6 +2545,7 @@ async function onlineBoot(){
     }
     applyState(d);
     online.ready = true;
+    netBannerHide();
     ensureAuthUI();
     await loadFriendData();
     paintAll();
@@ -2542,10 +2557,31 @@ async function onlineBoot(){
   }catch(e){
     splash(false);
     show('lobby');
-    toast('连不上服务器：' + (e.message || e.code) + '（可先用 ?api= 换个地址）');
+    netBanner(`后端连不上（${e.code || e.name || 'NETWORK'}）：${e.message || '请求被拦截'}
+      <br><span style="opacity:.8;font-size:11px">接口地址 ${API_BASE}</span>`);
   }
 }
 window.__onlineBoot = onlineBoot;
+
+/* 顶部红条：把「点了没反应」变成能看懂的报错 */
+function netBanner(html){
+  let el = document.getElementById('netBanner');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'netBanner';
+    el.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:12000;background:#E4572E;color:#fff;' +
+      'padding:10px 12px;font:800 12px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;' +
+      'display:flex;gap:10px;align-items:flex-start;box-shadow:0 4px 12px rgba(0,0,0,.25)';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<div style="flex:1">${html}</div>` +
+    `<button id="netRetry" style="border:none;border-radius:10px;padding:5px 10px;font:800 12px inherit;` +
+    `background:#fff;color:#C03A17">重试</button>` +
+    `<button id="netClose" style="border:none;background:transparent;color:#fff;font-size:16px;line-height:1">×</button>`;
+  document.getElementById('netRetry').onclick = ()=>location.reload();
+  document.getElementById('netClose').onclick = ()=>el.remove();
+}
+function netBannerHide(){ const el = document.getElementById('netBanner'); if(el) el.remove(); }
 
 /* ---------- 定时同步（服务端权威，客户端不自己长） ---------- */
 let onlineNext = 0;
@@ -2842,8 +2878,11 @@ async function onlineSteal(){
 
 /* ---------- 入住 / 设置 / 合住 ---------- */
 async function onlineMoveIn(id, nm, share){
-  if(online.busy) return;
+  if(online.busy) return toast('正在处理上一步，稍等一下～');
   online.busy = true;
+  const btn = document.getElementById('moveGo');
+  const oldTxt = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '正在入住…'; }
   try{
     const d = await api('POST', '/rooms/move-in', {roomNo: id, name: nm});
     applyState(d);
@@ -2854,7 +2893,15 @@ async function onlineMoveIn(id, nm, share){
     PLOTS = state.plots; paintAll();
     show('room');
     toast(share ? '入住成功！已开放合住，邻居申请要你点头 🤝' : `入住成功！这里是 ${id}「${state.user.roomName}」`);
-  }catch(e){ SFX.no(); toast(e.message || '入住失败'); }
+  }catch(e){
+    SFX.no();
+    if(e.code === 'CORS_OR_NET' || e.code === 'BAD_JSON'){
+      netBanner(`入住没成功：${e.message}<br><span style="opacity:.8;font-size:11px">接口地址 ${API_BASE}</span>`);
+    }else{
+      toast(e.message || '入住失败');
+    }
+  }
+  if(btn){ btn.disabled = false; btn.textContent = oldTxt || '确认入住'; }
   online.busy = false;
 }
 
@@ -3073,10 +3120,15 @@ function ensureAuthUI(){
       font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:14px">
     <button class="close" id="auDo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">保存</button>
     <button class="close" id="auSwitch" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">已有账号，去登录</button>
+    <button class="close" id="auGuest" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">先随便逛逛（游客身份）</button>
     <button class="close" id="auClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
   document.body.appendChild(sheet);
 
   document.getElementById('auClose').addEventListener('click', closeSheet);
+  document.getElementById('auGuest').addEventListener('click', ()=>{
+    closeSheet();
+    if(!state.user.room) toast('游客身份也能玩，但换手机就找不回来了');
+  });
   document.getElementById('auSwitch').addEventListener('click', ()=>{
     authMode = authMode === 'bind' ? 'login' : 'bind';
     openAuth(authMode);
@@ -3089,12 +3141,13 @@ function openAuth(mode){
   ensureAuthUI();
   authMode = mode || 'bind';
   const bind = authMode === 'bind';
-  document.getElementById('auTitle').textContent = bind ? '👤 设置账号密码' : '👤 登录已有账号';
-  document.getElementById('auSub').textContent = bind
-    ? '现在是游客账号（换手机就找不到），设置账号密码后，金币、房间、好友都会跟着账号走。'
-    : '用账号密码登录，回到你原来的小屋。';
-  document.getElementById('auDo').textContent = bind ? '保存账号密码' : '登录';
-  document.getElementById('auSwitch').textContent = bind ? '已有账号，去登录' : '没有账号？给这个游客号设一个';
+  document.getElementById('auTitle').textContent = bind ? '👤 注册 / 设置账号密码' : '👤 登录已有账号';
+  document.getElementById('auSub').innerHTML = bind
+    ? '给这个身份设一个账号密码：换手机、换浏览器都能找回小屋。<br>已经有账号了？点下面「已有账号，去登录」。'
+    : '用账号密码登录，回到你原来的小屋（金币、房间、好友都在）。';
+  document.getElementById('auDo').textContent = bind ? '注册 / 保存账号密码' : '登录';
+  document.getElementById('auSwitch').textContent = bind ? '已有账号，去登录' : '还没有账号？去注册';
+  document.getElementById('auGuest').style.display = 'block';
   document.getElementById('auName').value = '';
   document.getElementById('auPass').value = '';
   maskEl.classList.add('show'); document.getElementById('authSheet').classList.add('show');
@@ -3106,7 +3159,7 @@ async function doAuth(){
   const btn = document.getElementById('auDo');
   if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)) return toast('账号要 3~20 位字母、数字或下划线');
   if(pwd.length < 6) return toast('密码至少 6 位');
-  btn.disabled = true; btn.textContent = '处理中…';
+  btn.disabled = true; const oldTxt = btn.textContent; btn.textContent = '处理中…';
   try{
     const d = await api('POST', authMode === 'bind' ? '/auth/register' : '/auth/login-password',
       {username: name, password: pwd});
@@ -3114,13 +3167,24 @@ async function doAuth(){
     const s2 = await api('GET', '/me'); applyState(s2);
     closeSheet();
     renderRoom(); if(view === 'lobby') onlineLobby();
-    toast(authMode === 'bind' ? '账号密码已保存，换手机也能找回这个小屋 🔐' : `欢迎回来，${state.nickname}`);
+    toast(authMode === 'bind' ? '账号已创建，换手机也能找回这个小屋 🔐' : `欢迎回来，${state.nickname}`);
   }catch(e){
-    toast(e.message || '没成功，再试一次');
+    if(e.code === 'CORS_OR_NET' || e.code === 'BAD_JSON') netBanner(`连不上后端：${e.message}`);
+    else toast(e.message || '没成功，再试一次');
   }
   btn.disabled = false;
-  btn.textContent = authMode === 'bind' ? '保存账号密码' : '登录';
+  btn.textContent = oldTxt || (authMode === 'bind' ? '注册 / 保存账号密码' : '登录');
 }
+
+/* 大厅右上角：登录 / 注册入口 */
+(function(){
+  const b = document.getElementById('accBtn');
+  if(!b) return;
+  b.addEventListener('click', ()=>{
+    if(!ONLINE) return toast('现在是本地试玩模式，账号功能要连上云端后端才可用');
+    openAuth('bind');
+  });
+})();
 
 /* 启动在线模式：所有函数都已定义，避免时序问题 */
 if(ONLINE) onlineBoot();

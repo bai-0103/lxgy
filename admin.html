@@ -161,13 +161,18 @@ function toast(msg){
 
 async function adm(method, path, body){
   const payload = Object.assign({}, (body && typeof body === 'object') ? body : {}, {r: path, m: method, k: KEY});
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: {'content-type':'application/json'},
-    body: JSON.stringify(payload)
-  });
+  let r;
+  try{
+    r = await fetch(API, {
+      method: 'POST',
+      headers: {'content-type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+  }catch(err){
+    throw new Error('浏览器拦了请求（跨域或网络不通）：' + API);
+  }
   let j = null;
-  try{ j = await r.json(); }catch(e){ throw new Error('后端返回的不是 JSON，地址是不是填错了'); }
+  try{ j = await r.json(); }catch(e){ throw new Error('后端返回的不是 JSON（HTTP ' + r.status + '），地址是不是填错了'); }
   if(!j || j.ok !== true) throw new Error((j && (j.message || j.code)) || ('HTTP ' + r.status));
   return j.data;
 }
