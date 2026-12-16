@@ -146,7 +146,8 @@
 
 <script>
 const LS_API = 'lingxi_admin_api', LS_KEY = 'lingxi_admin_key';
-let API = (new URLSearchParams(location.search).get('api') || localStorage.getItem(LS_API) || '').replace(/\/+$/, '');
+const DEFAULT_API = 'https://bai-0103-d9gjtzoks7b582a0f-1562365785.ap-shanghai.app.tcloudbase.com/api';
+let API = (new URLSearchParams(location.search).get('api') || localStorage.getItem(LS_API) || DEFAULT_API).replace(/\/+$/, '');
 let KEY = localStorage.getItem(LS_KEY) || '';
 let bands = [];
 
@@ -159,10 +160,11 @@ function toast(msg){
 }
 
 async function adm(method, path, body){
-  const r = await fetch(API + path, {
-    method,
-    headers: {'content-type':'application/json', 'x-admin-key': KEY},
-    body: body === undefined ? undefined : JSON.stringify(body)
+  const payload = Object.assign({}, (body && typeof body === 'object') ? body : {}, {r: path, m: method, k: KEY});
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: {'content-type':'application/json'},
+    body: JSON.stringify(payload)
   });
   let j = null;
   try{ j = await r.json(); }catch(e){ throw new Error('后端返回的不是 JSON，地址是不是填错了'); }

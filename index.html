@@ -2436,10 +2436,14 @@ function deviceId(){
 }
 
 async function api(method, path, body){
-  const r = await fetch(API_BASE + path, {
-    method,
-    headers: Object.assign({'content-type':'application/json'}, TOKEN ? {authorization:'Bearer '+TOKEN} : {}),
-    body: body === undefined ? undefined : JSON.stringify(body)
+  /* CloudBase 网关只把 POST 的 JSON body 传给函数（路径/头会丢），
+     所以接口名、方法、令牌都塞进 body，后端按 r/m/t 解析。 */
+  const payload = Object.assign({}, (body && typeof body === 'object') ? body : {}, {r: path, m: method});
+  if(TOKEN) payload.t = TOKEN;
+  const r = await fetch(API_BASE, {
+    method: 'POST',
+    headers: {'content-type':'application/json'},
+    body: JSON.stringify(payload)
   });
   let j = null;
   try{ j = await r.json(); }catch(e){ throw new Error('网络开小差了，稍后再试'); }
