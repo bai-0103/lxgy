@@ -141,6 +141,11 @@
   .cell.s1 .plant{height:72%;}
   .cell.s2 .plant{height:92%;}
   .cell.s3 .plant{height:112%;}
+  .cell .plantfallback{
+    position:absolute;left:50%;bottom:80%;transform:translateX(-50%);
+    font-size:26px;line-height:1;pointer-events:none;
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));
+  }
   .cell.growing .plant{animation:sway 3.4s ease-in-out infinite;}
   @keyframes sway{0%,100%{transform:translateX(-50%) rotate(-1.6deg)}50%{transform:translateX(-50%) rotate(1.6deg)}}
   .cell.ripe .plant{animation:ripeHop 1.5s ease-in-out infinite;}
@@ -838,6 +843,7 @@
   <div class="sub" id="visitSub"></div>
   <button class="close" id="visitGo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">敲门进去</button>
   <button class="close" id="visitFrd" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">🤝 加为好友</button>
+  <button class="close" id="visitShare" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px;display:none">🤝 申请合住（产量 ×2）</button>
   <button class="close" id="visitCancel" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">下次吧</button>
 </div>
 
@@ -1280,13 +1286,27 @@ function paintCell(i){
   const ripe = p.growth >= CROPS[p.crop].total;
   const st = stageOf(p);
   const key = p.crop+st;
-  if(el.root.dataset.art !== key){
+  // 不仅比对缓存 key，还要求图片节点真的还在、且没加载失败，
+  // 否则会出现「种下去了但盆里空着」的情况
+  if(el.root.dataset.art !== key || !el.plant || !el.plant.isConnected){
     el.root.dataset.art = key;
     if(el.plant) el.plant.remove();
+    if(el.fallback){ el.fallback.remove(); el.fallback = null; }
     const img = document.createElement('img');
     img.className = 'plant';
-    img.src = ASSET['assets/'+p.crop+'-'+st+'.png'];
     img.alt = '';
+    img.onerror = ()=>{
+      // 贴图挂了就用文字兜底，绝不留一个空盆
+      img.style.display = 'none';
+      if(!el.fallback || !el.fallback.isConnected){
+        const f = document.createElement('span');
+        f.className = 'plantfallback';
+        f.textContent = { 1:'🌱', 2:'🌿', 3:'🥬' }[st] || '🌱';
+        el.root.insertBefore(f, el.root.querySelector('.badge'));
+        el.fallback = f;
+      }
+    };
+    img.src = ASSET['assets/'+p.crop+'-'+st+'.png'];
     el.root.insertBefore(img, el.root.querySelector('.badge'));
     el.plant = img;
   }
@@ -1539,7 +1559,7 @@ const goodsEl=document.getElementById('goods'), totalValEl=document.getElementBy
 
 function openSheet(){ renderGoods(); maskEl.classList.add('show'); sheetEl.classList.add('show'); beep(520,.09,'sine',.045); }
 function closeSheet(){ maskEl.classList.remove('show'); sheetEl.classList.remove('show');
-  ['moveSheet','pickSheet','visitSheet','stealSheet','roomSheet','mateSheet','friendSheet','noticeSheet','authSheet','gangSheet','buffSheet'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.remove('show');});
+  ['moveSheet','pickSheet','visitSheet','stealSheet','roomSheet','mateSheet','friendSheet','noticeSheet','authSheet','gangSheet','buffSheet','profileSheet'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.remove('show');});
   mailSheetEl.classList.remove('show'); rankSheetEl.classList.remove('show'); }
 function openMail(){ maskEl.classList.add('show'); mailSheetEl.classList.add('show'); beep(560,.09,'sine',.04); }
 function openRank(){ renderRank(); maskEl.classList.add('show'); rankSheetEl.classList.add('show'); beep(600,.09,'sine',.04); }
@@ -2259,6 +2279,11 @@ function openVisit(id, info){
   fb.style.opacity = fb.disabled ? .55 : 1;
   document.getElementById('visitTitle').textContent = `去 ${id} 「${info.roomName}」串门`;
   document.getElementById('visitSub').textContent = `住户：${info.mates.join(' / ')} · 可以帮忙浇水，也能偷走成熟的菜`;
+  const sb = document.getElementById('visitShare');
+  const canApply = ONLINE && info.shareOpen && !state.user.room;
+  sb.style.display = canApply ? 'block' : 'none';
+  sb.textContent = '🤝 申请合住（产量 ×2）';
+  sb.onclick = ()=>applyShareOnline(id);
   const btn = document.getElementById('visitGo');
   btn.onclick = ()=>{
     if(ONLINE) return onlineEnterVisit(id, info);
@@ -2484,6 +2509,7 @@ function applyState(d, keepVisiting){
   ME = d;
   state.uid = d.user.uid;
   state.nickname = d.user.nickname;
+  state.hasAccount = !!d.user.hasAccount;
   state.coins = +d.user.coins || 0;
   state.bag = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.bag || {});
   state.board = Object.assign({cabbage:0, potato:0, tomato:0}, d.board || {});
@@ -2505,6 +2531,7 @@ function applyState(d, keepVisiting){
   state.plots = toLocalPlots(d.plots);
   if(!keepVisiting) PLOTS = state.plots;
   renderCoins(false); renderBag(); renderSeeds();
+  if(typeof renderAccBtn === 'function') renderAccBtn();
   if(view === 'room') renderRoom();
 }
 
@@ -2620,6 +2647,8 @@ async function onlineCell(i, el){
       p.growth = d.plot ? (+d.plot.growth || 0) : 0;
       p.moist = d.plot ? (+d.plot.moist || 0) : 0;
       el.dataset.art = ''; paintCell(i); renderCoins(true); renderSeeds(); SFX.plant();
+      // 兜底：下一帧再画一次，避免和定时同步抢时序导致盆里空着
+      requestAnimationFrame(()=>{ el.dataset.art = ''; paintCell(i); });
       floater(el, '🌱', 'drop');
       if(d.buff) setTimeout(()=>toast(`✨ 金纹盆触发「${d.buff.name}」：${d.buff.desc}`), 380);
       else if(d.plot && d.plot.buff) setTimeout(()=>toast('✨ 金纹盆这次的增益已触发，点盆上的小图标可查看'), 380);
@@ -3101,10 +3130,13 @@ function ensureAuthUI(){
   btn.className = 'close';
   btn.id = 'rsAccount';
   btn.style.cssText = 'background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-bottom:8px';
-  btn.textContent = '👤 账号与登录（换手机不丢号）';
+  btn.textContent = '👤 我的资料 / 账号（昵称、房间名、换设备找回）';
   const rsSave = document.getElementById('rsSave');
   rsSave.parentNode.insertBefore(btn, rsSave);
-  btn.addEventListener('click', ()=>openAuth('bind'));
+  btn.addEventListener('click', ()=>{
+    if(state.hasAccount && state.uid) return openProfile();
+    openAuth('bind');
+  });
 
   const sheet = document.createElement('div');
   sheet.className = 'sheet';
@@ -3120,15 +3152,10 @@ function ensureAuthUI(){
       font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:14px">
     <button class="close" id="auDo" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">保存</button>
     <button class="close" id="auSwitch" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">已有账号，去登录</button>
-    <button class="close" id="auGuest" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">先随便逛逛（游客身份）</button>
     <button class="close" id="auClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
   document.body.appendChild(sheet);
 
   document.getElementById('auClose').addEventListener('click', closeSheet);
-  document.getElementById('auGuest').addEventListener('click', ()=>{
-    closeSheet();
-    if(!state.user.room) toast('游客身份也能玩，但换手机就找不回来了');
-  });
   document.getElementById('auSwitch').addEventListener('click', ()=>{
     authMode = authMode === 'bind' ? 'login' : 'bind';
     openAuth(authMode);
@@ -3147,7 +3174,6 @@ function openAuth(mode){
     : '用账号密码登录，回到你原来的小屋（金币、房间、好友都在）。';
   document.getElementById('auDo').textContent = bind ? '注册 / 保存账号密码' : '登录';
   document.getElementById('auSwitch').textContent = bind ? '已有账号，去登录' : '还没有账号？去注册';
-  document.getElementById('auGuest').style.display = 'block';
   document.getElementById('auName').value = '';
   document.getElementById('auPass').value = '';
   maskEl.classList.add('show'); document.getElementById('authSheet').classList.add('show');
@@ -3176,12 +3202,98 @@ async function doAuth(){
   btn.textContent = oldTxt || (authMode === 'bind' ? '注册 / 保存账号密码' : '登录');
 }
 
-/* 大厅右上角：登录 / 注册入口 */
+/* ---------- 合住申请（串门时申请） ---------- */
+async function applyShareOnline(roomNo){
+  try{
+    await api('POST', '/rooms/apply-share', {roomNo: String(roomNo)});
+    closeSheet();
+    toast(`合住申请已发给 ${roomNo}，房主点头后产量就变两倍 🤝`);
+  }catch(e){
+    SFX.no(); toast(e.message || '申请没发出去，稍后再试');
+  }
+}
+
+/* ---------- 个人中心：昵称 / 房间名 / 账号状态 ---------- */
+function renderAccBtn(){
+  const b = document.getElementById('accBtn');
+  if(!b) return;
+  if(!ONLINE){ b.textContent = '👤 账号'; return; }
+  const nick = state.nickname || '';
+  b.textContent = (state.hasAccount && nick) ? ('👤 ' + nick) : '👤 登录 / 注册';
+}
+
+function ensureProfileUI(){
+  if(document.getElementById('profileSheet')) return;
+  const s = document.createElement('div');
+  s.className = 'sheet';
+  s.id = 'profileSheet';
+  s.innerHTML = `
+    <h3>👤 我的资料</h3>
+    <div class="sub" id="pfStatus"></div>
+    <input id="pfNick" maxlength="10" placeholder="昵称（2~10 个字）"
+      style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+      font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px">
+    <button class="close" id="pfSaveNick" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">保存昵称</button>
+    <div id="pfRoomWrap" style="margin-top:14px">
+      <div class="sub" style="margin-bottom:8px">房间名（住在 <b id="pfRoomNo"></b>）</div>
+      <input id="pfRoom" maxlength="8" placeholder="给小屋取个名字"
+        style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+        font-size:15px;font-weight:800;color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px">
+      <button class="close" id="pfSaveRoom" style="background:#fff;box-shadow:0 3px 0 #EBDCC2">保存房间名</button>
+    </div>
+    <button class="close" id="pfBind" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:14px">🔐 绑定 / 切换账号</button>
+    <button class="close" id="pfLogout" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">退出登录（回到游客）</button>
+    <button class="close" id="pfClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
+  document.body.appendChild(s);
+  document.getElementById('pfClose').addEventListener('click', closeSheet);
+  document.getElementById('pfBind').addEventListener('click', ()=>openAuth('bind'));
+  document.getElementById('pfLogout').addEventListener('click', ()=>{
+    localStorage.removeItem(AUTH_KEY); TOKEN = '';
+    toast('已退出，正在回到游客身份…');
+    setTimeout(()=>location.reload(), 600);
+  });
+  document.getElementById('pfSaveNick').addEventListener('click', async ()=>{
+    const n = (document.getElementById('pfNick').value || '').trim();
+    if(n.length < 2) return toast('昵称至少 2 个字');
+    try{
+      const d = await api('POST', '/me/profile', {nickname: n});
+      applyState(d); renderAccBtn(); closeSheet();
+      toast(`昵称改成「${state.nickname}」了`);
+    }catch(e){ SFX.no(); toast(e.message || '改名失败'); }
+  });
+  document.getElementById('pfSaveRoom').addEventListener('click', async ()=>{
+    const n = (document.getElementById('pfRoom').value || '').trim();
+    if(!n) return toast('先写个房间名');
+    try{
+      const d = await api('POST', '/rooms/settings', {name: n});
+      applyState(d); closeSheet();
+      toast(`房间名改成「${state.user.roomName}」了`);
+    }catch(e){ SFX.no(); toast(e.message || '改房间名失败'); }
+  });
+}
+
+function openProfile(){
+  ensureProfileUI();
+  const hasRoom = !!state.user.room;
+  document.getElementById('pfStatus').innerHTML =
+    `昵称：<b>${escapeHtml(state.nickname || '住户')}</b> · ${TOKEN ? '已绑定账号，换设备可找回' : '游客身份（建议绑定账号）'}`;
+  document.getElementById('pfNick').value = state.nickname || '';
+  document.getElementById('pfRoomWrap').style.display = hasRoom ? 'block' : 'none';
+  if(hasRoom){
+    document.getElementById('pfRoomNo').textContent = state.user.room;
+    document.getElementById('pfRoom').value = state.user.roomName || '';
+  }
+  maskEl.classList.add('show'); document.getElementById('profileSheet').classList.add('show');
+}
+
+/* 大厅右上角：未登录显示「登录 / 注册」，登录后显示昵称 */
 (function(){
   const b = document.getElementById('accBtn');
   if(!b) return;
+  renderAccBtn();
   b.addEventListener('click', ()=>{
     if(!ONLINE) return toast('现在是本地试玩模式，账号功能要连上云端后端才可用');
+    if(state.hasAccount && state.uid) return openProfile();
     openAuth('bind');
   });
 })();
