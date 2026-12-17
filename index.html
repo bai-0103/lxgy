@@ -1756,7 +1756,7 @@ setInterval(()=>{ save(); }, 3000);
    公寓：楼层 / 房间 / 邻居 / 展示栏 / 串门
    ========================================================================= */
 const FLOORS = [6,5,4,3,2,1];
-const PER_FLOOR = 12;
+const PER_FLOOR = 15;
 const NP_NAMES = ['青禾','小满','阿棠','拾一','南瓜','柚柚','阿岚','豆子','木木','七喜','柚子','沐白','阿梨','小鹿','麦子','初一'];
 const ROOM_PRE = ['拾光','云上','小满','南风','月见','青藤','橘子','菩提','无忧','听雨','旧木','木白','七分','初七','慢煮','阿萝'];
 const ROOM_SUF = ['小院','小屋','阳台','茶室','花园','角落','书房','露台','小筑','杂货铺','工坊','小馆'];
@@ -2510,6 +2510,8 @@ function applyState(d, keepVisiting){
   state.uid = d.user.uid;
   state.nickname = d.user.nickname;
   state.hasAccount = !!d.user.hasAccount;
+  state.hasChar = !!(d.user.hasChar || d.user.nickname && d.user.hasAccount && d.user.avatar);
+  state.avatar = d.user.avatar || null;
   state.coins = +d.user.coins || 0;
   state.bag = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.bag || {});
   state.board = Object.assign({cabbage:0, potato:0, tomato:0}, d.board || {});
@@ -2553,8 +2555,9 @@ function splash(on, text){
   splashEl.style.opacity = on ? '1' : '0';
 }
 
-async function onlineBoot(){
-  splash(true, '正在进楼…');
+async function onlineBoot(opts){
+  const manual = !!(opts && opts.manual);
+  if(!manual) splash(true, '正在进楼…');
   try{
     if(!TOKEN){
       const d = await api('POST', '/auth/login', {deviceId: deviceId()});
@@ -2563,7 +2566,7 @@ async function onlineBoot(){
     let d;
     try{ d = await api('GET', '/me'); }
     catch(e){
-      if(e.code === 'NO_AUTH' || e.code === 'BAD_TOKEN'){
+      if(!manual && (e.code === 'NO_AUTH' || e.code === 'BAD_TOKEN')){
         TOKEN = ''; localStorage.removeItem(AUTH_KEY);
         const g = await api('POST', '/auth/login', {deviceId: deviceId()});
         TOKEN = g.token; localStorage.setItem(AUTH_KEY, TOKEN);
@@ -2576,12 +2579,14 @@ async function onlineBoot(){
     ensureAuthUI();
     await loadFriendData();
     paintAll();
+    if(manual) return;
     splash(false);
     if(!state.user.room){ show('lobby'); }
     else if(state.pos === 'balcony'){ visiting = null; PLOTS = state.plots; paintAll(); show('balcony'); }
     else if(state.pos === 'board'){ show('board'); }
     else { show('room'); }
   }catch(e){
+    if(manual){ throw e; }
     splash(false);
     show('lobby');
     netBanner(`后端连不上（${e.code || e.name || 'NETWORK'}）：${e.message || '请求被拦截'}
@@ -3242,9 +3247,46 @@ function ensureProfileUI(){
       <button class="close" id="pfSaveRoom" style="background:#fff;box-shadow:0 3px 0 #EBDCC2">保存房间名</button>
     </div>
     <button class="close" id="pfBind" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:14px">🔐 绑定 / 切换账号</button>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px dashed #E3C08A">
+      <div class="sub" style="margin-bottom:8px">兑换码充值 · 我的 ID：<b id="pfUid">-</b>
+        <button id="pfCopyUid" style="border:none;border-radius:8px;padding:2px 8px;margin-left:6px;
+          font:800 11px inherit;color:#7A4A12;background:#FFE7B4">复制</button></div>
+      <input id="pfCode" maxlength="24" placeholder="粘贴兑换码，例如 S3K9M2QX7"
+        style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
+        font-size:15px;font-weight:800;letter-spacing:1px;color:#5B3D18;background:#fff;
+        box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px">
+      <button class="close" id="pfRedeem" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">兑换灵犀币</button>
+    </div>
     <button class="close" id="pfLogout" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">退出登录（回到游客）</button>
     <button class="close" id="pfClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
   document.body.appendChild(s);
+  document.getElementById('pfCopyUid').addEventListener('click', ()=>{
+    const id = state.uid || '';
+    const done = ()=>toast('ID 已复制，发给店主就能给你加币');
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(id).then(done).catch(()=>{ toast('长按上面的 ID 手动复制'); });
+    }else{
+      const t = document.createElement('textarea'); t.value = id; document.body.appendChild(t);
+      t.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('长按上面的 ID 手动复制'); }
+      t.remove();
+    }
+  });
+  document.getElementById('pfRedeem').addEventListener('click', async ()=>{
+    const code = (document.getElementById('pfCode').value || '').trim();
+    if(!code) return toast('先填兑换码');
+    const btn = document.getElementById('pfRedeem');
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '兑换中…';
+    try{
+      const d = await api('POST', '/redeem', {code});
+      state.coins = d.coins; renderCoins(true);
+      document.getElementById('pfCode').value = '';
+      SFX.coin();
+      toast(`兑换成功，+${d.gained} 灵犀币 🎉`);
+    }catch(e){
+      SFX.no(); toast(e.message || '兑换失败');
+    }
+    btn.disabled = false; btn.textContent = old;
+  });
   document.getElementById('pfClose').addEventListener('click', closeSheet);
   document.getElementById('pfBind').addEventListener('click', ()=>openAuth('bind'));
   document.getElementById('pfLogout').addEventListener('click', ()=>{
@@ -3278,6 +3320,8 @@ function openProfile(){
   document.getElementById('pfStatus').innerHTML =
     `昵称：<b>${escapeHtml(state.nickname || '住户')}</b> · ${TOKEN ? '已绑定账号，换设备可找回' : '游客身份（建议绑定账号）'}`;
   document.getElementById('pfNick').value = state.nickname || '';
+  const uidEl = document.getElementById('pfUid');
+  if(uidEl) uidEl.textContent = state.uid || '-';
   document.getElementById('pfRoomWrap').style.display = hasRoom ? 'block' : 'none';
   if(hasRoom){
     document.getElementById('pfRoomNo').textContent = state.user.room;
@@ -3298,9 +3342,881 @@ function openProfile(){
   });
 })();
 
-/* 启动在线模式：所有函数都已定义，避免时序问题 */
-if(ONLINE) onlineBoot();
+/* 启动交给最后一段「登录门」脚本：不再自动进楼 */
+window.__onlineBootSkip = true;
 
 </script>
+<!-- ==================== 登录门 / 创角 / 大堂 / 楼层 ==================== -->
+<style>
+  .gx{position:fixed;inset:0;z-index:900;display:none;-webkit-user-select:none;user-select:none}
+  .gx.on{display:block}
+  .gx .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .gx .bgimg.contain{object-fit:contain;object-position:center 42%}
+  .gx .bgimg.blur{filter:blur(22px) saturate(1.1) brightness(.9);transform:scale(1.12)}
+  /* 登录门 */
+  #gate{z-index:940}
+  #gate .top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:14px 14px 0}
+  #gate .top button{border:none;border-radius:12px;padding:7px 13px;font:800 13px/1 inherit;
+    color:#5A3E16;background:rgba(255,248,230,.9);box-shadow:0 2px 0 rgba(160,120,60,.45)}
+  #gate .mid{position:absolute;left:0;right:0;bottom:16%;display:flex;flex-direction:column;align-items:center;gap:14px}
+  .srvBox{display:flex;align-items:center;gap:10px;background:rgba(28,20,14,.62);
+    border:1px solid rgba(255,215,150,.55);border-radius:16px;padding:10px 16px;color:#FFE9C2;min-width:180px}
+  .srvBox b{font-size:17px;letter-spacing:1px}
+  .srvBox .arrow{margin-left:auto;font-size:11px;opacity:.7}
+  .sdot{width:9px;height:9px;border-radius:50%;background:#8b8378;display:inline-block;flex:none}
+  .sdot.on{background:#48d66a;box-shadow:0 0 8px #48d66a}
+  .srvList{display:none;flex-direction:column;gap:8px;margin-top:2px}
+  .srvList.on{display:flex}
+  .srvItem{display:flex;align-items:center;gap:10px;background:rgba(28,20,14,.62);
+    border:1px solid rgba(255,215,150,.32);border-radius:14px;padding:9px 14px;color:#FFE9C2;font:800 13px inherit;min-width:180px}
+  .srvItem.on{border-color:rgba(255,215,150,.85)}
+  .srvItem small{font-size:10px;opacity:.75;font-weight:700;margin-left:4px}
+  .enterBtn{border:none;border-radius:999px;padding:14px 44px;font:800 17px inherit;letter-spacing:2px;
+    color:#6A4410;background:linear-gradient(180deg,#FFE7AE,#F0B94B);box-shadow:0 5px 0 #B5802F,0 10px 24px rgba(0,0,0,.3)}
+  .enterBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #B5802F}
+  /* 通用弹窗 */
+  .gxSheet{position:fixed;left:0;right:0;bottom:0;z-index:960;max-width:520px;margin:0 auto;
+    background:linear-gradient(180deg,#FFF9EC,#FDF1DA);border-radius:22px 22px 0 0;padding:16px 16px 22px;
+    transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.9,.3,1);max-height:86vh;overflow:auto;display:none}
+  .gxSheet.on{display:block;transform:translateY(0)}
+  .gxSheet h3{margin:0 0 4px;font-size:16px;color:#5B3D18}
+  .gxSheet .sub{font-size:12px;color:#9A7A4E;line-height:1.6;margin-bottom:10px}
+  .gxSheet input{width:100%;border:none;border-radius:13px;padding:12px 14px;font:800 15px inherit;
+    color:#5B3D18;background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px}
+  .gxBtn{width:100%;border:none;border-radius:14px;padding:13px;font:800 15px inherit;color:#5A3E16;
+    background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33;margin-top:8px}
+  .gxBtn.ghost{background:#fff;box-shadow:0 3px 0 #EBDCC2;color:#8A6A3E}
+  .gxBtn:disabled{opacity:.55}
+  .gxMask{position:fixed;inset:0;background:rgba(20,12,6,.55);z-index:955;display:none}
+  .gxMask.on{display:block}
+  .tabRow{display:flex;gap:8px;margin-bottom:12px}
+  .tabRow button{flex:1;border:none;border-radius:12px;padding:10px;font:800 13px inherit;color:#8A6A3E;background:#F4E6CC}
+  .tabRow button.on{color:#5A3E16;background:linear-gradient(180deg,#FFE7AE,#F2C567)}
+  /* 公告 */
+  .ntItem{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 0 #EBDCC2;cursor:pointer}
+  .ntItem b{display:block;font-size:14px;color:#5B3D18;margin-bottom:3px}
+  .ntItem span{font-size:11.5px;color:#A98C64}
+  .ntDetail{position:fixed;inset:0;z-index:975;background:rgba(12,8,4,.92);display:none;flex-direction:column}
+  .ntDetail.on{display:flex}
+  .ntDetail img{flex:1;width:100%;object-fit:contain;min-height:0}
+  .ntDetail .bar{padding:12px 16px calc(env(safe-area-inset-bottom) + 14px)}
+  .ntText{padding:20px 18px;color:#F6E9D2;font:600 13.5px/1.85 inherit;overflow:auto;flex:1}
+  .ntText h4{margin:0 0 10px;font-size:17px;color:#FFE2A8}
+  /* 加载 */
+  #loading{z-index:950;background:#101010}
+  #loading .mask2{position:absolute;inset:0;background:rgba(0,0,0,.25)}
+  #loading .box{position:absolute;left:0;right:0;bottom:16%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 30px}
+  #loading .tip{font:800 12px inherit;color:#FFEFD6;text-shadow:0 2px 6px #000}
+  #loading .track{width:100%;max-width:420px;height:12px;border-radius:999px;background:rgba(0,0,0,.45);
+    box-shadow:inset 0 0 0 1px rgba(255,220,160,.5);overflow:hidden}
+  #loading .fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#FFD98A,#F0A73E);transition:width .2s}
+  /* 创角 */
+  #create{z-index:945}
+  #create .panel{position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(env(safe-area-inset-bottom) + 16px);
+    background:linear-gradient(180deg,rgba(24,16,10,0),rgba(24,16,10,.86) 22%);display:flex;flex-direction:column;gap:10px}
+  #create .charStage{position:absolute;left:0;right:0;top:12%;bottom:42%;display:flex;align-items:center;justify-content:center}
+  #create .charStage img{max-height:100%;max-width:82%;filter:drop-shadow(0 12px 22px rgba(0,0,0,.45))}
+  #create .rowLabel{font:800 11.5px inherit;color:#FFE9C2;opacity:.9}
+  .chipRow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+  .chipRow::-webkit-scrollbar{display:none}
+  .chip{flex:none;width:56px;height:56px;border-radius:14px;overflow:hidden;border:2px solid transparent;background:#221a12}
+  .chip img{width:100%;height:116%;object-fit:cover;margin-top:-7%}
+  .chip.on{border-color:#FFD98A;box-shadow:0 0 0 3px rgba(255,200,110,.28)}
+  .colorRow{display:flex;gap:12px;align-items:center}
+  .cdot{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+  .cdot.on{border-color:#FFD98A;transform:scale(1.12);box-shadow:0 0 10px rgba(255,200,110,.6)}
+  #create .idRow{display:flex;gap:8px}
+  #create input{flex:1;border:none;border-radius:13px;padding:12px 14px;font:800 15px inherit;color:#5B3D18;background:#fff;outline:none}
+  /* 版本弹窗 */
+  .vpop{position:fixed;inset:0;z-index:980;background:rgba(10,6,2,.72);display:none;align-items:center;justify-content:center;padding:16px}
+  .vpop.on{display:flex}
+  .vpop .card{width:100%;max-width:430px;max-height:88vh;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;background:#1a1208}
+  .vpop img{width:100%;max-height:70vh;object-fit:contain;background:#120c06}
+  .vpop .ops{padding:12px 14px calc(env(safe-area-inset-bottom) + 10px);background:#1a1208}
+  .vpop .chk{display:flex;align-items:center;gap:6px;font:700 11px inherit;color:#C9B08A;margin-bottom:8px;justify-content:flex-end}
+  /* 大堂 */
+  #hall{z-index:520;background:#1b120b}
+  #hall .stage{position:absolute;inset:0;overflow:hidden}
+  #hall .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #hall .layer{position:absolute;inset:0}
+  .pNode{position:absolute;transform:translate(-50%,-100%);width:76px;text-align:center;pointer-events:none}
+  .pNode .body{width:76px;height:104px;background:center bottom/contain no-repeat;
+    filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+  .pNode.walk .body{animation:bob .5s infinite alternate}
+  @keyframes bob{to{transform:translateY(-3px)}}
+  .pNode .head{position:absolute;right:-2px;top:2px;width:24px;height:24px;border-radius:50%;
+    background:center/cover no-repeat;box-shadow:0 0 0 2px #FFD98A,0 2px 6px rgba(0,0,0,.45)}
+  .pNode .tag{margin-top:-4px;font:800 10.5px inherit;color:#FFF3DA;background:rgba(30,18,8,.65);
+    border-radius:999px;padding:2px 7px;display:inline-block;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topBar{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;
+    gap:7px;padding:9px 10px;background:linear-gradient(rgba(10,6,2,.55),rgba(10,6,2,0))}
+  .topBar .ava{width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #FFD98A;padding:0;
+    background:#fff;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  .topBar .ava img{width:100%;height:100%;object-fit:cover;display:block}
+  .topBar .rightcol{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto}
+  .topBar .iconsRow{display:flex;gap:6px;align-items:center}
+  .topBar .brRow{display:flex;gap:6px}
+  .topBar .brRow button{border:none;border-radius:11px;padding:8px 12px;font:800 12px inherit;
+    color:#5A3E16;background:rgba(255,246,228,.94);box-shadow:0 2px 0 rgba(120,80,30,.4)}
+  .topBar .ico{width:34px;height:34px;border:none;border-radius:11px;background:rgba(255,246,228,.92);
+    font-size:16px;line-height:1;color:#5A3E16;box-shadow:0 2px 0 rgba(120,80,30,.4)}
+  .topBar .loc{margin-left:auto;font:800 11px inherit;color:#FFF3DA;background:rgba(20,12,6,.6);
+    border-radius:999px;padding:5px 10px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .joy{position:fixed;z-index:560;left:16px;bottom:calc(env(safe-area-inset-bottom) + 62px);display:none;width:104px;height:104px;border-radius:50%;
+    background:radial-gradient(circle at 50% 42%,rgba(255,246,224,.16),rgba(20,12,6,.34));
+    box-shadow:inset 0 0 0 2px rgba(255,230,180,.5),0 4px 14px rgba(0,0,0,.25);touch-action:none}
+  .joy:after{content:'移动';position:absolute;left:0;right:0;bottom:-16px;text-align:center;
+    font:800 10px inherit;color:#FFF0D2;text-shadow:0 1px 3px #000;opacity:.85}
+  .joy .jknob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+    background:linear-gradient(180deg,#FFEFC6,#E2A340);box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.5)}
+  .bottomBar{position:absolute;left:0;right:0;bottom:0;padding:6px 10px calc(env(safe-area-inset-bottom) + 8px);
+    background:linear-gradient(rgba(10,6,2,0),rgba(10,6,2,.72) 40%);display:flex;flex-direction:column;gap:6px}
+  .msgBox{min-height:34px;max-height:52px;font:800 11px/1.5 inherit;color:#FFEFD6;
+    background:rgba(18,10,4,.5);border-radius:10px;padding:6px 9px;overflow:hidden}
+  .msgBox .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bottomBar .row2{display:flex;gap:8px;align-items:center}
+  .bottomBar .row2 button{border:none;border-radius:12px;padding:9px 14px;font:800 12px inherit;
+    color:#5A3E16;background:rgba(255,246,228,.94);box-shadow:0 2px 0 rgba(120,80,30,.4)}
+  .hotspot{position:absolute;border-radius:14px;border:2px dashed rgba(255,225,160,.55);
+    background:rgba(255,220,150,.1);color:#FFF1D2;font:800 11px inherit;display:flex;align-items:center;justify-content:center;gap:4px}
+  /* 楼层 */
+  #floor{z-index:530;background:#0d0906;overflow:hidden}
+  #floor .bgx{position:absolute;inset:0;background-image:url(https://aka.doubaocdn.com/s/XT3SJrGv3o);
+    background-repeat:repeat-x;background-size:auto 100%;background-position:0 0}
+  #floor .strip{position:absolute;left:0;top:0;height:100%;width:100%;will-change:transform}
+  .door{position:absolute;bottom:20%;width:13%;height:40%;border-radius:8px 8px 4px 4px;
+    border:2px solid rgba(255,230,180,.0);display:flex;align-items:center;justify-content:center;transition:.15s}
+  .door.near{border-color:rgba(255,220,150,.8);background:rgba(255,220,150,.12)}
+  .door .no{position:absolute;top:8px;left:50%;transform:translateX(-50%);font:800 12px inherit;color:#5B3D18;background:rgba(255,246,228,.94);border-radius:8px;padding:2px 6px}
+  #floor .meLayer{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:70px;height:96px;
+    background:center bottom/contain no-repeat;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+  #floor .floorHead{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:9px 10px;
+    background:linear-gradient(rgba(10,6,2,.6),rgba(10,6,2,0))}
+  #floor .floorHead button{border:none;border-radius:11px;padding:8px 12px;font:800 12px inherit;color:#5A3E16;background:rgba(255,246,228,.94)}
+  #floor .floorHead .loc2{margin-left:auto;font:800 11px inherit;color:#FFF3DA}
+  .doorSheetRow{display:flex;gap:8px}
+  .doorSheetRow .gxBtn{flex:1;margin-top:0}
+</style>
+
+<!-- 登录门 -->
+<div class="gx" id="gate">
+  <img class="bgimg blur" src="https://aka.doubaocdn.com/s/16yM8QhnhR" alt="">
+  <img class="bgimg contain" src="https://aka.doubaocdn.com/s/16yM8QhnhR" alt="">
+  <div class="top">
+    <button id="gAcct">账号</button>
+    <button id="gNotice">公告</button>
+    <button id="gSet">设置</button>
+  </div>
+  <div class="mid">
+    <div class="srvBox" id="srvBox">
+      <b id="srvName">心有灵犀</b>
+      <i class="sdot on" id="srvDot"></i>
+      <span class="arrow">选区 ▾</span>
+    </div>
+    <div class="srvList" id="srvList">
+      <div class="srvItem on" data-s="0"><span>心有灵犀</span><i class="sdot on" style="margin-left:auto"></i></div>
+      <div class="srvItem" data-s="1"><span>灵犀一点<small>版本测试服</small></span><i class="sdot" style="margin-left:auto"></i></div>
+    </div>
+    <button class="enterBtn" id="enterBtn">进入公寓</button>
+  </div>
+</div>
+
+<!-- 加载 -->
+<div class="gx" id="loading">
+  <img class="bgimg" src="https://aka.doubaocdn.com/s/LlnaVT2yFa" alt="">
+  <div class="mask2"></div>
+  <div class="box">
+    <div class="tip">首次加载较慢，请稍等…</div>
+    <div class="track"><div class="fill" id="loadFill"></div></div>
+  </div>
+</div>
+
+<!-- 创角 -->
+<div class="gx" id="create">
+  <img class="bgimg" src="https://aka.doubaocdn.com/s/yUjfBv6PnG" alt="" style="filter:blur(3px) brightness(.55)">
+  <div class="charStage"><img id="charPreview" src="https://aka.doubaocdn.com/s/0vz5prKn93" alt=""></div>
+  <div class="panel">
+    <div class="rowLabel">表情 / 发型</div>
+    <div class="chipRow" id="faceRow"></div>
+    <div class="rowLabel">发色</div>
+    <div class="colorRow" id="colorRow"></div>
+    <div class="rowLabel">游戏 ID（2~8 个字，不可重复）</div>
+    <div class="idRow">
+      <input id="charName" maxlength="8" placeholder="给自己取个名字" autocomplete="off">
+      <button class="gxBtn" id="charGo" style="width:auto;margin:0;padding:0 18px">进入公寓</button>
+    </div>
+    <div id="charTip" style="font:700 11px inherit;color:#FFD0A8;min-height:15px"></div>
+  </div>
+</div>
+
+<!-- 大堂 -->
+<div class="gx" id="hall">
+  <div class="stage">
+    <img class="scene" src="https://aka.doubaocdn.com/s/yUjfBv6PnG" alt="">
+    <div class="layer" id="hallLayer"></div>
+    <img id="hallMe" src="https://aka.doubaocdn.com/s/0vz5prKn93" alt=""
+      style="position:absolute;left:50%;bottom:22%;width:74px;transform:translateX(-50%);filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))">
+    <div class="hotspot" id="elevBtn" style="left:50%;top:33%;transform:translateX(-50%);width:96px;height:52px;
+    border-style:solid;border-color:rgba(255,225,160,.75);background:rgba(30,16,6,.55);backdrop-filter:blur(2px)">🛗 电梯</div>
+  </div>
+  <div class="topBar">
+    <button class="ava" id="hMe" title="个人信息"><img id="hAva" src="https://aka.doubaocdn.com/s/b0YrIcEQ6O" alt=""></button>
+    <div class="rightcol">
+      <div class="iconsRow">
+        <button class="ico" id="hRank" title="排行榜">🏆</button>
+        <button class="ico" id="hProp" title="物业">🏢</button>
+        <button class="ico" id="hShop" title="网购">🛒</button>
+        <button class="ico" id="hMail" title="邮件">✉️</button>
+        <span class="loc" id="hallLoc">大堂</span>
+      </div>
+      <div class="brRow">
+        <button id="hFriend">👥 好友</button>
+        <button id="hBag">🎒 背包</button>
+      </div>
+    </div>
+  </div>
+  <div class="bottomBar">
+    <div class="msgBox" id="msgBox"></div>
+  </div>
+</div>
+
+<!-- 楼层 -->
+<div class="gx" id="floor">
+  <div class="bgx" id="floorBg"></div>
+  <div class="strip" id="floorStrip"></div>
+  <div class="meLayer" id="floorMe"></div>
+  <div class="floorHead">
+    <button id="floorBack">← 回大堂</button>
+    <span class="loc2" id="floorLoc">1 楼</span>
+  </div>
+</div>
+
+  <div class="joy" id="joy"><div class="jknob" id="joyKnob"></div></div>
+
+<!-- 弹窗：账号 -->
+<div class="gxMask" id="gxMask"></div>
+<div class="gxSheet" id="sheetAcct">
+  <h3>账号</h3>
+  <div class="sub">登录后可跨设备找回小屋与灵犀币</div>
+  <div class="tabRow"><button id="tabLogin" class="on">登录</button><button id="tabReg">注册</button></div>
+  <input id="acName" maxlength="20" placeholder="用户名（3~20 位字母/数字/下划线）" autocomplete="off">
+  <input id="acPass" type="password" maxlength="32" placeholder="密码（至少 6 位）" autocomplete="off">
+  <div id="acPass2Wrap" style="display:none">
+    <input id="acPass2" type="password" maxlength="32" placeholder="再次确认密码" autocomplete="off">
+    <div style="font:700 11px/1.6 inherit;color:#B4693A;margin:-4px 0 8px">请牢记密码，找回请联系管理员</div>
+  </div>
+  <div id="acTip" style="font:700 11px inherit;color:#B4693A;min-height:15px;margin-bottom:4px"></div>
+  <button class="gxBtn" id="acGo">登录</button>
+  <button class="gxBtn ghost" id="acClose">先看看</button>
+  <button class="gxBtn ghost" id="acLogout" style="display:none">退出当前账号</button>
+</div>
+
+<!-- 弹窗：公告 -->
+<div class="gxSheet" id="sheetNotice">
+  <h3>游戏公告</h3>
+  <div class="sub">每一条都能点开看详情</div>
+  <div class="ntItem" data-n="1"><b>欢迎大家来到灵犀公寓</b><span>点击查看开业公告</span></div>
+  <div class="ntItem" data-n="2"><b>欢迎来到保卫公寓</b><span>玩法说明 · 交流群 1134015213</span></div>
+  <button class="gxBtn ghost" id="ntClose">关闭</button>
+</div>
+<div class="ntDetail" id="ntDetail">
+  <img id="ntImg" src="https://aka.doubaocdn.com/s/LlnaVT2yFa" alt="">
+  <div class="bar"><button class="gxBtn" id="ntOk">确定</button></div>
+</div>
+<div class="ntDetail" id="ntText">
+  <div class="ntText" id="ntTextBody"></div>
+  <div class="bar" style="background:#120c06"><button class="gxBtn" id="ntTextOk">确定</button></div>
+</div>
+
+<!-- 弹窗：设置 -->
+<div class="gxSheet" id="sheetSet">
+  <h3>设置</h3>
+  <div class="sub">声音与版本信息</div>
+  <button class="gxBtn ghost" id="setSound">音效：开</button>
+  <button class="gxBtn ghost" id="setClose">关闭</button>
+  <div class="sub" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · 心有灵犀</div>
+</div>
+
+<!-- 版本弹窗（图五） -->
+<div class="vpop" id="verPop">
+  <div class="card">
+    <img src="https://aka.doubaocdn.com/s/L6yYwun1k8" alt="版本公告">
+    <div class="ops">
+      <label class="chk"><input type="checkbox" id="verNoMore">版本中期前不再弹出</label>
+      <button class="gxBtn" id="verOk" style="margin:0">确定</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================== 登录门 / 创角 / 大堂 / 楼层 ================== */
+(function(){
+  const G = window.LINGXI_G ??= {};
+  const HEADS = [
+    'https://aka.doubaocdn.com/s/b0YrIcEQ6O', // 三七分
+    'https://aka.doubaocdn.com/s/NtyxmpJN4q', // 锅盖头
+    'https://aka.doubaocdn.com/s/JUciJtd5SS', // 双马尾
+    'https://aka.doubaocdn.com/s/tv4F3tyIUQ', // 呆萌
+    'https://aka.doubaocdn.com/s/9kOQEVF3US', // 冷酷
+    'https://aka.doubaocdn.com/s/wghb832C85'  // 开心
+  ];
+  const HAIR_COLORS = [
+    { k:'yellow', v:'#E8C15A' }, { k:'black', v:'#2B2B31' }, { k:'blue', v:'#4C7BD9' },
+    { k:'green', v:'#4F9B6A' }, { k:'purple', v:'#8D6BC4' }
+  ];
+  const CHARS = {
+    black: 'https://aka.doubaocdn.com/s/0vz5prKn93',
+    yellow:'https://aka.doubaocdn.com/s/HJSuacB1LC',
+    blue:  'https://aka.doubaocdn.com/s/bfHCDaJUd6',
+    green: 'https://aka.doubaocdn.com/s/5yF0PeaofU',
+    purple:'https://aka.doubaocdn.com/s/tlpm99sIhj'
+  };
+  const sprite = c => CHARS[c] || CHARS.black;
+  const VER_KEY = 'lingxi_ver_nomore';
+  const AV_KEY = 'lingxi_avatar_choice';
+
+  const $ = s => document.querySelector(s);
+  const gate = $('#gate'), loading = $('#loading'), createS = $('#create'),
+        hall = $('#hall'), floorS = $('#floor');
+  const mask = $('#gxMask');
+
+  const A = { face:0, color:'black' };
+  let sheetOpen = null;
+
+  function openSheet(id){
+    closeSheet();
+    sheetOpen = id;
+    mask.classList.add('on');
+    $(id).classList.add('on');
+  }
+  function closeSheet(){
+    if(sheetOpen){ $(sheetOpen).classList.remove('on'); sheetOpen = null; }
+    mask.classList.remove('on');
+  }
+  mask.addEventListener('click', closeSheet);
+
+  /* ---------- 登录门 ---------- */
+  $('#gAcct').addEventListener('click', ()=>openSheet('#sheetAcct'));
+  $('#gNotice').addEventListener('click', ()=>openSheet('#sheetNotice'));
+  $('#gSet').addEventListener('click', ()=>{
+    $('#setSound').textContent = '音效：' + ((window.state && state.muted) ? '关' : '开');
+    openSheet('#sheetSet');
+  });
+  $('#setClose').addEventListener('click', closeSheet);
+  $('#setSound').addEventListener('click', ()=>{
+    try{ if(typeof toggleSound === 'function') toggleSound(); else if(window.state) state.muted = !state.muted; }catch(e){}
+    $('#setSound').textContent = '音效：' + ((window.state && state.muted) ? '关' : '开');
+  });
+  $('#ntClose').addEventListener('click', closeSheet);
+  document.querySelectorAll('#sheetNotice .ntItem').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const n = el.dataset.n;
+      if(n === '1'){ $('#ntDetail').classList.add('on'); return; }
+      $('#ntTextBody').innerHTML = `
+        <h4>欢迎来到保卫公寓</h4>
+        欢迎来到灵犀公寓，在一个温暖的午后，突然传出来不平静的声音……<br><br>
+        种出来的作物可以放置在后院抵御危险，评分越高，伤害越高，评分在同区间的作物可合成更高级。<br><br>
+        敌方进入公寓后，所有人种植获得 debuff：产量减半，成熟时间翻倍，作物更需要水分。<br><br>
+        快来保卫家园吧！<br><br>
+        <span style="color:#FFD98A">欢迎各位业主加入灵犀公寓交流 QQ 群：1134015213</span>`;
+      $('#ntText').classList.add('on');
+    });
+  });
+  $('#ntOk').addEventListener('click', ()=>$('#ntDetail').classList.remove('on'));
+  $('#ntTextOk').addEventListener('click', ()=>$('#ntText').classList.remove('on'));
+
+  /* 选区 */
+  let server = 0;
+  $('#srvBox').addEventListener('click', ()=>$('#srvList').classList.toggle('on'));
+  document.querySelectorAll('#srvList .srvItem').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      if(el.dataset.s === '1'){
+        if(typeof toast === 'function') toast('敬请期待');
+        else alert('敬请期待');
+        return;
+      }
+      server = 0;
+      document.querySelectorAll('#srvList .srvItem').forEach(x=>x.classList.toggle('on', x === el));
+      $('#srvName').textContent = '心有灵犀';
+      $('#srvList').classList.remove('on');
+    });
+  });
+
+  /* ---------- 账号 ---------- */
+  let acMode = 'login';
+  function setAcMode(m){
+    acMode = m;
+    $('#tabLogin').classList.toggle('on', m === 'login');
+    $('#tabReg').classList.toggle('on', m === 'reg');
+    $('#acPass2Wrap').style.display = m === 'reg' ? 'block' : 'none';
+    $('#acGo').textContent = m === 'reg' ? '注册并登录' : '登录';
+    $('#acTip').textContent = '';
+  }
+  $('#tabLogin').addEventListener('click', ()=>setAcMode('login'));
+  $('#tabReg').addEventListener('click', ()=>setAcMode('reg'));
+  $('#acClose').addEventListener('click', closeSheet);
+  $('#acLogout').addEventListener('click', ()=>{
+    TOKEN = ''; try{ localStorage.removeItem('lingxi_token'); localStorage.removeItem('lingxi_token_v1'); }catch(e){}
+    location.reload();
+  });
+  $('#gAcct').addEventListener('click', ()=>{
+    const on = !!TOKEN;
+    $('#acLogout').style.display = on ? 'block' : 'none';
+    if(on) $('#acTip').textContent = '当前已登录：' + (state.nickname || '住户');
+  }, true);
+
+  $('#acGo').addEventListener('click', async ()=>{
+    const name = $('#acName').value.trim();
+    const pwd = $('#acPass').value;
+    const pwd2 = $('#acPass2').value;
+    const btn = $('#acGo');
+    const tip = (t)=>{ $('#acTip').textContent = t; };
+    if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)) return tip('用户名要 3~20 位字母、数字或下划线');
+    if(pwd.length < 6) return tip('密码至少 6 位');
+    if(acMode === 'reg' && pwd !== pwd2) return tip('两次输入的密码不一致');
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '处理中…';
+    try{
+      const path = acMode === 'reg' ? '/auth/register' : '/auth/login-password';
+      const d = await api('POST', path, {username: name, password: pwd});
+      TOKEN = d.token; localStorage.setItem('lingxi_token', TOKEN);
+      closeSheet();
+      startLoading();
+      await enterAfterLogin();
+    }catch(e){
+      tip(e.message || '没成功，再试一次');
+      btn.disabled = false; btn.textContent = old;
+    }
+  });
+
+  /* ---------- 加载 ---------- */
+  function startLoading(){
+    loading.classList.add('on');
+    $('#loadFill').style.width = '8%';
+    let p = 8;
+    clearInterval(startLoading._t);
+    startLoading._t = setInterval(()=>{
+      p = Math.min(92, p + Math.random() * 12);
+      $('#loadFill').style.width = p + '%';
+    }, 180);
+  }
+  function endLoading(){
+    clearInterval(startLoading._t);
+    $('#loadFill').style.width = '100%';
+    setTimeout(()=>{ loading.classList.remove('on'); $('#loadFill').style.width = '0'; }, 260);
+  }
+
+  /* ---------- 进入公寓 ---------- */
+  async function enterAfterLogin(){
+    const t0 = Date.now();
+    try{
+      await onlineBoot({manual:true});
+      window.__booted = true;
+    }catch(e){
+      endLoading(); gate.classList.add('on');
+      if(e.code === 'NO_AUTH' || e.code === 'BAD_TOKEN'){
+        TOKEN=''; try{ localStorage.removeItem('lingxi_token'); }catch(_){}
+        openSheet('#sheetAcct');
+        $('#acTip').textContent = '登录已过期，请重新登录';
+        return;
+      }
+      if(typeof netBanner === 'function') netBanner(`进不去：${e.message}`);
+      return;
+    }
+    await new Promise(r=>setTimeout(r, Math.max(0, 900 - (Date.now() - t0))));
+    endLoading();
+    gate.classList.remove('on');
+    if(!state.hasChar){ showCreate(); return; }
+    showHall(true);
+  }
+
+  $('#enterBtn').addEventListener('click', async ()=>{
+    if(!TOKEN || !state.uid){
+      openSheet('#sheetAcct');
+      return;
+    }
+    startLoading();
+    await enterAfterLogin();
+  });
+
+  /* ---------- 创角 ---------- */
+  function renderCreate(){
+    $('#faceRow').innerHTML = HEADS.map((h,i)=>
+      `<div class="chip ${i===A.face?'on':''}" data-f="${i}"><img src="${h}" alt=""></div>`).join('');
+    $('#faceRow').querySelectorAll('.chip').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        A.face = +el.dataset.f;
+        $('#faceRow').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on', x===el));
+      });
+    });
+    $('#colorRow').innerHTML = HAIR_COLORS.map(c=>
+      `<div class="cdot ${c.k===A.color?'on':''}" data-c="${c.k}" style="background:${c.v}"></div>`).join('');
+    $('#colorRow').querySelectorAll('.cdot').forEach(el=>{
+      el.addEventListener('click', ()=>{
+        A.color = el.dataset.c;
+        $('#colorRow').querySelectorAll('.cdot').forEach(x=>x.classList.toggle('on', x===el));
+        $('#charPreview').src = sprite(A.color);
+      });
+    });
+    try{ const saved = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); if(saved && typeof saved.face === 'number'){ A.face = saved.face; A.color = saved.color || 'black'; renderCreate(); } }catch(e){}
+  }
+  function showCreate(){
+    gate.classList.remove('on');
+    createS.classList.add('on');
+    renderCreate();
+  }
+  $('#charGo').addEventListener('click', async ()=>{
+    const name = $('#charName').value.trim();
+    const tip = t=>{ $('#charTip').textContent = t; };
+    if(name.length < 2) return tip('游戏 ID 至少 2 个字');
+    const btn = $('#charGo');
+    btn.disabled = true; btn.textContent = '创建中…';
+    try{
+      const d = await api('POST', '/profile/create', {nickname: name, face: A.face, hair: A.face, color: A.color});
+      localStorage.setItem(AV_KEY, JSON.stringify(A));
+      applyState(d);
+      createS.classList.remove('on');
+      startLoading();
+      await new Promise(r=>setTimeout(r, 700));
+      endLoading();
+      showHall(true);
+    }catch(e){
+      tip(e.message || '创建失败');
+      btn.disabled = false; btn.textContent = '进入公寓';
+    }
+  });
+
+  /* ---------- 大堂 ---------- */
+  const H = { x:500, y:760, facing:1, walking:false, zone:'hall', roomNo:'', timer:null, others:{} };
+  const meImg = $('#hallMe');
+  const layer = $('#hallLayer');
+  let joyActive = false, joyDX = 0, joyDY = 0;
+
+  const depthScale = y => 0.78 + Math.max(0, Math.min(1, (y - 470) / 360)) * 0.42;
+
+  function applyMe(){
+    const sc = depthScale(H.y);
+    meImg.style.left = H.x / 10 + '%';
+    meImg.style.top = H.y / 10 + '%';
+    meImg.style.bottom = 'auto';
+    meImg.style.width = Math.round(74 * sc) + 'px';
+    meImg.style.zIndex = Math.round(H.y);
+    meImg.style.transform = 'translate(-50%,-100%)' + (H.facing < 0 ? ' scaleX(-1)' : '');
+  }
+  function renderOthers(){
+    const box = layer;
+    const ids = new Set();
+    Object.values(H.others).forEach(p=>{
+      ids.add(p.uid);
+      let el = box.querySelector(`[data-uid="${p.uid}"]`);
+      if(!el){
+        el = document.createElement('div');
+        el.className = 'pNode'; el.dataset.uid = p.uid;
+        el.innerHTML = '<div class="body"></div><div class="tag"></div>';
+        box.appendChild(el);
+      }
+      el.style.left = p.x / 10 + '%';
+      el.style.top = p.y / 10 + '%';
+      el.querySelector('.body').style.backgroundImage = `url(${sprite(p.avatar && p.avatar.color)})`;
+      const sc2 = depthScale(p.y);
+      el.style.zIndex = Math.round(p.y);
+      el.querySelector('.body').style.width = Math.round(76 * sc2) + 'px';
+      el.querySelector('.body').style.height = Math.round(104 * sc2) + 'px';
+      el.querySelector('.body').style.transform = p.facing < 0 ? 'scaleX(-1)' : '';
+      el.querySelector('.tag').textContent = p.nickname || '住户';
+      el.classList.toggle('walk', !!p.walking);
+    });
+    box.querySelectorAll('.pNode').forEach(el=>{ if(!ids.has(el.dataset.uid)) el.remove(); });
+  }
+
+  function syncJoy(){
+    const on = hall.classList.contains('on') || floorS.classList.contains('on');
+    $('#joy').style.display = on ? 'block' : 'none';
+  }
+
+  function showHall(fromLogin){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+    hall.classList.add('on');
+    syncJoy();
+    floorS.classList.remove('on');
+    $('#hallLoc').textContent = '大堂';
+    H.zone = 'hall'; H.roomNo = '';
+    H.x = 500 + (Math.random() * 150 - 75);
+    H.y = 690 + (Math.random() * 70 - 35);
+    meImg.src = sprite((state.avatar && state.avatar.color) || 'black');
+    $('#hAva').src = HEADS[(state.avatar && state.avatar.face) || 0];
+    applyMe();
+    pushMsg('系统', `欢迎来到灵犀公寓，${state.nickname || '业主'}`);
+    startPresence('hall');
+    if(fromLogin && shouldShowVerPop()) showVerPop();
+    else if(!state.user.room) setTimeout(()=>openPickRoom(), 400);
+  }
+
+  function shouldShowVerPop(){
+    try{ return localStorage.getItem(VER_KEY) !== '1'; }catch(e){ return true; }
+  }
+  function showVerPop(){ $('#verPop').classList.add('on'); }
+  $('#verOk').addEventListener('click', ()=>{
+    if($('#verNoMore').checked){ try{ localStorage.setItem(VER_KEY, '1'); }catch(e){} }
+    $('#verPop').classList.remove('on');
+    if(!state.user.room) setTimeout(()=>openPickRoom(), 220);
+  });
+
+  /* 择房：沿用现有门厅选房界面 */
+  function openPickRoom(){
+    hall.classList.remove('on');
+    if(typeof show === 'function'){ show('lobby'); }
+  }
+  // 入住后自动回大堂：监听老 moveIn 的 toast 不可靠，这里用轮询状态
+  setInterval(()=>{
+    if(hall.classList.contains('on')) return;
+    if(!$('#screenRoom') || !$('#screenRoom').classList.contains('on')) return;
+  }, 2000);
+
+  /* 摇杆 */
+  const joy = $('#joy'), knob = $('#joyKnob');
+  function joyStart(e){
+    joyActive = true; joy.setPointerCapture?.(e.pointerId); joyMove(e);
+  }
+  function joyMove(e){
+    if(!joyActive) return;
+    const r = joy.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width/2);
+    let dy = e.clientY - (r.top + r.height/2);
+    const max = r.width/2 - 12;
+    const len = Math.hypot(dx, dy) || 1;
+    if(len > max){ dx = dx/len*max; dy = dy/len*max; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    joyDX = dx / max; joyDY = dy / max;
+  }
+  function joyEnd(){
+    joyActive = false; joyDX = 0; joyDY = 0;
+    knob.style.transform = 'translate(0,0)';
+  }
+  joy.addEventListener('pointerdown', joyStart);
+  joy.addEventListener('pointermove', joyMove);
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('pointerleave', ()=>{ if(joyActive) joyEnd(); });
+
+  let lastT = 0;
+  function loop(now){
+    requestAnimationFrame(loop);
+    if(!lastT) lastT = now;
+    const dt = Math.min(60, now - lastT); lastT = now;
+    if(hall.classList.contains('on')){
+      const sp = 0.16 * dt;
+      if(Math.abs(joyDX) > 0.12 || Math.abs(joyDY) > 0.12){
+        H.x = Math.max(60, Math.min(940, H.x + joyDX * sp));
+        H.y = Math.max(480, Math.min(830, H.y + joyDY * sp * 0.55));
+        if(Math.abs(joyDX) > 0.2) H.facing = joyDX > 0 ? 1 : -1;
+        H.walking = true;
+      }else{
+        H.walking = false;
+      }
+      applyMe();
+      meImg.style.opacity = 1;
+    }
+    if(floorS.classList.contains('on')) floorTick(dt);
+  }
+  requestAnimationFrame(loop);
+
+  /* 在线心跳 */
+  function startPresence(zone){
+    H.zone = zone;
+    clearInterval(H.timer);
+    H.timer = setInterval(async ()=>{
+      try{
+        const d = await api('POST', '/presence', {
+          zone: H.zone, x: Math.round(H.x), y: Math.round(H.y),
+          facing: H.facing, walking: H.walking, roomNo: H.roomNo
+        });
+        const map = {};
+        (d.players || []).forEach(p=>{ map[p.uid] = p; });
+        H.others = map;
+        if(hall.classList.contains('on')) renderOthers();
+      }catch(e){}
+    }, 2000);
+  }
+
+  /* 顶栏 */
+  $('#hRank').addEventListener('click', ()=>{ try{ openRank(); }catch(e){ toast?.('排行榜暂时打不开'); } });
+  $('#hMail').addEventListener('click', ()=>{ try{ openMail(); }catch(e){ toast?.('邮件暂时打不开'); } });
+  $('#hProp').addEventListener('click', ()=>pushMsg('系统', '物业功能下个版本开放'));
+  $('#hShop').addEventListener('click', ()=>pushMsg('系统', '网购功能下个版本开放'));
+  $('#hFriend').addEventListener('click', ()=>{ try{ openFriends(); }catch(e){ toast?.('好友暂时打不开'); } });
+  $('#hBag').addEventListener('click', ()=>{
+    const b = state.bag || {};
+    const lines = [
+      `灵犀币：${state.coins || 0}`,
+      `白菜 ${b.cabbage || 0} · 土豆 ${b.potato || 0} · 番茄 ${b.tomato || 0}`
+    ];
+    pushMsg('背包', lines.join('｜'));
+    if(typeof toast === 'function') toast(`灵犀币 ${state.coins || 0} · 白菜 ${b.cabbage||0} 土豆 ${b.potato||0} 番茄 ${b.tomato||0}`);
+  });
+  $('#hMe').addEventListener('click', ()=>{ try{ openProfile(); }catch(e){} });
+  $('#elevBtn').addEventListener('click', ()=>openFloor(Math.max(1, Math.floor((+String(state.user.room || '101').slice(0,1)) || 1))));
+
+  /* 消息栏：最多 3 行 */
+  const msgs = [];
+  function pushMsg(ch, text){
+    const last = msgs[msgs.length - 1];
+    if(last && last.text === text && last.ch === ch) return;
+    msgs.push({ ch, text });
+    while(msgs.length > 3) msgs.shift();
+    const box = $('#msgBox');
+    box.innerHTML = msgs.map(m=>`<div class="ln"><b style="color:#FFD98A">[${m.ch}]</b> ${escapeHtml(m.text)}</div>`).join('');
+  }
+
+  /* ---------- 楼层 ---------- */
+  const F = { floor:1, pos:0, speed:0, step:0 };
+  const STRIP = $('#floorStrip');
+  const BGS = $('#floorBg');
+  function roomNoOf(floor, idx){ return String(floor * 100 + (idx + 1)); }
+
+  function doorStep(){
+    // 背景按比例铺满高度，一屏正好 5 扇门
+    const w = window.innerHeight * (2048 / 1152);
+    return w / 5;
+  }
+
+  const DOOR_C = [0.575, 1.575, 2.450, 3.400, 4.390];   // 一屏 5 扇门在图上的中心（单位：门宽）
+  const doorPos = i => 5 * Math.floor(i / 5) + DOOR_C[i % 5];
+
+  function buildFloor(floor){
+    F.step = doorStep();
+    let html = '';
+    for(let i=0;i<15;i++){
+      const cx = doorPos(i) * F.step;
+      const w = Math.round(F.step * 0.56);
+      html += `<div class="door" data-i="${i}" style="left:${Math.round(cx - w/2)}px;width:${w}px">
+        <span class="no">${roomNoOf(floor, i)}</span></div>`;
+    }
+    STRIP.innerHTML = html;
+    STRIP.querySelectorAll('.door').forEach(d=>{
+      d.addEventListener('click', ()=>openDoor(+d.dataset.i));
+    });
+    STRIP.style.width = (15 * F.step) + 'px';
+  }
+
+  function openFloor(floor){
+    F.floor = floor; F.pos = DOOR_C[0];
+    buildFloor(floor);
+    hall.classList.remove('on');
+    floorS.classList.add('on');
+    syncJoy();
+    $('#floorMe').style.backgroundImage = `url(${sprite((state.avatar && state.avatar.color) || 'black')})`;
+    H.zone = 'floor' + floor;
+    startPresence('floor' + floor);
+    floorPaint();
+    pushMsg('系统', `来到 ${floor} 楼，走走看，点门就能敲门`);
+  }
+  $('#floorBack').addEventListener('click', ()=>{
+    floorS.classList.remove('on');
+    showHall(false);
+    syncJoy();
+  });
+
+  function wrapPos(){
+    if(F.pos < -0.15) F.pos += 15;        // 走过 1 号房，从 15 号房那头出现
+    if(F.pos > 14.9) F.pos -= 15;
+  }
+  function nearestDoor(){
+    let best = 0, bd = 1e9;
+    for(let i=0;i<15;i++){ const d = Math.abs(doorPos(i) - F.pos); if(d < bd){ bd = d; best = i; } }
+    return best;
+  }
+
+  function floorTick(dt){
+    if(Math.abs(joyDX) > 0.12){
+      F.pos += joyDX * dt * 0.0016;
+      F.speed = joyDX;
+    }else F.speed = 0;
+    wrapPos();
+    floorPaint();
+    const near = nearestDoor();
+    H.x = 500; H.roomNo = roomNoOf(F.floor, near);
+    H.facing = F.speed > 0 ? 1 : (F.speed < 0 ? -1 : H.facing);
+    $('#floorMe').style.transform = `translateX(-50%)` + (H.facing < 0 ? ' scaleX(-1)' : '');
+  }
+
+  function floorPaint(){
+    F.step = F.step || doorStep();
+    const ox = Math.round(window.innerWidth / 2 - F.pos * F.step);
+    STRIP.style.transform = `translateX(${ox}px)`;
+    BGS.style.backgroundPositionX = ox + 'px';
+    const near = nearestDoor();
+    STRIP.querySelectorAll('.door').forEach(d=>{
+      d.classList.toggle('near', +d.dataset.i === near);
+    });
+    $('#floorLoc').textContent = `${F.floor} 楼 · ${roomNoOf(F.floor, near)} 门前`;
+  }
+
+  window.addEventListener('resize', ()=>{ if(floorS.classList.contains('on')){ buildFloor(F.floor); floorPaint(); } });
+
+  function openDoor(idx){
+    const no = roomNoOf(F.floor, idx);
+    const mine = state.user.room === no;
+    const body = `<h3>${no}</h3><div class="sub">${
+      mine ? '这是你自己的家' : '站在门口，可以敲门进去看看，也能加个好友'}</div>
+      <div class="doorSheetRow">
+        <button class="gxBtn" id="doorEnter">敲门进入</button>
+        <button class="gxBtn ghost" id="doorFrd">加好友</button>
+      </div>
+      <button class="gxBtn ghost" id="doorClose">再看看</button>`;
+    let el = document.getElementById('doorSheet');
+    if(!el){
+      el = document.createElement('div');
+      el.className = 'gxSheet'; el.id = 'doorSheet';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = body;
+    openSheet('#doorSheet');
+    document.getElementById('doorClose').onclick = closeSheet;
+    document.getElementById('doorEnter').onclick = ()=>{
+      closeSheet();
+      if(mine){
+        floorS.classList.remove('on');
+        show('room'); return;
+      }
+      if(typeof onlineVisitRoom === 'function'){
+        // 先回大堂视角再进房间，避免楼层界面盖住
+        floorS.classList.remove('on'); hall.classList.add('on');
+        onlineVisitRoom(no);
+      }
+    };
+    document.getElementById('doorFrd').onclick = async ()=>{
+      try{
+        if(typeof onlineReqFriend === 'function'){
+          const r = await onlineReqFriend(no);
+          pushMsg('好友', r === 'friend' ? `${no} 已经是好友了` : r === 'pending' ? `已向 ${no} 发出好友申请` : `好友申请已发送`);
+        }
+      }catch(e){ pushMsg('好友', e.message || '申请失败'); }
+      closeSheet();
+    };
+  }
+
+  /* 记账：进入公寓后如果入住完成，自动回大堂 */
+  const oldToast = window.toast;
+  if(typeof oldToast === 'function'){
+    window.toast = function(msg){
+      const r = oldToast.apply(this, arguments);
+      if(/入住成功/.test(String(msg || ''))){
+        setTimeout(()=>{
+          try{ showHall(false); }catch(e){}
+        }, 400);
+      }
+      return r;
+    };
+  }
+
+  // 首屏：显示登录门
+  G.showGate = ()=>{ gate.classList.add('on'); };
+  G.showHall = showHall;
+  G.enterAfterLogin = enterAfterLogin;
+  if(!TOKEN) G.showGate();
+  else { gate.classList.add('on'); }
+})();
+</script>
+
 </body>
 </html>

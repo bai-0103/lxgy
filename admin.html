@@ -97,6 +97,7 @@
     <button data-tab="rooms" class="on">房间管理</button>
     <button data-tab="bands">异变概率</button>
     <button data-tab="users">玩家</button>
+    <button data-tab="charge">充值与兑换</button>
     <button data-tab="stats">数据</button>
   </div>
 
@@ -133,9 +134,45 @@
     <div id="userList"></div>
   </div>
 
+  <!-- 充值与兑换码 -->
+  <div class="card hide" id="tab-charge">
+    <div class="hint" style="margin-top:0"><b>一、按玩家 ID 加币</b>（最稳的收款方式：收到钱 → 加给这个 ID）</div>
+    <div class="row" style="margin-top:6px">
+      <input id="chUid" placeholder="玩家 ID，例如 u_5344f1c3..." style="flex:2">
+      <input id="chCoins" type="number" placeholder="加多少币" style="flex:1">
+      <input id="chNote" placeholder="备注：微信 12 元 / 昵称" style="flex:2">
+      <button class="auto" id="chAdd">加币</button>
+    </div>
+
+    <div class="hint" style="margin-top:16px"><b>二、生成兑换码</b>　私人码=一码一人（发给你指定的买家）；公用码=一码可多人用，每人只能兑一次</div>
+    <div class="row" style="margin-top:6px">
+      <select id="cgKind" style="flex:1">
+        <option value="private">私人码（一码一人）</option>
+        <option value="public">公用码（限量多人）</option>
+      </select>
+      <input id="cgCount" type="number" value="1" min="1" max="200" placeholder="生成几张" style="flex:.8">
+      <input id="cgCoins" type="number" value="500" placeholder="每张多少币" style="flex:.8">
+      <input id="cgMax" type="number" value="3" min="1" placeholder="公用码可用人数" style="flex:.8">
+    </div>
+    <div class="row" style="margin-top:6px">
+      <input id="cgNote" placeholder="买家备注：昵称 / 手机尾号" style="flex:2">
+      <input id="cgOrder" placeholder="付款单号：LX-20261217-0007" style="flex:2">
+      <input id="cgDays" type="number" placeholder="有效天数（空=永久）" style="flex:1">
+      <button class="auto" id="cgGen">生成</button>
+    </div>
+    <div id="cgOut" class="hint"></div>
+
+    <div class="hint" style="margin-top:16px"><b>三、兑换记录</b>（谁兑了哪张码、什么时候）</div>
+    <div class="row" style="margin-top:6px">
+      <input id="codeQ" placeholder="搜码 / 买家备注 / 付款单号">
+      <button class="auto ghost" id="codeReload">刷新</button>
+      <button class="auto" id="codeCsv">导出 CSV</button>
+    </div>
+    <div id="codeList"></div>
+  </div>
+
   <!-- 统计 -->
-  <div class="card hide" id="tab-stats">
-    <div class="kv" id="statsBox"></div>
+  <div class="card hide" id="tab-stats"><div class="kv" id="statsBox"></div>
     <div class="hint">「帮派」= 已经有帮派名的房间数。</div>
     <div style="height:10px"></div>
     <button class="ghost" id="logout">退出登录</button>
@@ -212,11 +249,12 @@ $('#logout').addEventListener('click', ()=>{
 document.querySelectorAll('.tabs button').forEach(b=>{
   b.addEventListener('click', ()=>{
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on', x === b));
-    ['rooms','bands','users','stats'].forEach(k=>{
+    ['rooms','bands','users','charge','stats'].forEach(k=>{
       $('#tab-' + k).classList.toggle('hide', k !== b.dataset.tab);
     });
     if(b.dataset.tab === 'bands') loadBands();
     if(b.dataset.tab === 'users') loadUsers();
+    if(b.dataset.tab === 'charge') loadCodes();
     if(b.dataset.tab === 'stats') loadStats();
   });
 });
@@ -384,6 +422,112 @@ async function loadStats(){
       <div><b>${s.gangs | 0}</b><span>帮派</span></div>`;
   }catch(e){ /* 未登录时静默 */ }
 }
+
+/* ---------- 充值与兑换码 ---------- */
+let codeCache = [];
+
+function tsText(sec){
+  if(!sec) return '—';
+  const d = new Date(sec * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+$('#chAdd').addEventListener('click', async ()=>{
+  const uid = $('#chUid').value.trim();
+  const coins = +$('#chCoins').value;
+  const note = $('#chNote').value.trim();
+  if(!uid) return toast('先填玩家 ID');
+  if(!coins) return toast('填要加多少币');
+  if(!confirm(`给 ${uid} 加 ${coins} 币？\n备注：${note || '（无）'}`)) return;
+  try{
+    const d = await adm('POST', '/admin/coins', {uid, coins, note: note || '手动加币'});
+    toast(`已加 ${d.delta} 币，他现在有 ${d.coins} 币`);
+    $('#chCoins').value = ''; $('#chNote').value = '';
+  }catch(e){ toast('加币失败：' + e.message); }
+});
+
+$('#cgGen').addEventListener('click', async ()=>{
+  const kind = $('#cgKind').value;
+  const count = +$('#cgCount').value || 1;
+  const coins = +$('#cgCoins').value;
+  const note = $('#cgNote').value.trim();
+  const orderNo = $('#cgOrder').value.trim();
+  const maxUses = +$('#cgMax').value || 1;
+  const days = +$('#cgDays').value || 0;
+  if(!coins) return toast('填每张多少币');
+  try{
+    const d = await adm('POST', '/admin/codes/generate',
+      {count, coins, kind, note, orderNo, maxUses, days});
+    $('#cgOut').innerHTML = `已生成 ${d.codes.length} 张（${d.kind === 'private' ? '私人码' : '公用码'} · 每张 ${d.coins} 币${
+      d.kind === 'public' ? ' · 最多 ' + d.maxUses + ' 人可用' : ''}）：<br>
+      <textarea readonly style="width:100%;height:96px;margin-top:6px;border-radius:10px;border:1.5px solid #E4CFA9;
+        padding:8px;font-family:ui-monospace,monospace;font-size:13px;letter-spacing:1px">${d.codes.join('\n')}</textarea>
+      <button class="ghost" id="cgCopy" style="margin-top:6px">复制全部</button>`;
+    document.getElementById('cgCopy').onclick = ()=>{
+      navigator.clipboard.writeText(d.codes.join('\n')).then(()=>toast('已复制')).catch(()=>toast('手动选中复制'));
+    };
+    loadCodes();
+  }catch(e){ toast('生成失败：' + e.message); }
+});
+
+function codeRow(x){
+  const users = (x.usedBy || []).map(u => `${esc(u.nickname || u.uid)}`).join('、') || '—';
+  const state = x.disabled ? '<span class="pill gray">已停用</span>'
+    : (x.uses >= x.maxUses ? '<span class="pill gray">已用完</span>' : `<span class="pill">可用 ${x.maxUses - x.uses}</span>`);
+  return `<tr>
+    <td style="font-family:ui-monospace,monospace;font-weight:800;letter-spacing:.5px">${esc(x.code)}</td>
+    <td>${x.coins}</td>
+    <td>${x.kind === 'private' ? '私人' : '公用'}</td>
+    <td>${esc(x.note || '—')}<br><span style="font-size:10.5px;color:#A98C64">${esc(x.orderNo || '')}</span></td>
+    <td>${esc(users)}<br><span style="font-size:10.5px;color:#A98C64">${x.usedBy && x.usedBy[0] ? tsText(x.usedBy[0].ts) : '未兑换'}</span></td>
+    <td>${state}<br><span style="font-size:10.5px;color:#A98C64">${tsText(x.createdAt)}</span></td>
+    <td><button class="ghost" data-code="${esc(x.code)}" data-on="${x.disabled ? '0' : '1'}"
+      style="padding:5px 9px;font-size:11px">${x.disabled ? '启用' : '停用'}</button></td>
+  </tr>`;
+}
+
+async function loadCodes(){
+  const q = $('#codeQ').value.trim();
+  $('#codeList').innerHTML = '<div class="hint">正在读兑换码…</div>';
+  try{
+    const d = await adm('GET', '/admin/codes' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    codeCache = d.codes || [];
+    $('#codeList').innerHTML = codeCache.length ? `<table>
+      <tr><th>兑换码</th><th>面额</th><th>类型</th><th>买家备注 / 单号</th><th>兑换人 / 时间</th><th>状态 / 生成时间</th><th></th></tr>
+      ${codeCache.map(codeRow).join('')}
+    </table><div class="hint">共 ${d.total} 张，显示最近 ${codeCache.length} 张。</div>`
+      : '<div class="hint">还没有兑换码。在上面「生成兑换码」里生成一批。</div>';
+    document.querySelectorAll('#codeList button[data-code]').forEach(b=>{
+      b.addEventListener('click', async ()=>{
+        await adm('POST', '/admin/codes/disable', {code: b.dataset.code, disabled: b.dataset.on === '1'});
+        toast(b.dataset.on === '1' ? '已停用这张码' : '已重新启用');
+        loadCodes();
+      });
+    });
+  }catch(e){
+    $('#codeList').innerHTML = `<div class="hint">读不到兑换码：${esc(e.message)}<br>如果提示集合不存在，去云开发数据库新建集合 <b>codes</b> 和 <b>ledger</b>（权限：仅管理端可读写）。</div>`;
+  }
+}
+$('#codeReload').addEventListener('click', loadCodes);
+$('#codeQ').addEventListener('keydown', e=>{ if(e.key === 'Enter') loadCodes(); });
+$('#codeCsv').addEventListener('click', ()=>{
+  if(!codeCache.length) return toast('先刷新出数据');
+  const head = ['兑换码','面额','类型','买家备注','付款单号','兑换人','兑换时间','状态','生成时间'];
+  const rows = codeCache.map(x=>[
+    x.code, x.coins, x.kind === 'private' ? '私人' : '公用', x.note, x.orderNo,
+    (x.usedBy || []).map(u=>u.nickname || u.uid).join(' '),
+    x.usedBy && x.usedBy[0] ? tsText(x.usedBy[0].ts) : '',
+    x.disabled ? '已停用' : (x.uses >= x.maxUses ? '已用完' : '可用'),
+    tsText(x.createdAt)
+  ]);
+  const csv = '\uFEFF' + [head, ...rows].map(r=>r.map(v=>`"${String(v == null ? '' : v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = 'lingxi-codes-' + Date.now() + '.csv';
+  a.click();
+  toast('已导出 CSV，可用 Excel 打开对账');
+});
 
 /* 带密钥打开时直接进 */
 if(API && KEY){
