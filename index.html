@@ -92,6 +92,78 @@
     background:#E4572E;box-shadow:0 0 0 2px #FFF9EC;}
   .mail:active{transform:translateY(2px);box-shadow:0 1px 0 #C9A469;}
   @keyframes coinPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
+
+  /* ---------- 统一 HUD（头像 / 离开 / 名字 / 位置 / 图标） ---------- */
+  header.hud{opacity:0;pointer-events:none}
+  #hall .topBar,#floor .floorHead{opacity:0;pointer-events:none}
+  #roomCfg,#gangBtn,#roomHome,.visitbar{display:none!important}
+    .ghud{position:fixed;left:0;right:0;top:0;z-index:905;pointer-events:none;display:none;
+    padding:calc(env(safe-area-inset-top) + 8px) 8px 12px;max-width:520px;margin:0 auto;
+    background:linear-gradient(rgba(10,6,2,.62),rgba(10,6,2,.32) 62%,rgba(10,6,2,0))}
+  .ghud.on{display:block}
+  .ghud button{pointer-events:auto;font-family:inherit}
+  .ghTop{display:flex;align-items:flex-start;gap:8px}
+  .ghAva{width:44px;height:44px;border-radius:50%;border:2px solid #F3C983;padding:0;overflow:hidden;
+    background:#FFF6E2;box-shadow:0 3px 8px rgba(0,0,0,.35);flex:none}
+  .ghAva img{width:100%;height:100%;object-fit:cover;display:block}
+  .ghMid{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:3px;padding-top:2px}
+  .ghName{border:none;background:transparent;padding:0;text-align:left;display:flex;flex-direction:column;
+    align-items:flex-start;gap:0;line-height:1.15;max-width:100%}
+  .ghName b{font:900 13px inherit;color:#FFF3DA;text-shadow:0 2px 5px rgba(0,0,0,.65);
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ghName span{font:800 10.5px inherit;color:#FFE7B8;text-shadow:0 2px 5px rgba(0,0,0,.65);
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ghCoin{position:absolute;left:78px;top:calc(env(safe-area-inset-top) + 55px);
+    display:flex;align-items:center;gap:3px;
+    background:rgba(20,12,6,.42);border-radius:999px;padding:2px 8px 2px 4px}
+  .ghCoin img{width:16px;height:16px;object-fit:contain;display:block}
+  .ghCoin b{font:900 11px inherit;color:#FFE7B8}
+  .ghRight{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+  .ghRow1{display:flex;align-items:flex-start;gap:2px;flex:none}
+  .ghIco{width:27px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;
+    align-items:center;gap:1px;color:#FFF3DA}
+  .ghIco i{font-style:normal;font-size:14px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.55)}
+  .ghIco span{font:800 6.5px inherit;text-shadow:0 1px 3px rgba(0,0,0,.75);white-space:nowrap;
+    width:100%;text-align:center}
+  .ghIco:active{transform:translateY(1px)}
+  .ghLoc{font:900 9.5px inherit;max-width:74px;color:#FFF3DA;background:rgba(20,12,6,.5);border-radius:999px;
+    padding:2px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ghTopRow{display:flex;align-items:center;gap:4px;justify-content:flex-end;min-width:0}
+  .ghBody{display:flex;align-items:flex-start;gap:6px}
+  .ghCol{display:flex;flex-direction:row;gap:7px;align-items:center;justify-content:flex-end;margin-top:4px}
+  .ghIco2{width:36px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;
+    align-items:center;gap:1px;color:#FFF3DA}
+  .ghIco2 i{font-style:normal;font-size:15px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.55)}
+  .ghIco2 span{font:800 8px inherit;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+  .ghMap{width:104px;height:64px;border-radius:10px;border:1.5px solid rgba(255,217,138,.9);padding:0;
+    background-size:cover;background-position:center;overflow:hidden;position:relative;
+    box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .ghMap span{position:absolute;left:0;right:0;bottom:0;font:800 8px inherit;color:#fff;
+    background:rgba(0,0,0,.45);line-height:11px;text-align:center}
+  .ghLeave{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 56px);
+    border:none;background:transparent;padding:0 6px;display:flex;flex-direction:column;
+    align-items:center;gap:0;color:#fff}
+  .ghLeave .arw{font:900 20px/14px inherit;text-shadow:0 2px 5px rgba(0,0,0,.6)}
+  .ghLeave .lb{font:800 10px inherit;text-shadow:0 2px 5px rgba(0,0,0,.6);letter-spacing:1px}
+  .ghLeave:active{opacity:.7}
+  /* 用户面板（头像点开） */
+  .userCard{display:flex;flex-direction:column;gap:9px}
+  .userCard > button,.userCard .row2 button{width:100%;border:none;border-radius:14px;padding:12px 14px;
+    font:800 13px inherit;text-align:left;color:#5B3D18;background:#FFFDF7;box-shadow:0 3px 0 #E9D5B4}
+  .userCard .row2{display:flex;gap:8px}
+  .userCard .row2 button{flex:1;text-align:center}
+  .userCard .hintline{font:700 11px/1.6 inherit;color:#A98C64}
+  .userCard .uInfo{display:flex;align-items:center;gap:10px;background:#FFFDF7;border-radius:14px;
+    padding:10px 12px;box-shadow:0 3px 0 #E9D5B4}
+  .userCard .uAvatar{width:52px;height:52px;border-radius:50%;overflow:hidden;flex:none;
+    border:2px solid #F3C983;background:#FFF6E2}
+  .userCard .uAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .userCard .uMeta{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .userCard .uMeta b{font:900 14px inherit;color:#5B3D18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .userCard .uMeta span{font:700 10.5px inherit;color:#8A6A46;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .userCard .uMeta .uid{color:#B9A182;font-size:9.5px}
+  .userCard .uEdit{border:none;border-radius:10px;padding:6px 10px;width:auto;flex:none;font:800 11px inherit;
+    color:#5B3D18;background:#FFE8B8;box-shadow:0 2px 0 #DCBC7C;flex:none}
   .mute{
     width:30px;height:30px;border-radius:11px;border:none;padding:0;
     background:rgba(255,246,228,.92);font-size:14px;line-height:1;
@@ -218,6 +290,18 @@
   .hint .txt{font-size:11px;line-height:1.35;color:#6B4E2E;font-weight:600;}
   .hint .txt.bump{animation:bump .35s ease;}
   @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+
+  /* 底部聊天条出现时，底部按钮整体上移让位 */
+  .hasChat .dock{padding-bottom:calc(env(safe-area-inset-bottom) + 86px)}
+  .hasChat .room-actions{bottom:24%}
+
+  /* 阳台右上角的快捷小按钮 */
+  .quickTools{flex:none;display:flex;justify-content:flex-end;gap:6px;
+    padding:0 12px;margin:4px 0 0;}
+  .qt{border:none;border-radius:999px;padding:5px 9px;font-family:inherit;
+    font-size:10.5px;font-weight:800;color:#5B3D18;letter-spacing:.5px;
+    background:rgba(255,246,228,.95);box-shadow:0 2px 0 rgba(150,110,60,.5);}
+  .qt:active{transform:translateY(2px);box-shadow:0 0 0 rgba(150,110,60,.5);}
 
   /* ---------- 底部操作 ---------- */
   .dock{
@@ -446,8 +530,11 @@
 
   /* ================= 公寓门厅 ================= */
   .lobby{
-    flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px 10px;
+    flex:1;min-height:0;display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 150px) 12px 10px;
   }
+  #screenLobby .apart-head{display:none}
+  #screenLobby #lobbyQuick{display:none}
   .apart-head{
     display:flex;align-items:center;gap:8px;padding:2px 2px 8px;
   }
@@ -518,18 +605,20 @@
     content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,16,4,.45),rgba(30,16,4,.15) 40%,rgba(30,16,4,.55));
   }
   .room-actions{
-    position:absolute;left:0;right:0;bottom:13%;display:flex;gap:7px;
-    justify-content:center;padding:0 16px;
+    position:absolute;left:50%;transform:translateX(-50%);bottom:19%;
+    display:grid;grid-template-columns:1fr 1fr;gap:9px;
+    width:78%;max-width:340px;
   }
+
   .roomcfg{
-    position:absolute;left:12px;top:10px;border:none;border-radius:12px;padding:7px 12px;
+    position:absolute;left:12px;top:52px;border:none;border-radius:12px;padding:7px 12px;
     font-family:inherit;font-size:11.5px;font-weight:800;color:#5B3D18;cursor:pointer;
     background:rgba(255,246,228,.92);box-shadow:0 3px 0 rgba(150,110,60,.45);
   }
   .roomcfg:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(150,110,60,.45);}
   @keyframes mblink{0%,100%{opacity:1}50%{opacity:.25}}
   .matebar{
-    position:absolute;left:12px;top:44px;display:none;align-items:center;gap:6px;
+    position:absolute;left:12px;top:52px;display:none;align-items:center;gap:6px;
     border:none;border-radius:12px;padding:7px 12px;font-family:inherit;font-size:11px;
     font-weight:800;color:#5B3D18;cursor:pointer;
     background:linear-gradient(180deg,#FFE7B4,#F3CB86);box-shadow:0 3px 0 rgba(150,110,60,.45);
@@ -562,7 +651,7 @@
     box-shadow:0 2px 0 #D6B57C;
   }
   .bigbtn{
-    flex:1;max-width:150px;border:none;border-radius:18px;padding:14px 6px;
+    border:none;border-radius:18px;padding:14px 6px;
     font-family:inherit;font-size:13.5px;font-weight:900;color:#5B2D00;letter-spacing:2px;
     background:linear-gradient(180deg,#FFEAB4,#F6C86E);
     box-shadow:0 5px 0 #C08B33,0 10px 22px rgba(0,0,0,.35);cursor:pointer;
@@ -714,6 +803,38 @@
   .bagGrid .cellItem b{display:block;font:800 10px inherit;color:#5B3D18;margin-top:3px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bagGrid .cellItem i{font:800 9px inherit;color:#B08A58;font-style:normal}
+  /* ---- 新版暗色背包（参考用户上传的背包界面） ---- */
+  #sheetPanel.bagMode{background:linear-gradient(180deg,#2B2018,#1C150F);border-color:rgba(220,180,120,.35)}
+  .bagDark{color:#F2E3C8}
+  .bagHead2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px}
+  .bagTitle{font:800 17px inherit;color:#FFE1AD}
+  .bagTabs2{display:flex;gap:6px;background:rgba(255,255,255,.07);padding:4px;border-radius:12px;margin-bottom:10px}
+  .bagTabs2 button{flex:1;border:none;background:transparent;color:#C9B79B;font:800 12px inherit;padding:7px 0;border-radius:9px}
+  .bagTabs2 button.on{background:linear-gradient(180deg,#F8DCA4,#E9B76A);color:#4A2E0C}
+  .bagGrid2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:42vh;overflow:auto;padding:2px 2px 4px}
+  .bagGrid2 .bCell{position:relative;height:74px;border-radius:10px;border:1px solid rgba(214,168,90,.5);
+    background:linear-gradient(160deg,#3A2C20,#241A12);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;overflow:hidden;box-shadow:inset 0 0 10px rgba(0,0,0,.45);padding-bottom:12px}
+  .bagGrid2 .bCell:active{transform:scale(.97)}
+  .bCell .bIc{font-size:23px;line-height:1}
+  .bCell .bName{width:100%;font:800 9px inherit;color:#E9D6B5;margin-top:3px;text-align:center;
+    padding:0 3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bCell .bQty{position:absolute;right:4px;bottom:2px;font:800 10px inherit;color:#FFE7B8;text-shadow:0 1px 2px #000}
+  .bCell.mut{border-color:#F0B94B;box-shadow:inset 0 0 14px rgba(255,190,80,.2)}
+  .bagFoot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(180deg,rgba(28,21,15,0),#1C150F 45%)}
+  .bagFoot:empty{display:none}
+  .bSell{background:linear-gradient(180deg,#FFDF95,#F0B550)!important;color:#4A2E0C!important;border:none!important}
+  .bEmpty{grid-column:1/-1;color:#B7A488;font:700 12px/1.8 inherit;text-align:center;padding:28px 10px}
+  .mutBox{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:980;display:flex;align-items:center;
+    justify-content:center;padding:22px}
+  .mutCard{width:100%;max-width:320px;background:linear-gradient(180deg,#33261B,#211810);
+    border:1px solid rgba(230,190,120,.55);border-radius:18px;padding:18px 16px;text-align:center;
+    color:#F2E3C8;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .mutIc{font-size:38px;line-height:1.1}
+  .mutName{display:block;font:800 15px inherit;color:#FFE1AD;margin-top:4px}
+  .mutScore{font:800 12px inherit;color:#F0B94B;margin-top:3px}
+  .mutDesc{font:700 11px/1.7 inherit;color:#C9B79B;margin:9px 0 12px;text-align:left}
+  .mutSellBtn{margin-bottom:8px}
 
   /* 老面板层级低于大厅(900)，会看起来「点了没反应」，统一抬高 */
   .mask{z-index:930}
@@ -727,7 +848,8 @@
   .lobbyBack{padding:6px 9px !important;font-size:11px !important;margin-left:0 !important}
 
   .flIcons{display:flex;gap:5px;margin-left:auto}
-  .flIcons button{width:30px;height:30px;border:none;border-radius:9px;padding:0;font-size:14px;
+  .flIcons button{width:32px;height:32px;border:none;border-radius:9px;padding:0;font-size:14px;
+    display:flex;align-items:center;justify-content:center;
     background:rgba(255,246,228,.94);box-shadow:0 2px 0 rgba(120,80,30,.35);color:#5A3E16}
   #floor .floorHead .loc2{max-width:38vw;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -741,6 +863,13 @@
   img.coinIco{height:20px;width:auto;display:inline-block;vertical-align:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 
   .buyGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:6px 0 10px}
+
+  .buyCell .buyStock{display:block;font:800 9px inherit;color:#B08A58;margin-top:2px;font-style:normal}
+  .qtyRow{display:flex;flex-direction:column;gap:7px;margin:4px 0 8px}
+  .qtyBtn{border:none;border-radius:12px;padding:10px 0;font:800 12px inherit;color:#4A2E0C;
+    background:linear-gradient(180deg,#FFE0A0,#F0B550);box-shadow:0 3px 0 rgba(160,110,40,.45)}
+  .qtyBtn[disabled]{opacity:.42;box-shadow:none}
+  .qtyBtn:active{transform:translateY(2px)}
   .buyCell{background:#FFFDF7;border-radius:14px;padding:12px 6px;text-align:center;
     box-shadow:0 2px 0 #E9D9BE;border:2px solid transparent;cursor:pointer}
   .buyCell .ic{font-size:26px;line-height:1.1}
@@ -755,6 +884,11 @@
   .roomHome{position:absolute;left:12px;top:10px;border:none;border-radius:12px;padding:8px 14px;
     font:800 12px inherit;color:#5A3E16;background:rgba(255,246,228,.95);box-shadow:0 2px 0 rgba(120,80,30,.4);z-index:5}
   .roomHome[hidden]{display:none}
+  .lobbyQuick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}
+  .lobbyQuick .qk{font:800 11px inherit;color:#8A6B44}
+  .lobbyQuick button{border:none;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:11.5px;font-weight:800;
+    color:#5A3E16;background:rgba(255,246,228,.95);box-shadow:0 2px 0 rgba(120,80,30,.28)}
+  .lobbyQuick button.qh{background:#FFE7B4}
   #toastTip{top:26%}
 </style>
 </head>
@@ -771,6 +905,38 @@
     </div>
   </header>
 
+
+<div class="ghud" id="ghud">
+  <div class="ghTop">
+    <button class="ghAva" id="ghAva"><img id="ghAvaImg" alt=""></button>
+    <div class="ghMid">
+      <button class="ghName" id="ghName">
+        <b id="ghNick">住户</b>
+        <span id="ghRoom" hidden></span>
+      </button>
+      <div class="ghCoin" id="ghCoinBox"><img id="ghCoinIco" alt=""><b id="ghCoinNum">0</b></div>
+    </div>
+    <div class="ghRight">
+      <div class="ghTopRow">
+        <div class="ghRow1">
+          <button class="ghIco" data-h="rank"><i>🏆</i><span>排行榜</span></button>
+          <button class="ghIco" data-h="prop"><i>🏢</i><span>物业</span></button>
+          <button class="ghIco" data-h="shop"><i>🛒</i><span>网购</span></button>
+          <button class="ghIco" data-h="mail"><i>✉️</i><span>邮件</span></button>
+        </div>
+        <div class="ghLoc" id="ghLoc">大堂</div>
+      </div>
+      <button class="ghMap" id="ghMap"><span>地图</span></button>
+      <div class="ghCol">
+        <button class="ghIco2" data-h="friend"><i>👥</i><span>好友</span></button>
+        <button class="ghIco2" data-h="bag"><i>🎒</i><span>背包</span></button>
+        <button class="ghIco2" data-h="ward"><i>👕</i><span>衣柜</span></button>
+      </div>
+    </div>
+  </div>
+  <button class="ghLeave" id="ghLeave"><span class="arw">‹</span><span class="lb">离开</span></button>
+</div>
+
   <!-- ========== 门厅：选房 ========== -->
   <section class="screen on" id="screenLobby">
     <div class="lobby">
@@ -784,6 +950,7 @@
           box-shadow:0 2px 0 #E3C08A;white-space:nowrap">👤 登录 / 注册</button>
       </div>
       <div class="floors" id="floors"></div>
+      <div class="lobbyQuick" id="lobbyQuick"></div>
       <div class="rooms" id="roomGrid"></div>
     </div>
   </section>
@@ -798,8 +965,8 @@
       <div class="gangline" id="plateGang"></div>
     </div>
     <button class="roomHome" id="roomHome" hidden>🏠 大堂</button>
-    <button class="roomcfg" id="roomCfg">⚙︎ 房间设置</button>
-    <button class="roomcfg" id="gangBtn" style="left:auto;right:12px;top:10px">🏯 帮派认证</button>
+    <button class="roomcfg" id="roomCfg" style="left:auto;right:12px;top:10px">⚙︎ 房间设置</button>
+    <button class="roomcfg" id="gangBtn" style="left:auto;right:12px;top:52px">🏯 帮派认证</button>
     <button class="matebar" id="mateBar">邻居申请合住</button>
     <div class="room-actions">
       <button class="bigbtn" id="toBalcony"><span class="em">🪴</span>阳台</button>
@@ -823,14 +990,16 @@
         <div id="cells"></div>
       </div></div>
     </div>
+    <div class="quickTools">
+      <button class="qt" id="waterAllBtn">💧 一键浇水</button>
+      <button class="qt" id="harvestAllBtn">🌾 一键收获</button>
+    </div>
     <div class="hint">
       <span class="chick">🐤</span>
       <span class="txt" id="bubble">点花盆：空盆播种 · 生长中浇水 · 成熟收获</span>
     </div>
     <footer class="dock">
       <div class="row2">
-        <button class="btn mini" id="waterAllBtn">💧 一键浇水</button>
-        <button class="btn mini" id="harvestAllBtn">🌾 一键收获</button>
         <button class="btn" id="marketBtn">🎒 背包 <span class="badge-n zero" id="bagCount">0</span></button>
       </div>
     </footer>
@@ -1016,6 +1185,7 @@ const CROPS = {
             mutName:'烈焰番茄', mutIcon:ASSET['assets/mut-flame.png']}
 };
 const CROP_KEYS = ['cabbage','potato','tomato'];
+const CROP_EMOJI = { cabbage:'🥬', potato:'🥔', tomato:'🍅' };
 const MOIST_SEC = 14;            // 一次浇水的有效生长时长
 const SAVE_KEY = 'lingxi_balcony_v1';
 
@@ -1041,6 +1211,7 @@ const N = 16;
 let state = {
   coins: 100,
   bag: {cabbage:0, potato:0, tomato:0},
+  seeds: {cabbage:0, potato:0, tomato:0},   // 背包种子库存
   seed: 'cabbage',
   plots: Array.from({length:N},()=>({crop:null, growth:0, moist:0})),
   muted: false,
@@ -1167,6 +1338,7 @@ function load(){
     if(!d || !Array.isArray(d.plots)) return;
     state.coins = d.coins ?? 100;
     state.bag = Object.assign({cabbage:0,potato:0,tomato:0}, d.bag||{});
+    state.seeds = Object.assign({cabbage:0,potato:0,tomato:0}, d.seeds||{});
     state.seed = CROPS[d.seed] ? d.seed : 'cabbage';
     state.muted = !!d.muted;
     state.mut = Array.isArray(d.mut) ? d.mut.filter(m=>CROPS[m.k]&&m.score>0).slice(0,200) : [];
@@ -1214,7 +1386,7 @@ function save(){
   }
   try{
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      coins:state.coins, bag:state.bag, seed:state.seed, muted:state.muted, mut:state.mut,
+      coins:state.coins, bag:state.bag, seeds:state.seeds, seed:state.seed, muted:state.muted, mut:state.mut,
       user:state.user, board:state.board, pos:state.pos, nb:state.nb, friends:state.friends,
       friendOut:state.friendOut, friendIn:state.friendIn, visitors:state.visitors,
       plots:state.plots.map(p=>({crop:p.crop, growth:+p.growth.toFixed(1), moist:+p.moist.toFixed(1)})),
@@ -1327,6 +1499,7 @@ function renderSeeds(){
 }
 function renderCoins(pop){
   coinNumEl.textContent = state.coins;
+  const gcn = document.getElementById('ghCoinNum'); if(gcn) gcn.textContent = state.coins;
   if(pop){ coinBoxEl.classList.remove('pop'); void coinBoxEl.offsetWidth; coinBoxEl.classList.add('pop'); }
 }
 function renderBag(){
@@ -1447,33 +1620,68 @@ function toast(msg){
 }
 
 let seedPicked = false;      // 选完种子后放行一次种植
+let seedPendingPlot = null;  // 从空花盆跳去物业买种子时记住这个盆
+
+function seedsOf(k){ return (state.seeds && state.seeds[k]) || 0; }
+function seedsTotal(){ return CROP_KEYS.reduce((a,k)=>a+seedsOf(k),0); }
+function setSeeds(d){
+  if(!d) return;
+  state.seeds = Object.assign({cabbage:0,potato:0,tomato:0}, d);
+  renderBag();
+}
+// 买种子：调后端，toast 结果；cb(k) 用于买完直接种
+async function buySeed(k, n, cb){
+  n = Math.max(1, Math.min(99, Math.floor(n)||1));
+  try{
+    const d = await api('POST','/shop/buy-seed',{crop:k, n});
+    if(d.coins != null){ state.coins = d.coins; renderCoins(true); }
+    setSeeds(d.seeds);
+    toast(`买了 ${n} 颗${CROPS[k].name}种子，已经放进背包`);
+    if(cb) cb(k);
+    return true;
+  }catch(e){
+    SFX.no();
+    toast(e.message || '买不了，稍后再试');
+    return false;
+  }
+}
+
 function openSeedPicker(i, el){
-  const EMO = {cabbage:'🥬', potato:'🥔', tomato:'🍅'};
-  const can = CROP_KEYS.map(k=>{
-    const c = CROPS[k], ok = (state.coins||0) >= c.seed;
-    return {k, c, ok};
-  });
+  const have = CROP_KEYS.filter(k=>seedsOf(k) > 0);
+  if(!have.length){
+    // 背包里一颗种子都没有 → 直接打开物业，买完回来种
+    seedPendingPlot = {i, el};
+    toast('背包里没种子啦，先去物业买');
+    const openProp = window.__openProperty || (typeof openProperty === 'function' ? openProperty : null);
+    if(!openProp){ toast('物业界面还没准备好，先点上面的「物业」买种子'); seedPendingPlot = null; return; }
+    openProp((k)=>{
+      seedPendingPlot = null;
+      state.seed = k;
+      seedPicked = true;
+      onCell(i, el);
+    });
+    return;
+  }
   const panelEl = document.getElementById('sheetPanel'), maskEl2 = document.getElementById('gxMask');
   const shut = ()=>{ maskEl2.classList.remove('on'); panelEl.classList.remove('on'); panelEl.classList.remove('bagMode'); };
   panelEl.innerHTML = `<div id="panelBody">
     <h3>🧺 选种子</h3>
-    <div class="sub">余额 ${state.coins||0} 灵犀币 · 点一种就种下，种下扣币</div>
-    <div class="buyGrid">${can.map(x=>`
-      <div class="buyCell ${x.ok?'':'off'}" data-k="${x.k}">
-        <div class="ic">${EMO[x.k]||"🌱"}</div>
-        <b>${x.c.name}种子</b>
-        <i>${x.c.total<90 ? x.c.total+' 秒' : Math.round(x.c.total/60)+' 分钟'}</i>
-        <em>${x.c.seed} 币</em>
-      </div>`).join('')}</div>
-    <div class="tipBox">没币了就先去阳台收菜卖掉，或者去物业看看。</div>
+    <div class="sub">背包里的种子：共 ${seedsTotal()} 颗 · 点一种就种下</div>
+    <div class="buyGrid">${have.map(k=>{ const c = CROPS[k];
+      return `<div class="buyCell" data-k="${k}">
+        <div class="ic">${CROP_EMOJI[k]||'🌱'}</div>
+        <b>${c.name}种子</b>
+        <i>${c.total<90 ? c.total+' 秒' : Math.round(c.total/60)+' 分钟'}</i>
+        <em>库存 ${seedsOf(k)} 颗</em>
+      </div>`; }).join('')}</div>
+    <div class="tipBox">种子用完了？关掉这里点「🏢 物业」再买，一次最多买 99 颗。</div>
     <button class="gxBtn ghost" id="spClose">先不种</button></div>`;
   panelEl.classList.remove('bagMode');
   maskEl2.classList.add('on'); panelEl.classList.add('on');
   document.getElementById('spClose').onclick = shut;
   Array.prototype.forEach.call(panelEl.querySelectorAll('.buyCell'), cell=>{
     cell.onclick = ()=>{
-      const k = cell.dataset.k;
-      if(!cell.classList.contains('off')) state.seed = k;
+      state.seed = cell.dataset.k;
       shut();
       seedPicked = true;
       onCell(i, el);
@@ -1490,8 +1698,9 @@ function onCell(i, el){
     if(!seedPicked) return openSeedPicker(i, el);
     seedPicked = false;
     const k = state.seed, c = CROPS[k];
-    if(state.coins < c.seed){ SFX.no(); toast(`灵犀币不够买${c.name}种子啦`); return; }
-    state.coins -= c.seed;
+    if(seedsOf(k) > 0) state.seeds[k] = seedsOf(k) - 1;
+    else if(state.coins >= c.seed) state.coins -= c.seed;
+    else { SFX.no(); toast(`种子和灵犀币都不够了，去物业买点种子`); return; }
     p.crop = k; p.growth = 0; p.moist = 0; p.buff = null;
     if(isSpecial(i)){
       const key = BUFF_KEYS[Math.floor(Math.random()*BUFF_KEYS.length)];
@@ -1957,7 +2166,11 @@ function show(which){
   }
   visitBar.hidden = !(visiting && which === 'balcony');
   const rh = document.getElementById('roomHome');
-  if(rh) rh.hidden = !(visiting && which === 'room');
+  if(rh){
+    const _rh = rh;
+    _rh.hidden = (which !== 'room');
+    _rh.textContent = visiting ? '🏠 大堂' : '🚪 出门';
+  }
   screens.balcony.classList.toggle('visit', !!visiting);
   document.getElementById('moveBar').classList.toggle('on', which === 'lobby' && movingMode);
   const hl = document.getElementById('hallLoc');
@@ -1969,12 +2182,458 @@ function show(which){
   if(which === 'room') renderRoom();
   if(which === 'board') renderBoard();
   state.pos = visiting ? 'visit' : which;
+  paintHud(which);
   save();
 }
 
+
+/* ---------- 统一 HUD ---------- */
+function hudCoinIcon(){
+  const src = document.querySelector('#coinBox img') ? document.querySelector('#coinBox img').src : '';
+  return src;
+}
+function paintHud(which){
+  const hud = document.getElementById('ghud');
+  if(!hud) return;
+  const allow = ['lobby','floor','room','balcony','board'].indexOf(which) >= 0;
+  hud.classList.toggle('on', allow);
+  if(!allow) return;
+  // 大堂（含择居页）不显示"离开"，只有走廊/房间/阳台/展示栏才有
+  const lv = document.getElementById('ghLeave');
+  if(lv) lv.style.display = (which === 'lobby') ? 'none' : 'flex';
+  const av = document.getElementById('ghAvaImg');
+  if(av){
+    const src = (document.getElementById('hAva') || {}).src || (window.LINGXI_ASSETS || {}).avatar || '';
+    if(src) av.src = src;
+  }
+  const nick = document.getElementById('ghNick');
+  if(nick) nick.textContent = state.nickname || '住户';
+  const rid = visiting || state.user.room;
+  const inSide = !!rid && (which === 'room' || which === 'balcony' || which === 'board');
+  const roomEl = document.getElementById('ghRoom');
+  if(roomEl){
+    roomEl.hidden = !inSide;
+    if(inSide) roomEl.textContent = rid + ' · ' + (visiting ? '串门中' : (state.user.roomName || '我的小窝'));
+  }
+  const loc = document.getElementById('ghLoc');
+  let txt = '大堂';
+  if(which === 'lobby') txt = state.user.room ? '择居' : '大堂';
+  else if(which === 'floor') txt = (window.__floorNo || (document.getElementById('floorLoc') || {}).textContent || '').toString().slice(0,1) + 'F走廊';
+  else if(which === 'room') txt = visiting ? (visiting + '门口') : ((state.user.room || '') + '房间');
+  else if(which === 'balcony') txt = visiting ? (visiting + '阳台') : ((state.user.room || '') + '阳台');
+  else if(which === 'board') txt = visiting ? (visiting + '展示栏') : '展示栏';
+  if(loc) loc.textContent = txt;
+  const map = document.getElementById('ghMap');
+  if(map && !map.dataset.done){
+    map.dataset.done = '1';
+    map.style.backgroundImage = 'url("' + ((window.LINGXI_ASSETS || {}).hall || '') + '")';
+  }
+  const gcn = document.getElementById('ghCoinNum'); if(gcn) gcn.textContent = state.coins || 0;
+  const gi = document.getElementById('ghCoinIco');
+  if(gi && !gi.src) gi.src = hudCoinIcon();
+  if(typeof window.__chatStart === 'function') window.__chatStart();
+}
+function hudLeave(){
+  const hallEl = document.getElementById('hall');
+  const floorEl = document.getElementById('floor');
+  const inFloor = floorEl && floorEl.classList.contains('on');
+  const inHall = hallEl && hallEl.classList.contains('on');
+  const goLobby = ()=>{
+    if(hallEl) hallEl.classList.remove('on');
+    if(floorEl) floorEl.classList.remove('on');
+    const joy = document.getElementById('joy'); if(joy) joy.style.display = 'none';
+    visiting = null; boardOwner = null; PLOTS = state.plots;
+    show('lobby');
+  };
+  if(inFloor){ if(window.__showHall) window.__showHall(); else goLobby(); return; }
+  if(inHall){ goLobby(); return; }
+  const v = view;
+  if(v === 'board'){ if(visiting) return show('balcony'); return show('room'); }
+  if(v === 'balcony'){ if(visiting) return leaveVisit(); return show('room'); }
+  if(v === 'room'){
+    if(visiting){ return show('lobby'); }
+    const room = state.user.room;
+    if(!room) return goLobby();
+    const f = Math.floor(Number(room) / 100), di = (Number(room) % 100) - 1;
+    if(typeof window.__openFloor === 'function') return window.__openFloor(f, di);
+    return goLobby();
+  }
+  toast('已经是最外面了，先挑一间房住下吧');
+}
+function openUserPanel(){
+  let el = document.getElementById('userSheet');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'userSheet'; el.className = 'sheet';
+    el.style.zIndex = '938';
+    document.body.appendChild(el);
+  }
+  const room = state.user.room;
+  const gang = (state.user.gangName || (room && state.user.gangName) || '');
+  el.innerHTML = '<h3>我的资料</h3>'
+    + '<div class="sub">' + (state.nickname || '住户') + (room ? ' · ' + room + ' ' + (state.user.roomName || '') : ' · 还没入住') + '</div>'
+    + '<div class="userCard">'
+    +   '<div class="uInfo">'
+    +     '<div class="uAvatar"><img id="uAvaImg" alt=""></div>'
+    +     '<div class="uMeta">'
+    +       '<b>' + escapeHtml(state.nickname || '住户') + '</b>'
+    +       '<span>' + (room ? ('房间 ' + room + (state.user.roomName ? ' · ' + escapeHtml(state.user.roomName) : '')) : '尚未入住') + '</span>'
+    +       '<span>' + (gang ? ('帮派 ' + escapeHtml(gang)) : '帮派 未认证') + '</span>'
+    +       '<span class="uid">ID ' + escapeHtml(state.uid || '-') + '</span>'
+    +     '</div>'
+    +     '<button class="uEdit" id="uEdit">改名</button>'
+    +   '</div>'
+    +   '<button id="uGang">🏯 帮派认证</button>'
+    +   '<button id="uSet">⚙︎ 设置</button>'
+    +   '<div id="uSetBox" style="display:none;margin-top:8px">'
+    +     '<div class="row2">'
+    +       '<button id="uRoom">🏠 房间设置</button>'
+    +       '<button id="uSound">' + (state.muted ? '🔇 音效：已关闭' : '🔊 音效：已开启') + '</button>'
+    +     '</div>'
+    +     '<div class="hintline" style="margin-top:6px">房间设置里能改房间名、开启合住、看合住申请；音效开关管所有提示音。</div>'
+    +   '</div>'
+    + '</div>'
+    + '<button class="gxBtn ghost" id="uClose" style="margin-top:10px">关闭</button>';
+  const shut = ()=>{ maskEl.classList.remove('show'); el.classList.remove('show'); };
+  maskEl.classList.add('show'); el.classList.add('show');
+  beep(600,.09,'sine',.04);
+  el.querySelector('#uClose').onclick = shut;
+  const ua = el.querySelector('#uAvaImg');
+  if(ua){ const src = (document.getElementById('hAva') || {}).src || (window.LINGXI_ASSETS || {}).avatar || ''; if(src) ua.src = src; }
+  el.querySelector('#uEdit').onclick = ()=>{ shut(); if(typeof openProfile === 'function') openProfile(); };
+  el.querySelector('#uGang').onclick = ()=>{ shut(); if(typeof openGangSheet === 'function') openGangSheet(); };
+  el.querySelector('#uSet').onclick = ()=>{
+    const box = el.querySelector('#uSetBox');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  };
+  el.querySelector('#uRoom').onclick = ()=>{ shut(); if(typeof openRoomCfg === 'function') openRoomCfg(); };
+  el.querySelector('#uSound').onclick = (e)=>{
+    state.muted = !state.muted; save();
+    e.currentTarget.textContent = state.muted ? '🔇 音效：已关闭' : '🔊 音效：已开启';
+  };
+}
+function bindHud(){
+  const hud = document.getElementById('ghud');
+  if(!hud) return;
+  if(hud.parentElement && hud.parentElement.id !== 'bodywrap') document.body.appendChild(hud);
+  document.getElementById('ghAva').onclick = openUserPanel;
+  document.getElementById('ghLeave').onclick = hudLeave;
+  document.getElementById('ghName').onclick = ()=>{
+    if(state.user.room && (view === 'room' || view === 'balcony' || view === 'board')){
+      if(typeof openRoomCfg === 'function') openRoomCfg();
+    } else if(visiting){
+      toast('正在 ' + visiting + ' 家串门');
+    } else {
+      openUserPanel();
+    }
+  };
+  document.getElementById('ghMap').onclick = ()=>{
+    if(typeof window.__openMapPanel === 'function') window.__openMapPanel(view === 'floor' ? F.floor : null);
+    else toast('地图还没准备好');
+  };
+  hud.querySelectorAll('[data-h]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const a = btn.dataset.h;
+      if(a === 'rank'){ if(typeof openRank==='function') openRank(); else openRankPanel(); }
+      else if(a === 'prop'){ if(window.__openProperty) window.__openProperty(); else toast('物业没准备好'); }
+      else if(a === 'shop'){ toast('网购下个版本开放，先去物业买种子'); }
+      else if(a === 'mail'){ if(typeof openMail==='function') openMail(); else openMailPanel(); }
+      else if(a === 'friend'){ if(typeof openFriends==='function') openFriends(); else openFriendPanel(); }
+      else if(a === 'bag'){ if(window.__openBag) window.__openBag(); else toast('背包没准备好'); }
+      else if(a === 'ward'){ if(window.__openWard) window.__openWard(); else if(typeof openWard==='function') openWard(); }
+    };
+  });
+}
+/* ================= 聊天：底部消息条 + 微信式全屏聊天 ================= */
+const CHAT = {
+  open: false, ch: 'world', peer: null, peerName: '',
+  world: [], dm: [], sys: [], timer: null, lastKey: '', unread: 0
+};
+(function chatBoot(){
+  const st = document.createElement('style');
+  st.textContent = `
+  #chatBar{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom) + 6px);width:min(92%,430px);
+    z-index:912;border:none;border-radius:14px;padding:6px 10px;display:none;
+    background:rgba(12,8,4,.55);backdrop-filter:blur(3px);
+    box-shadow:0 4px 14px rgba(0,0,0,.28);text-align:left;font-family:inherit}
+  #chatBar.on{display:block}
+  #chatBar .cbList{display:flex;flex-direction:column;gap:2px}
+  #chatBar .cbl{font:700 10.5px/1.35 inherit;color:#FFF3DA;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  #chatBar .cbl b{color:#FFD98A;font-weight:900}
+  #chatBar .cbl.sys b{color:#9FE3FF}
+  #chatBar .cbEmpty{font:700 10.5px inherit;color:rgba(255,243,218,.7)}
+  #chatBar .cbTip{position:absolute;right:8px;top:-8px;background:#FF5A5A;color:#fff;
+    font:900 9px inherit;border-radius:999px;padding:1px 5px;display:none}
+
+  .chatScr{position:fixed;inset:0;z-index:946;display:none;flex-direction:column;
+    background:#EDEDED;font-family:inherit}
+  .chatScr.on{display:flex}
+  .csHead{flex:none;display:flex;align-items:center;gap:8px;
+    padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;
+    background:#DCEBD8;border-bottom:1px solid rgba(0,0,0,.06)}
+  .csBack{border:none;background:transparent;font:900 26px/1 inherit;color:#2E4A2E;
+    padding:0 4px;cursor:pointer}
+  .csTitle{flex:1 1 auto;font:900 14px inherit;color:#2E4A2E;letter-spacing:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .csMore{border:none;background:transparent;font:900 16px inherit;color:#2E4A2E;padding:0 4px}
+  .csBody{flex:1 1 auto;overflow-y:auto;padding:10px 10px 4px;-webkit-overflow-scrolling:touch}
+  .csRow{display:flex;align-items:flex-start;gap:7px;margin-bottom:10px}
+  .csRow.me{flex-direction:row-reverse}
+  .csAv{width:32px;height:32px;border-radius:7px;flex:none;overflow:hidden;background:#fff;
+    display:grid;place-items:center;font:900 13px inherit;color:#5B3D18}
+  .csAv img{width:100%;height:100%;object-fit:cover}
+  .csCol{max-width:74%;display:flex;flex-direction:column;gap:3px}
+  .csRow.me .csCol{align-items:flex-end}
+  .csNick{font:700 10px inherit;color:#8A8A8A}
+  .csBub{background:#fff;border-radius:8px;padding:8px 11px;font:600 12.5px/1.5 inherit;
+    color:#222;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.06);white-space:pre-wrap}
+  .csRow.me .csBub{background:#95EC69;color:#123}
+  .csTime{text-align:center;font:700 10px inherit;color:#A8A8A8;margin:6px 0 10px}
+  .csEmpty{text-align:center;font:700 12px/1.8 inherit;color:#9A9A9A;padding:40px 20px}
+  .csTabs{flex:none;display:flex;gap:6px;padding:6px 10px;background:#F7F7F7;
+    border-top:1px solid rgba(0,0,0,.05)}
+  .csTabs button{flex:1;border:none;border-radius:9px;padding:6px 0;font:800 11.5px inherit;
+    color:#6B6B6B;background:#EAEAEA}
+  .csTabs button.on{background:#95EC69;color:#17351a}
+  .csInput{flex:none;display:flex;align-items:center;gap:7px;
+    padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:#F7F7F7;
+    border-top:1px solid rgba(0,0,0,.06)}
+  .csInput input{flex:1 1 auto;min-width:0;border:none;border-radius:8px;padding:9px 11px;
+    font:600 13px inherit;background:#fff;outline:none;color:#222}
+  .csInput .csSend{border:none;border-radius:8px;padding:9px 14px;font:900 12.5px inherit;
+    background:#07C160;color:#fff}
+  .csInput .csSend:disabled{opacity:.45}
+  .csInput.hide{display:none}
+  .csSysTag{font:800 9px inherit;color:#3C9AD1;background:#E4F4FF;border-radius:4px;
+    padding:1px 4px;margin-right:4px}
+  .csPick{padding:14px 12px}
+  .csPick h4{margin:0 0 10px;font:900 13px inherit;color:#3A3A3A}
+  .csPick button{display:flex;align-items:center;gap:8px;width:100%;border:none;
+    background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:8px;
+    font:800 12.5px inherit;color:#333;text-align:left}
+  .csPick button .pk{flex:1 1 auto}
+  .csPick button span.r{font:700 10.5px inherit;color:#999}
+  `;
+  document.head.appendChild(st);
+
+  const bar = document.createElement('button');
+  bar.id = 'chatBar';
+  bar.innerHTML = '<div class="cbList" id="cbList"><div class="cbEmpty">聊天频道还很安静…</div></div>'
+    + '<span class="cbTip" id="cbTip">0</span>';
+  document.body.appendChild(bar);
+
+  const scr = document.createElement('section');
+  scr.className = 'chatScr';
+  scr.id = 'chatScr';
+  scr.innerHTML = ''
+    + '<div class="csHead"><button class="csBack" id="csBack">‹</button>'
+    +   '<div class="csTitle" id="csTitle">业主群</div>'
+    +   '<button class="csMore" id="csMore">···</button></div>'
+    + '<div class="csBody" id="csBody"></div>'
+    + '<div class="csTabs" id="csTabs">'
+    +   '<button data-c="world" class="on">业主群</button>'
+    +   '<button data-c="dm">私聊</button>'
+    +   '<button data-c="system">系统</button></div>'
+    + '<div class="csInput" id="csInput">'
+    +   '<input id="csText" placeholder="说点什么…（最多100字）" maxlength="100">'
+    +   '<button class="csSend" id="csSend">发送</button></div>';
+  document.body.appendChild(scr);
+
+  const $c = id => document.getElementById(id);
+
+  function headLine(m){
+    const t = String(m.text || '');
+    return '<div class="cbl' + (m.sys ? ' sys' : '') + '"><b>' + escapeHtml(m.nick || '住户') + '</b>：' + escapeHtml(t) + '</div>';
+  }
+
+  function paintBar(){
+    const list = (CHAT.world || []).slice(-3);
+    let html = list.length ? list.map(headLine).join('')
+      : '<div class="cbEmpty">聊天频道还很安静，点这里说第一句</div>';
+    $c('cbList').innerHTML = html;
+  }
+
+  function timeText(at){
+    const d = new Date((at || 0) * 1000);
+    const now = new Date();
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (d.toDateString() === now.toDateString()) return hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+
+  function avaHtml(nick){
+    const src = (window.LINGXI_ASSETS || {}).avatar || '';
+    return '<div class="csAv">' + (src ? '<img src="' + src + '" alt="">' : escapeHtml(String(nick || '住').slice(0, 1))) + '</div>';
+  }
+
+  function paintMsgs(){
+    const body = $c('csBody');
+    const nm = $c('csTitle');
+    if (CHAT.ch === 'world') nm.textContent = '业主群';
+    else if (CHAT.ch === 'dm') nm.textContent = CHAT.peer ? ('与 ' + CHAT.peerName + ' 私聊') : '私聊';
+    else nm.textContent = '系统消息';
+
+    if (CHAT.ch === 'dm' && !CHAT.peer){
+      body.innerHTML = '<div class="csPick"><h4>选一个好友私聊</h4><div id="csFriends">加载中…</div></div>';
+      loadFriendsInto($c('csFriends'));
+      return;
+    }
+
+    const list = CHAT.ch === 'world' ? CHAT.world : (CHAT.ch === 'dm' ? CHAT.dm : CHAT.sys);
+    if (!list.length){
+      body.innerHTML = '<div class="csEmpty">'
+        + (CHAT.ch === 'system' ? '还没有获得记录<br>种下、收获、买种子都会记在这里' : '还没有人说话，打个招呼吧')
+        + '</div>';
+      return;
+    }
+    let html = '', lastT = 0;
+    list.forEach(m => {
+      if (m.at && m.at - lastT > 300) { html += '<div class="csTime">' + timeText(m.at) + '</div>'; lastT = m.at; }
+      const me = !!m.me;
+      html += '<div class="csRow' + (me ? ' me' : '') + '">'
+        + avaHtml(m.nick)
+        + '<div class="csCol">'
+        +   (me ? '' : '<div class="csNick">' + escapeHtml(m.nick || '住户') + '</div>')
+        +   '<div class="csBub">' + (CHAT.ch === 'system' ? '<span class="csSysTag">系统</span>' : '') + escapeHtml(m.text) + '</div>'
+        + '</div></div>';
+    });
+    body.innerHTML = html;
+    body.scrollTop = body.scrollHeight;
+  }
+
+  async function loadFriendsInto(box){
+    if (!box) return;
+    try{
+      const d = await api('GET', '/friends');
+      const fr = d.friends || [];
+      if (!fr.length){ box.innerHTML = '<div class="csEmpty">还没有好友，先去给别人发好友申请吧</div>'; return; }
+      box.innerHTML = fr.map(f => '<button data-uid="' + escapeHtml(f.uid) + '" data-nick="' + escapeHtml(f.nickname || '住户') + '">'
+        + '<span class="pk">' + escapeHtml(f.nickname || '住户') + '</span>'
+        + '<span class="r">' + escapeHtml(f.room || '') + '</span></button>').join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = ()=>{
+        CHAT.peer = b.dataset.uid; CHAT.peerName = b.dataset.nick;
+        CHAT.dm = []; paintMsgs(); pull(true);
+      });
+    }catch(e){ box.innerHTML = '<div class="csEmpty">好友列表没拉到：' + escapeHtml(e.message || '') + '</div>'; }
+  }
+
+  let pulling = false;
+  const chatReady = ()=> !!(ONLINE && state && (state.uid || TOKEN));
+  async function pull(force){
+    if (!chatReady()) return;
+    if (pulling && !force) return;
+    pulling = true;
+    try{
+      if (CHAT.ch === 'world' || !CHAT.open){
+        const d = await api('GET', '/chat/list', { q: { ch: 'world' } });
+        CHAT.world = d.list || [];
+        paintBar();
+      }
+      if (CHAT.open && CHAT.ch === 'dm' && CHAT.peer){
+        const d = await api('GET', '/chat/list', { q: { ch: 'dm', peer: CHAT.peer } });
+        CHAT.dm = d.list || [];
+      }
+      if (CHAT.open && CHAT.ch === 'system'){
+        const d = await api('GET', '/chat/list', { q: { ch: 'system' } });
+        CHAT.sys = d.list || [];
+      }
+      if (CHAT.open) paintMsgs();
+    }catch(e){ /* 静默：网络抖一下不打扰玩家 */ }
+    finally{ pulling = false; }
+  }
+
+  function openChat(){
+    if (!chatReady()){ toast('聊天要登录账号后才能用'); return; }
+    CHAT.open = true;
+    scr.classList.add('on');
+    CHAT.unread = 0;
+    const tip = $c('cbTip'); if (tip) tip.style.display = 'none';
+    paintMsgs();
+    pull(true);
+    if (CHAT.timer) clearInterval(CHAT.timer);
+    CHAT.timer = setInterval(()=>{ if (CHAT.open && !document.hidden) pull(); }, 4000);
+    beep(680, .06, 'sine', .03);
+  }
+  function closeChat(){
+    CHAT.open = false;
+    scr.classList.remove('on');
+    if (CHAT.timer){ clearInterval(CHAT.timer); CHAT.timer = null; }
+    pull(true);
+  }
+
+  bar.onclick = openChat;
+  $c('csBack').onclick = closeChat;
+  $c('csMore').onclick = ()=>{
+    toast(CHAT.ch === 'system' ? '系统频道只展示你自己的获得记录' : '发言会被屏蔽词过滤，请文明聊天');
+  };
+  $c('csTabs').querySelectorAll('button').forEach(b => b.onclick = ()=>{
+    CHAT.ch = b.dataset.c;
+    $c('csTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    $c('csInput').classList.toggle('hide', CHAT.ch === 'system');
+    if (CHAT.ch === 'dm' && !CHAT.peer) CHAT.dm = [];
+    paintMsgs();
+    pull(true);
+  });
+
+  async function send(){
+    const inp = $c('csText');
+    const txt = (inp.value || '').trim();
+    if (!txt) { inp.focus(); return; }
+    if (CHAT.ch === 'system'){ toast('系统频道不能发言'); return; }
+    if (CHAT.ch === 'dm' && !CHAT.peer){ toast('先选一个好友'); return; }
+    const btn = $c('csSend');
+    btn.disabled = true;
+    try{
+      await api('POST', '/chat/send', { ch: CHAT.ch === 'dm' ? 'dm' : 'world', text: txt, to: CHAT.peer || '' });
+      inp.value = '';
+      await pull(true);
+    }catch(e){
+      toast(e.message || '发送失败');
+    }finally{ btn.disabled = false; }
+  }
+  $c('csSend').onclick = send;
+  $c('csText').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+  /* 登录后开始轮询世界频道；后端还没连上时每 4 秒自查一次 */
+  let chatLooped = false;
+  function chatApply(){
+    const on = chatReady();
+    bar.classList.toggle('on', on);
+    document.body.classList.toggle('hasChat', on);
+    if (!on) return;
+    pull(true);
+    if (!CHAT.barTimer) CHAT.barTimer = setInterval(()=>{
+      if (!CHAT.open && !document.hidden) pull();
+    }, 8000);
+  }
+  window.__chatStart = function(){
+    chatApply();
+    if (!chatLooped){ chatLooped = true; setInterval(chatApply, 4000); }
+  };
+  setTimeout(()=>{ try{ window.__chatStart(); }catch(e){} }, 2600);
+})();
+
+bindHud();
+
 /* ---------- 门厅 ---------- */
 let lobbyFloor = 6;
+
+/* 择居/串门页的"快速前往"：回大堂 / 直达某层走廊 */
+function paintLobbyQuick(){
+  const box = document.getElementById('lobbyQuick');
+  if(!box) return;
+  box.innerHTML = '<button class="qh" data-q="hall">🏠 回大堂</button>'
+    + '<span class="qk">去走廊</span>'
+    + [6,5,4,3,2,1].map(f=>`<button data-q="${f}">${f}F</button>`).join('');
+  box.querySelectorAll('button').forEach(b=> b.onclick = ()=>{
+    if(b.dataset.q === 'hall'){ if(window.__showHall) window.__showHall(); return; }
+    if(typeof window.__openFloor === 'function') window.__openFloor(+b.dataset.q);
+  });
+}
 function renderLobby(){
+  paintLobbyQuick();
   if(ONLINE) return onlineLobby();
   const fEl = document.getElementById('floors');
   fEl.innerHTML = FLOORS.map(f=>`<button data-f="${f}" class="${f===lobbyFloor?'on':''}">${f}F</button>`).join('')
@@ -2017,6 +2676,7 @@ function renderLobby(){
   grid.querySelectorAll('.roomcard').forEach(c=>{
     c.addEventListener('click', ()=>onRoomClick(c.dataset.id, c.dataset.mine === '1'));
   });
+  paintLobbyQuick();
   renderFriends();
   document.getElementById('lobbyTip').textContent = state.user.room
     ? `已入住 ${state.user.room} · 点自己家回房间`
@@ -2406,9 +3066,9 @@ function openVisit(id, info){
   document.getElementById('visitTitle').textContent = `去 ${id} 「${info.roomName}」串门`;
   document.getElementById('visitSub').textContent = `住户：${info.mates.join(' / ')} · 可以帮忙浇水，也能偷走成熟的菜`;
   const sb = document.getElementById('visitShare');
-  const canApply = ONLINE && info.shareOpen && !state.user.room;
+  const canApply = ONLINE && info.shareOpen && (info.mates || []).length < 2;
   sb.style.display = canApply ? 'block' : 'none';
-  sb.textContent = '🤝 申请合住（产量 ×2）';
+  sb.textContent = state.user.room ? '🤝 申请合住（通过后自动搬入 · 产量 ×2）' : '🤝 申请合住（产量 ×2）';
   sb.onclick = ()=>applyShareOnline(id);
   const btn = document.getElementById('visitGo');
   btn.onclick = ()=>{
@@ -2460,8 +3120,9 @@ document.getElementById('visitLobby').addEventListener('click', ()=>{
 });
 document.getElementById('toVisit').addEventListener('click', ()=>{
   visiting = null; boardOwner = null;
-  show('lobby');
-  toast('点一间有人的房子敲门串门 🚪');
+  beep(560,.08,'sine',.045);
+  if(typeof window.__openMapPanel === 'function') window.__openMapPanel(state.user.room ? Math.floor(Number(state.user.room)/100) : 1, true);
+  else { show('lobby'); toast('点一间有人的房子敲门串门 🚪'); }
 });
 document.getElementById('roomCfg').addEventListener('click', openRoomCfg);
 document.getElementById('mateBar').addEventListener('click', openMateSheet);
@@ -2640,6 +3301,7 @@ function applyState(d, keepVisiting){
   state.avatar = d.user.avatar || null;
   state.coins = +d.user.coins || 0;
   state.bag = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.bag || {});
+  state.seeds = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.seeds || {});
   state.board = Object.assign({cabbage:0, potato:0, tomato:0}, d.board || {});
   if(d.room){
     state.user = {
@@ -2780,14 +3442,17 @@ async function onlineCell(i, el){
       cur.crop = body.crop; cur.stolen = false; cur.buff = (d.plot && d.plot.buff) || null;
       cur.growth = d.plot ? (+d.plot.growth || 0) : 0;
       cur.moist = d.plot ? (+d.plot.moist || 0) : 0;
+      if(d.seeds) setSeeds(d.seeds);
       el.dataset.art = ''; paintCell(i); renderCoins(true); renderSeeds(); SFX.plant();
       // 兜底：下一帧再画一次，避免和定时同步抢时序导致盆里空着
       requestAnimationFrame(()=>{ el.dataset.art = ''; paintCell(i); });
+      setTimeout(()=>{ el.dataset.art = ''; paintCell(i); }, 260);
+      setTimeout(()=>{ el.dataset.art = ''; paintCell(i); }, 900);
       floater(el, '🌱', 'drop');
       if(d.buff) setTimeout(()=>toast(`✨ 金纹盆触发「${d.buff.name}」：${d.buff.desc}`), 380);
       else if(d.plot && d.plot.buff) setTimeout(()=>toast('✨ 金纹盆这次的增益已触发，点盆上的小图标可查看'), 380);
-      if(state.coins < CROPS[state.seed].seed){
-        const cheap = CROP_KEYS.find(k=>state.coins >= CROPS[k].seed);
+      if(seedsOf(state.seed) <= 0 && state.coins < CROPS[state.seed].seed){
+        const cheap = CROP_KEYS.find(k=>seedsOf(k) > 0 || state.coins >= CROPS[k].seed);
         if(cheap){ state.seed = cheap; renderSeeds(); }
       }
     }else if(body.type === 'water'){
@@ -2932,6 +3597,7 @@ async function onlineLobby(){
   grid.querySelectorAll('.roomcard').forEach(c=>{
     c.addEventListener('click', ()=>onlineRoomClick(c.dataset.id, c.dataset.mine === '1'));
   });
+  paintLobbyQuick();
   renderFriends();
   document.getElementById('lobbyTip').textContent = state.user.room
     ? `已入住 ${state.user.room} · 点自己家回房间`
@@ -3570,6 +4236,58 @@ window.__onlineBootSkip = true;
   .chip .cn{position:absolute;bottom:0;left:0;right:0;font:800 8px inherit;color:#fff;background:rgba(0,0,0,.45);text-align:center}
   .cdot{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
   .cdot.on{border-color:#FFD98A;box-shadow:0 0 10px rgba(255,200,110,.6);transform:scale(1.1)}
+
+  /* ==== 创角：浅色卡片 + 网格（参考换装游戏） ==== */
+  #create .panel{background:linear-gradient(180deg,rgba(255,250,240,0) 0%,rgba(255,247,232,.97) 14%)}
+  .catRow button{color:#7A5A2E;background:#FFF7E6;border:1px solid #EFD9B4}
+  .catRow button.on{color:#6B430F;background:linear-gradient(180deg,#FFE7AE,#F2C567);border-color:transparent}
+  .optRow{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-height:29vh;overflow-y:auto;padding:4px 2px}
+  .chip{width:auto;height:auto;background:#FFF9EE;border:2px solid #F0DCC0;border-radius:13px;
+    padding:4px 4px 0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+  .chip img{width:100%;height:44px;object-fit:cover;border-radius:9px;margin:0}
+  .chip .cn{position:static;background:none;color:#7A5A2E;font:800 9px inherit;
+    padding:3px 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .chip.on{border-color:#E9A93E;box-shadow:0 0 0 3px rgba(233,169,62,.25)}
+  .cdot{width:100%;height:44px;border-radius:9px;border:2px solid #fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .cdot.on{border-color:#E9A93E;box-shadow:0 0 0 3px rgba(233,169,62,.3);transform:none}
+
+  /* ==== 换装（全屏） ==== */
+  .wardScr{z-index:932;display:none;flex-direction:column;background:linear-gradient(180deg,#FFF7E8,#F6E6CB)}
+  .wardScr.on{display:flex}
+  .wsHead{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 6px;position:relative;z-index:8}
+  .wsAva{width:44px;height:44px;border-radius:50%;border:3px solid #E7B96A;object-fit:cover;background:#fff}
+  .wsMeta{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .wsMeta b{font:900 14px inherit;color:#5B3D18;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wsMeta span{font:800 11px inherit;color:#A98C64}
+  .wsCoin{margin-left:auto;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.85);border-radius:999px;padding:5px 10px}
+  .wsCoin b{font:900 12px inherit;color:#7A4A12}
+  .wsClose{position:relative;z-index:9;width:32px;height:32px;border:none;border-radius:50%;background:#fff;color:#8A6B44;font:900 14px inherit;box-shadow:0 2px 0 rgba(150,110,60,.22)}
+  .wsStage{position:absolute;left:0;right:0;top:64px;bottom:32%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .wsArch{position:absolute;left:50%;top:4%;transform:translateX(-50%);width:76%;height:90%;
+    border-radius:48% 48% 20px 20px;background:linear-gradient(180deg,#FFFDF8,#FCF1DE);
+    box-shadow:inset 0 0 0 3px #F4E1C4, 0 12px 28px rgba(160,120,70,.1)}
+  .wsChar{position:relative;max-height:78%;max-width:64%;filter:drop-shadow(0 14px 20px rgba(120,80,40,.26))}
+  .wsSave{position:absolute;right:14px;bottom:12px;border:none;border-radius:999px;padding:10px 20px;
+    font:900 13px inherit;color:#6B430F;background:linear-gradient(180deg,#FFE3A6,#F3C36A);box-shadow:0 3px 0 rgba(150,110,60,.32)}
+  .wsDock{position:absolute;left:0;right:0;bottom:0;background:#FFFBF3;border-radius:18px 18px 0 0;
+    box-shadow:0 -6px 20px rgba(150,110,60,.12);padding:8px 10px calc(env(safe-area-inset-bottom) + 20px)}
+  .wsTabs{display:flex;gap:3px;overflow-x:auto;padding-bottom:5px}
+  .wsTabs::-webkit-scrollbar{display:none}
+  .wsTabs button{flex:1 0 auto;border:none;background:none;padding:6px 8px;font:800 11.5px inherit;color:#A98C64;
+    display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:12px}
+  .wsTabs button i{font-style:normal;font-size:15px;line-height:1.1}
+  .wsTabs button.on{color:#8A4B00;background:#FFEFD2}
+  .wsGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-height:30vh;overflow-y:auto;padding:4px 2px 8px;
+    -webkit-overflow-scrolling:touch}
+  .wsCell{background:#FFF9EE;border:2px solid #F0DCC0;border-radius:13px;text-align:center;position:relative;
+    display:flex;flex-direction:column;overflow:visible}
+  .wsCell img{width:100%;height:46px;object-fit:cover;display:block;border-radius:11px 11px 0 0;flex:none}
+  .wsCell .sw2{height:46px;border-radius:11px 11px 0 0;flex:none}
+  .wsCell .nm2{font:800 9.5px inherit;color:#7A5A2E;height:20px;line-height:20px;padding:0 2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  .wsCell .lk{font-size:20px;height:46px;display:flex;align-items:center;justify-content:center;color:#D8C3A2;flex:none}
+  .wsCell.on{border-color:#E9A93E;box-shadow:0 0 0 3px rgba(233,169,62,.25)}
+  .wsCell.off{opacity:.5}
   #create .idRow{display:flex;gap:8px}
   #create input{flex:1;border:none;border-radius:13px;padding:12px 14px;font:800 15px inherit;color:#5B3D18;background:#fff;outline:none}
   /* 版本弹窗 */
@@ -3582,14 +4300,14 @@ window.__onlineBootSkip = true;
   /* 大堂 */
   #hall{z-index:520;background:#1b120b}
   #hall .stage{position:absolute;inset:0;overflow:hidden}
+  #hall .hallWorld{position:absolute;left:0;top:0;width:200%;height:100%;transform-origin:0 0;will-change:transform}
   #hall .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   #hall .layer{position:absolute;inset:0}
   .pNode{position:absolute;transform:translate(-50%,-100%);width:96px;text-align:center;pointer-events:none}
   .pNode{display:flex;flex-direction:column;align-items:center}
   .pNode .pbody{width:44px;height:132px;background:0 0/600% 100% no-repeat;transform-origin:bottom center;
     filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
-  .pNode.walk .pbody{animation:walkSheet .62s steps(5, end) infinite}
-  @keyframes walkSheet{from{background-position-x:0%}to{background-position-x:-100%}}
+  /* 走路帧由 JS 逐帧切（walkTick），不用 CSS 动画，避免重绘/重置导致闪烁 */
   .pNode .tag{margin-top:-4px;font:800 10.5px inherit;color:#FFF3DA;background:rgba(30,18,8,.65);
     border-radius:999px;padding:2px 7px;display:inline-block;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .topBar{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;
@@ -3636,7 +4354,8 @@ window.__onlineBootSkip = true;
   #floor .strip{position:absolute;left:0;will-change:transform;pointer-events:none}
   .door{position:absolute;bottom:0;border-radius:8px 8px 4px 4px;border:2px solid rgba(255,230,180,0);pointer-events:auto;cursor:pointer;
     display:flex;align-items:flex-start;justify-content:center;transition:.15s}
-  .door.near{border-color:rgba(255,220,150,.85);background:rgba(255,220,150,.14)}
+  .door.near{border-color:rgba(255,220,150,0);background:rgba(255,220,150,0)}
+  .door.near .no{background:#FFE7B4;box-shadow:0 0 0 2px rgba(255,205,110,.5)}
   .door .no{position:absolute;top:-48px;left:50%;transform:translateX(-50%);font:800 11px inherit;color:#6B4A20;
     background:rgba(255,252,244,.92);border-radius:5px;padding:1px 6px;white-space:nowrap;letter-spacing:.5px}
   #floor .meLayer{position:absolute;left:50%;transform:translateX(-50%);background:0 0/600% 100% no-repeat;
@@ -3644,9 +4363,11 @@ window.__onlineBootSkip = true;
 
   #floor .floorHead{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:9px 10px;
     background:linear-gradient(rgba(10,6,2,.5),rgba(10,6,2,0))}
-  #floor .floorHead button{border:none;border-radius:11px;padding:8px 12px;font:800 12px inherit;color:#5A3E16;background:rgba(255,246,228,.94)}
+  #floor .floorHead button{border:none;border-radius:11px;padding:0 12px;height:32px;
+    display:flex;align-items:center;justify-content:center;
+    font:800 12px inherit;color:#5A3E16;background:rgba(255,246,228,.94)}
   #floor .floorHead .loc2{margin-left:auto;font:800 11px inherit;color:#3E2A12;background:rgba(255,246,228,.85);
-    border-radius:999px;padding:4px 10px}
+    border-radius:999px;padding:0 12px;height:32px;display:flex;align-items:center}
   /* 面板通用 */
   .panelGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
   .cellItem{background:#fff;border-radius:14px;padding:8px;text-align:center;box-shadow:0 3px 0 #EBDCC2;position:relative}
@@ -3725,17 +4446,38 @@ window.__onlineBootSkip = true;
   </div>
 </div>
 
+<!-- 换装（全屏，参考换装游戏布局） -->
+<div class="gx wardScr" id="wardScr">
+  <div class="wsHead">
+    <img class="wsAva" id="wsAva" alt="">
+    <div class="wsMeta"><b id="wsNick">我</b><span id="wsRoomNo"></span></div>
+    <div class="wsCoin"><img class="coinIco" id="wsCoinIco" alt=""><b id="wsCoinNum">0</b></div>
+    <button class="wsClose" id="wsClose">✕</button>
+  </div>
+  <div class="wsStage">
+    <div class="wsArch"></div>
+    <img class="wsChar" id="wsChar" alt="">
+    <button class="wsSave" id="wsSave">保存</button>
+  </div>
+  <div class="wsDock">
+    <div class="wsTabs" id="wsTabs"></div>
+    <div class="wsGrid" id="wsGrid"></div>
+  </div>
+</div>
+
 <!-- 大堂 -->
 <div class="gx" id="hall">
   <div class="stage">
-    <img class="scene" id="hallBg" alt="">
-    <div class="layer" id="hallLayer"></div>
-    <div class="pNode" id="hallMe" style="width:76px;pointer-events:none;z-index:800">
-      <div class="pbody" id="hallMeBody"></div>
-      <div class="tag" id="hallMeTag"></div>
+    <div class="hallWorld" id="hallWorld">
+      <img class="scene" id="hallBg" alt="">
+      <div class="layer" id="hallLayer"></div>
+      <div class="pNode" id="hallMe" style="width:76px;pointer-events:none;z-index:800">
+        <div class="pbody" id="hallMeBody"></div>
+        <div class="tag" id="hallMeTag"></div>
+      </div>
+      <div class="hotspot" id="elevBtn" style="left:50%;top:33%;transform:translateX(-50%);width:96px;height:52px;
+        border-style:solid;border-color:rgba(255,225,160,.75);background:rgba(30,16,6,.55);backdrop-filter:blur(2px)">🛗 电梯</div>
     </div>
-    <div class="hotspot" id="elevBtn" style="left:50%;top:33%;transform:translateX(-50%);width:96px;height:52px;
-      border-style:solid;border-color:rgba(255,225,160,.75);background:rgba(30,16,6,.55);backdrop-filter:blur(2px)">🛗 电梯</div>
   </div>
   <div class="topBar">
     <div class="leftCol">
@@ -3769,9 +4511,10 @@ window.__onlineBootSkip = true;
   <div class="strip" id="floorStrip"></div>
   <div class="meLayer" id="floorMe"></div>
   <div class="floorHead">
-    <button id="floorBack">← 回大堂</button>
+    <button id="floorBack">← 大堂</button>
     <span class="loc2" id="floorLoc">1 楼</span>
-    <div class="flIcons">
+    <button class="mapThumb" id="floorMap" title="地图" style="width:52px;height:34px;margin-left:6px;background-position:center 46%;filter:saturate(1.1) brightness(1.05)"><span style="font-size:8px;line-height:10px;background:rgba(0,0,0,.38)">地图</span></button>
+    <div class="flIcons" style="margin-left:6px">
       <button data-act="rank" title="排行榜">🏆</button>
       <button data-act="prop" title="物业">🏢</button>
       <button data-act="mail" title="邮件">✉️</button>
@@ -3865,6 +4608,7 @@ window.__onlineBootSkip = true;
   const FLOOR_IMG = A.floor;
   $('#floorBg').style.setProperty('--fimg', `url(${FLOOR_IMG})`);
   $('#hMap').style.backgroundImage = 'url("' + A.hall + '")';
+  { const fm = document.getElementById('floorMap'); if(fm) fm.style.backgroundImage = 'url("' + (A.floor || A.hall) + '")'; }
   $('#floorBg').style.backgroundImage = `url(${FLOOR_IMG})`;
 
   const HEADS = Object.assign({avatar: A.avatar}, A.heads || {});
@@ -4278,6 +5022,7 @@ window.__onlineBootSkip = true;
   const layer = $('#hallLayer');
 
   const depthScale = y => 0.80 + Math.max(0, Math.min(1, (y-380)/430)) * 0.36;
+  const HALL_BOOST = 1.06;
 
   // 障碍：侧墙、长椅、花盆、屏风
   const OBSTACLES = [
@@ -4302,16 +5047,43 @@ window.__onlineBootSkip = true;
     return OBSTACLES.some(o=> x>o.x1 && x<o.x2 && y>o.y1 && y<o.y2);
   }
 
+  /* 行走 6 帧：站立停在第 1 帧，走动按时间切帧（统一给大堂/走廊/其他玩家用） */
+  const FRAME_MS = 95;
+  function walkTick(el, walking, w){
+    if(!el) return;
+    const pos = walking ? (-(Math.floor(Date.now()/FRAME_MS) % 6) * w) + 'px 0' : '0 0';
+    if(el.style.backgroundPosition !== pos) el.style.backgroundPosition = pos;
+  }
+
+  let camX = 0, camY = 0, camOn = false;
+  function paintHallCam(){
+    const st = document.querySelector('#hall .stage');
+    if(!st) return;
+    const vw = st.clientWidth || window.innerWidth, vh = st.clientHeight || window.innerHeight;
+    const W = vw*2;
+    const px = H.x/1000*W;
+    let tx = px - vw/2;
+    tx = Math.max(0, Math.min(W-vw, tx));
+    const ty = 0;
+    if(!camOn){ camX = tx; camY = ty; camOn = true; }
+    camX += (tx-camX)*0.2; camY += (ty-camY)*0.2;
+    const w = document.getElementById('hallWorld');
+    if(w) w.style.transform = `translate(${(-camX).toFixed(1)}px,${(-camY).toFixed(1)}px)`;
+  }
+  window.__resetHallCam = ()=>{ camOn = false; };
+
   function applyMe(){
     const sc = depthScale(H.y);
     meNode.style.left = H.x/10 + '%';
     meNode.style.top = H.y/10 + '%';
     meNode.style.zIndex = Math.round(H.y) + 300;
     meNode.style.transform = 'translate(-50%,-100%)';
-    meBody.style.width = Math.round(44*sc) + 'px';
-    meBody.style.height = Math.round(132*sc) + 'px';
+    const bw = Math.round(44*sc*HALL_BOOST);
+    meBody.style.width = bw + 'px';
+    meBody.style.height = Math.round(132*sc*HALL_BOOST) + 'px';
     meBody.style.transform = 'translateZ(0)' + (H.facing < 0 ? ' scaleX(-1)' : '');
     meNode.classList.toggle('walk', H.walking);
+    walkTick(meBody, H.walking, bw);
   }
 
   function renderOthers(){
@@ -4331,12 +5103,15 @@ window.__onlineBootSkip = true;
       el.style.top = p.y/10 + '%';
       el.style.zIndex = Math.round(p.y) + 300;
       const body = el.querySelector('.pbody');
-      body.style.backgroundImage = `url(${renderSheet(av)})`;
-      body.style.width = Math.round(44*sc) + 'px';
-      body.style.height = Math.round(132*sc) + 'px';
+      const src = renderSheet(av);
+      if(body.dataset.src !== src){ body.dataset.src = src; body.style.backgroundImage = `url(${src})`; }
+      const bw = Math.round(44*sc*HALL_BOOST);
+      body.style.width = bw + 'px';
+      body.style.height = Math.round(132*sc*HALL_BOOST) + 'px';
       body.style.transform = p.facing < 0 ? 'scaleX(-1)' : '';
       el.querySelector('.tag').textContent = p.nickname || '住户';
       el.classList.toggle('walk', !!p.walking);
+      walkTick(body, !!p.walking, bw);
     });
     layer.querySelectorAll('.pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
   }
@@ -4355,6 +5130,9 @@ window.__onlineBootSkip = true;
     H.x = 500 + (Math.random()*100-50);
     H.y = 760 + (Math.random()*40-20);
     meBody.style.backgroundImage = `url(${renderSheet(Object.assign({}, state.avatar||{}, AV))})`;
+    if(window.__resetHallCam) window.__resetHallCam();
+    paintHallCam();
+    if(typeof paintHud === 'function') paintHud('lobby');
     meNode.querySelector('.tag').textContent = state.nickname || '我';
     $('#hAva').src = avatarUrl();
     applyMe();
@@ -4406,13 +5184,35 @@ window.__onlineBootSkip = true;
   joy.addEventListener('pointerup', joyEnd);
   joy.addEventListener('pointercancel', joyEnd);
 
-  let lastT = 0;
+  let lastT = 0, _healN = 0;
+  // 自愈：每半秒扫一遍花盆，作物在但贴图节点丢了/被隐藏就强制重画
+  // （线上偶发「种下去了，盆里却空着」，靠这里兜住）
+  function healPlots(){
+    if(!cellEls || !cellEls.length) return;
+    for(let i=0;i<N;i++){
+      const p = PLOTS[i], el = cellEls[i];
+      if(!p || !el || !el.root || !el.root.isConnected) continue;
+      if(!p.crop) continue;
+      const imgOk = el.plant && el.plant.isConnected;
+      const fbOk = el.fallback && el.fallback.isConnected;
+      const hidden = imgOk && el.plant.style.display === 'none';
+      const broken = imgOk && el.plant.complete && el.plant.naturalWidth === 0;
+      let zeroBox = false;
+      try{ const b = el.plant && el.plant.getBoundingClientRect(); zeroBox = !!(b && (b.width < 2 || b.height < 2)); }catch(e){}
+      if(!imgOk || broken || zeroBox || (hidden && !fbOk)){
+        el.root.dataset.art = '';
+        paintCell(i);
+      }
+    }
+  }
   function loop(now){
     requestAnimationFrame(loop);
     if(!lastT) lastT = now;
     const dt = Math.min(60, now-lastT); lastT = now;
-    if(hall.classList.contains('on')) hallStep(dt);
+    if(hall.classList.contains('on')){ hallStep(dt); paintHallCam(); }
     if(floorS.classList.contains('on')) floorStep(dt);
+    /* 只在阳台可见时自愈花盆，其它场景不做无谓 DOM 查询 */
+    if(++_healN % 40 === 0 && document.getElementById('screenBalcony').classList.contains('on')) healPlots();
   }
   requestAnimationFrame(loop);
 
@@ -4439,6 +5239,7 @@ window.__onlineBootSkip = true;
     }else{
       H.walking = false;
       meNode.classList.remove('walk');
+      walkTick(meBody, false, 44);
     }
   }
 
@@ -4471,6 +5272,7 @@ window.__onlineBootSkip = true;
   }
   window.__pushMsg = pushMsg;
   window.__showHall = ()=>showHall(false);
+  window.__openFloor = (f, di)=>openFloor(f, di);
 
   /* ================= 楼层 ================= */
   const F = { floor:1, x:0, y:0.55, step:0, doorH:0 };
@@ -4513,15 +5315,27 @@ window.__onlineBootSkip = true;
     strip.querySelectorAll('.door').forEach(d=> d.onclick = ()=>openDoor(+d.dataset.i));
   }
 
-  function openFloor(fl){
-    F.floor = fl; F.x = C5[0]; F.y = 0.84;
+  function openFloor(fl, doorIdx){
+    F.floor = fl;
+    // doorIdx：从房间出门时，回到自己房门那一扇，而不是永远站第一扇门
+    const di = (doorIdx === undefined || doorIdx === null) ? 0 : Math.max(0, Math.min(14, doorIdx|0));
+    F.x = doorPos(di); F.doorAt = di; F.y = 0.84;
+    F.rooms = null;
+    $$('.screen').forEach(s=>s.classList.remove('on'));
     buildFloor(fl);
+    api('GET','/rooms?floor='+fl).then(d=>{
+      if(F.floor !== fl) return;
+      const m = {}; (d.rooms||[]).forEach(r=>{ m[r.no] = r; });
+      F.rooms = m;
+    }).catch(()=>{});
     hall.classList.remove('on'); floorS.classList.add('on');
     syncJoy();
     $('#floorMe').style.backgroundImage = `url(${renderSheet(Object.assign({}, state.avatar||{}, AV))})`;
     H.zone = 'floor'+fl;
     startPresence(H.zone);
     paintFloor();
+    window.__floorNo = fl;
+    if(typeof paintHud === 'function') paintHud('floor');
     pushMsg('系统', `来到 ${fl} 楼，走走看，点门就能敲门`);
   }
 
@@ -4606,18 +5420,28 @@ window.__onlineBootSkip = true;
     };
   }
 
-  function openDoor(idx){
-    roomActions(roomNoOf(F.floor, idx));
+  async function openDoor(idx){
+    const no = roomNoOf(F.floor, idx);
+    if(!F.rooms){
+      try{
+        const d = await api('GET','/rooms?floor='+F.floor);
+        const m = {}; (d.rooms||[]).forEach(r=>{ m[r.no] = r; });
+        F.rooms = m;
+      }catch(e){}
+    }
+    if(F.rooms && !F.rooms[no]){ toastOr(no + ' 还是空房，暂时没人住'); return; }
+    roomActions(no);
   }
 
   /* 地图：全部房间一览（可串门 / 加好友） */
-  async function openMapPanel(startFloor){
+  window.__openMapPanel = (f,v)=>openMapPanel(f,v);
+  async function openMapPanel(startFloor, visitMode){
     let fl = startFloor || (state.user.room ? Math.floor(Number(state.user.room)/100) : 1);
-    const body = panel('地图 · 房间一览',
+    const body = panel(visitMode ? '串门 · 公寓地图' : '公寓地图 · 房间一览',
       `<div class="flTabs" id="mapTabs"></div>
        <button class="mapGo" id="mapGoFloor">🚪 进入 6 楼走廊</button>
        <div class="mapGrid" id="mapGrid"><div class="sub">正在读取…</div></div>`,
-      '点楼层或上面的按钮，都能直接走到那层走廊');
+      '点空房能搬过去住，点开着合住的单人房能申请合住，点有人的房能去串门');
     const tabs = body.querySelector('#mapTabs');
     const grid = body.querySelector('#mapGrid');
     const paintTabs = ()=> tabs.innerHTML = [6,5,4,3,2,1].map(f=>
@@ -4636,14 +5460,31 @@ window.__onlineBootSkip = true;
         const no = String(f*100+i), info = map[no];
         const mine = state.user.room === no || (info && (info.uids||[]).includes(state.uid));
         if(!info) html += `<div class="mCell empty" data-no="${no}"><b>${no}</b><i>空房</i></div>`;
-        else html += `<div class="mCell${mine?' mine':''}" data-no="${no}"><b>${no}</b><i>${(info.members||[])[0]||'有人'}</i></div>`;
+        else {
+          const one = (info.members||[]).length === 1;
+          const open = one && info.shareOpen;
+          html += `<div class="mCell${mine?' mine':''}" data-no="${no}"><b>${no}</b><i>${open?'可合住':((info.members||[])[0]||'有人')}</i></div>`;
+        }
       }
       grid.innerHTML = html;
       grid.querySelectorAll('.mCell').forEach(el=>{
         el.onclick = ()=>{
-          const no = el.dataset.no;
-          if(el.classList.contains('empty')){ toastOr(no + ' 还是空房，暂时没人住'); return; }
-          closeSheet(true); roomActions(no);
+          const no = el.dataset.no, info = map[no];
+          const mine = state.user.room === no;
+          if(!info){
+            if(mine) { closeSheet(true); enterRoom(); return; }
+            if(state.user.room) { closeSheet(true); openMapMove(no); return; }
+            closeSheet(true); openMoveIn(no); return;
+          }
+          if(mine){ closeSheet(true); visiting = null; enterRoom(); return; }
+          const open = (info.members || []).length < 2 && info.shareOpen;
+          if(open && state.user.room){
+            closeSheet(true);
+            openVisit(no, {roomName: info.name, mates: info.members || [], uids: info.uids || [], shareOpen: true});
+            return;
+          }
+          closeSheet(true);
+          openVisit(no, {roomName: info.name, mates: info.members || [], uids: info.uids || [], shareOpen: !!info.shareOpen});
         };
       });
     }
@@ -4653,6 +5494,34 @@ window.__onlineBootSkip = true;
       load(+b.dataset.f);
     });
     await load(fl);
+  }
+
+  /* 地图上点空房 → 确认搬家 */
+  function openMapMove(no){
+    const body = panel('搬到 ' + no + '？',
+      `<div class="sub" style="margin-bottom:10px">你现在住在 ${state.user.room}${state.user.roomName ? '「'+state.user.roomName+'」' : ''}。搬过去以后，花盆会清空，异变记录和排行榜成绩都还在。</div>
+       <button class="gxBtn" id="mvYes">🚚 确认搬到 ${no}</button>
+       <button class="gxBtn ghost" id="mvNo">再想想</button>`,
+      '合住的房间要先退出合住才能单独搬走');
+    body.querySelector('#mvNo').onclick = ()=> closeSheet(true);
+    body.querySelector('#mvYes').onclick = async ()=>{
+      const b = body.querySelector('#mvYes');
+      b.disabled = true; b.textContent = '正在搬…';
+      try{
+        online.busy = true;
+        if(state.user.room) await api('POST','/rooms/leave',{});
+        const d = await api('POST','/rooms/move-in',{roomNo: no, name: state.user.roomName || undefined});
+        applyState(d);
+        PLOTS = state.plots; paintAll();
+        closeSheet(true);
+        show('room');
+        toast('已搬到 ' + no + '，新家干净利落 🏠');
+      }catch(e){
+        toast(e.message || '搬家失败，稍后再试');
+        b.disabled = false; b.textContent = '🚚 确认搬到 ' + no;
+      }
+      online.busy = false;
+    };
   }
 
   /* 电梯 / 楼层选择 */
@@ -4672,6 +5541,7 @@ window.__onlineBootSkip = true;
     });
   }
   $('#elevBtn').addEventListener('click', openFloorPicker);
+  { const fm = document.getElementById('floorMap'); if(fm) fm.addEventListener('click', ()=>openMapPanel(F.floor)); }
 
   /* 走廊顶部那排小图标：和阳台/大堂同一套面板 */
   $$('#floor .flIcons button').forEach(b=>{
@@ -4686,6 +5556,7 @@ window.__onlineBootSkip = true;
 
   /* ================= 面板 ================= */
   function panel(title, html, sub){
+    $('#sheetPanel').classList.remove('bagMode');
     $('#sheetPanel').innerHTML = `<div id="panelBody">
       <h3>${title}</h3>${sub?`<div class="sub">${sub}</div>`:''}
       <div id="pMain">${html}</div><button class="gxBtn ghost" id="pClose">关闭</button></div>`;
@@ -4745,73 +5616,104 @@ window.__onlineBootSkip = true;
   }
 
   /* 背包 */
-  const CROP_EMOJI = {cabbage:'🥬', potato:'🥔', tomato:'🍅'};
   window.__openBag = ()=>openBag();
-  async function openBag(){
+  let bagTab = 'crop';
+  function bagCell(cls, ic, name, qty){
+    return `<div class="bCell ${cls||''}">
+      <div class="bIc">${ic}</div>
+      <div class="bName">${name}</div>
+      <span class="bQty">${qty}</span>
+    </div>`;
+  }
+  async function openBag(tab){
+    bagTab = tab || 'crop';   // 每次从外面打开都回到「作物」栏
     const b = state.bag || {};
-    const items = [];
-    CROP_KEYS.forEach(k=>{
-      items.push({ic: CROP_EMOJI[k], n: CROPS[k].name, c: b[k]||0,
-        d:`${CROPS[k].name}：普通作物，${CROPS[k].yieldMin}~${CROPS[k].yieldMax} 个/盆，卖价 ${CROPS[k].unit} 币/个。`});
-    });
     let muts = [];
-    try{ const d = await api('GET','/mutations'); muts = d.list || []; }catch(e){}
-    muts.sort((x,y)=>y.score-x.score).forEach(m=>{
-      const cp = CROPS[m.crop] || {name:'作物'};
-      const price = Math.max(1, Math.floor((m.score||0)/300));
-      items.push({ic:'✨', n:`${cp.name} ${m.score}`, c:1, mut:true, id:m.id, price,
-        d:`${cp.name}异变体，评分 ${m.score}。评分越高，挂到展示栏和后院防守的威力越大。售价 ${price} 灵犀币（评分÷300）。`});
-    });
-    $('#sheetPanel').innerHTML = `<div id="panelBody" class="bagBody">
-      <div class="bagHead">
-        <h3>背包</h3>
+    if(bagTab === 'crop'){
+      try{ const d = await api('GET','/mutations'); muts = d.list || []; }catch(e){}
+      muts.sort((x,y)=>y.score-x.score);
+    }
+    let grid = '';
+    if(bagTab === 'item'){
+      grid = `<div class="bEmpty">这里以后会放化肥、水滴、装饰这些道具。<br>现在还没有道具，先空着。</div>`;
+    }else if(bagTab === 'seed'){
+      grid = CROP_KEYS.map(k=>bagCell('', CROP_EMOJI[k], CROPS[k].name+'种子','×'+(state.seeds[k]||0))).join('');
+    }else{
+      grid = CROP_KEYS.map(k=>bagCell('', CROP_EMOJI[k], CROPS[k].name,'×'+(b[k]||0))).join('');
+      grid += muts.map((m,mi)=>{
+        const cp = CROPS[m.crop] || {name:'作物'};
+        return bagCell('mut', '✨', cp.name+'异变', m.score).replace('class="bCell mut"', `class="bCell mut" data-mut="${mi}"`);
+      }).join('');
+    }
+    const sellBar = bagTab === 'crop'
+      ? `<button class="gxBtn bSell" id="bagSell">🧺 出售全部普通作物（异变不卖）</button>` : '';
+    $('#sheetPanel').innerHTML = `<div class="bagDark">
+      <div class="bagHead2">
+        <b class="bagTitle">背包</b>
         <span class="coinPill"><img class="coinIco" src="data:image/png;base64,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" alt=""> <b>${state.coins||0}</b></span>
       </div>
-      <div class="sub">共 ${items.reduce((a,x)=>a+x.c,0)} 件 · 往下滑看更多</div>
-      <div class="bagGrid" id="bagGrid">${items.map((it,i)=>`
-        <div class="cellItem${it.mut?' mut':''}" data-i="${i}">
-          <div class="ic">${it.ic}</div><b>${it.n}</b><i>×${it.c}</i>
-        </div>`).join('')}</div>
-      <div class="tipBox" id="bagTip">点一格看它的说明</div>
-      <button class="gxBtn" id="mutSell" style="display:none;background:linear-gradient(180deg,#FFDF95,#F6BE55)">💰 出售这颗</button>
-      <button class="gxBtn" id="bagSell">🧺 出售全部普通作物（异变不卖）</button>
-      <button class="gxBtn ghost" id="pClose">关闭</button></div>`;
+      <div class="bagTabs2">
+        <button data-t="item" class="${bagTab==='item'?'on':''}">道具</button>
+        <button data-t="crop" class="${bagTab==='crop'?'on':''}">作物</button>
+        <button data-t="seed" class="${bagTab==='seed'?'on':''}">种子</button>
+      </div>
+      <div class="bagGrid2" id="bagGrid">${grid}</div>
+      <div class="bagFoot" id="bagFoot">${sellBar}</div>
+    </div>`;
     $('#sheetPanel').classList.add('bagMode');
     openSheet('#sheetPanel');
-    $('#pClose').onclick = ()=>closeSheet();
-    $('#bagSell').onclick = async ()=>{
+    $$('.bagTabs2 button').forEach(btn=>{
+      btn.onclick = ()=>{ openBag(btn.dataset.t); };
+    });
+    const sellBtn = document.getElementById('bagSell');
+    if(sellBtn) sellBtn.onclick = async ()=>{
       const can = CROP_KEYS.filter(k=>(state.bag[k]||0) > 0);
       if(!can.length) return toastOr('没有可出售的普通作物');
       const total = can.reduce((a,k)=>a + state.bag[k]*CROPS[k].unit, 0);
+      const nAll = can.reduce((a,k)=>a+state.bag[k],0);
       for(const k of can){ try{ await sell(k, state.bag[k]); }catch(e){} }
-      toastOr(`卖出 ${can.reduce((a,k)=>a+state.bag[k],0)} 件，约 +${total} 灵犀币`);
-      closeSheet(); setTimeout(openBag, 120);
+      toastOr(`卖出 ${nAll} 件，约 +${total} 灵犀币`);
+      openBag('crop');
     };
-    $$('#bagGrid .cellItem').forEach(el=>{
-      el.onclick = ()=>{
-        $$('#bagGrid .cellItem').forEach(x=>x.classList.remove('on'));
-        el.classList.add('on');
-        const it = items[+el.dataset.i];
-        $('#bagTip').textContent = it.d;
-        const ms = $('#mutSell');
-        if(it.mut){
-          ms.dataset.id = it.id;
-          ms.textContent = `💰 出售这颗（+${it.price}）`;
-          ms.style.display = '';
-        }else{
-          ms.dataset.id = ''; ms.style.display = 'none';
-        }
-      };
-    });
-    $('#mutSell').onclick = async ()=>{
-      const id = $('#mutSell').dataset.id;
-      if(!id) return;
-      const btn = $('#mutSell'); btn.disabled = true;
+    if(bagTab === 'crop'){
+      $$('#bagGrid .bCell[data-mut]').forEach(el=>{
+        const m = muts[+el.dataset.mut];
+        if(m) el.onclick = ()=>openMutBox(m);
+      });
+    }
+    if(bagTab === 'seed'){
+      $$('#bagGrid .bCell').forEach(el=>{
+        el.onclick = ()=>toastOr('去阳台点空花盆就能种下，没种子会自动跳到物业');
+      });
+    }
+  }
+
+  window.__openMutBox = (m)=>openMutBox(m);
+  function openMutBox(m){
+    const cp = CROPS[m.crop] || {name:'作物'};
+    const price = Math.max(1, Math.floor((m.score||0)/300));
+    const box = document.createElement('div');
+    box.className = 'mutBox';
+    box.innerHTML = `<div class="mutCard">
+      <div class="mutIc">✨</div>
+      <b class="mutName">${cp.name} · 异变体</b>
+      <div class="mutScore">评分 ${m.score}</div>
+      <p class="mutDesc">收获时突变出来的${cp.name}。评分越高，挂到展示栏后给公寓防守带来的威力越大，也越值钱。</p>
+      <button class="gxBtn mutSellBtn" id="mutSell2">💰 出售这颗（+${price} 灵犀币）</button>
+      <button class="gxBtn ghost" id="mutClose" style="background:transparent;color:#E7D3B0;border:1px solid rgba(230,200,150,.35)">先留着</button>
+    </div>`;
+    document.body.appendChild(box);
+    const shut = ()=>box.remove();
+    box.addEventListener('click', e=>{ if(e.target === box) shut(); });
+    document.getElementById('mutClose').onclick = shut;
+    document.getElementById('mutSell2').onclick = async ()=>{
+      const btn = document.getElementById('mutSell2');
+      btn.disabled = true;
       try{
-        const d = await api('POST', `/mutations/${id}/sell`);
+        const d = await api('POST', `/mutations/${m.id}/sell`);
         if(d.coins != null) state.coins = d.coins;
         toastOr(`卖掉这颗异变作物，+${d.gain} 灵犀币`);
-        closeSheet(); setTimeout(openBag, 140);
+        shut(); renderCoins(true); openBag('crop');
       }catch(e){
         toastOr(e.message || '卖不出去，稍后再试');
         btn.disabled = false;
@@ -4821,6 +5723,70 @@ window.__onlineBootSkip = true;
 
   /* 衣柜 */
   let wardCat = 'top';
+  /* ---------- 全屏换装（参考换装游戏布局） ---------- */
+  let wsCat = 'top';
+  const WS_CATS = [
+    {k:'top', n:'上衣', i:'👕'}, {k:'bottom', n:'下装', i:'👖'}, {k:'shoes', n:'鞋子', i:'👟'},
+    {k:'hair', n:'发型', i:'💇'}, {k:'face', n:'面部', i:'😊'}, {k:'color', n:'发色', i:'🎨'}
+  ];
+  function wsRefreshChar(){
+    document.getElementById('wsChar').src = renderStill(AV);
+    document.getElementById('wsAva').src = avatarUrl();
+    const src = renderSheet(Object.assign({}, state.avatar || {}, AV));
+    if(meBody) meBody.style.backgroundImage = 'url(' + src + ')';
+    const fm = document.getElementById('floorMe');
+    if(fm) fm.style.backgroundImage = 'url(' + src + ')';
+    const ha = document.getElementById('hAva'); if(ha) ha.src = avatarUrl();
+  }
+  function wsPaint(){
+    const tabs = document.getElementById('wsTabs');
+    tabs.innerHTML = WS_CATS.map(c=>`<button data-w="${c.k}" class="${c.k===wsCat?'on':''}"><i>${c.i}</i>${c.n}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b=> b.onclick = ()=>{ wsCat = b.dataset.w; wsPaint(); });
+    const grid = document.getElementById('wsGrid');
+    if(wsCat === 'hair' || wsCat === 'face'){
+      const opts = wsCat === 'hair' ? HAIR_OPTS : FACE_OPTS;
+      const cur = wsCat === 'hair' ? AV.hair : AV.face;
+      grid.innerHTML = opts.map((o,i)=>`<div class="wsCell ${cur===i?'on':''}" data-i="${i}">
+        <img src="${HEADS[o.k]}" alt=""><div class="nm2">${o.n}</div></div>`).join('');
+    }else if(wsCat === 'color'){
+      grid.innerHTML = HAIR_COLORS.map(c=>`<div class="wsCell ${c.k===AV.color?'on':''}" data-c="${c.k}">
+        <div class="sw2" style="background:${c.v}"></div><div class="nm2">${c.n}</div></div>`).join('');
+    }else{
+      const label = {top:'上衣', bottom:'下装', shoes:'鞋子'}[wsCat];
+      grid.innerHTML = `<div class="wsCell on"><div class="lk">👕</div><div class="nm2">默认${label}</div></div>`
+        + [1,2,3,4].map(()=>`<div class="wsCell off"><div class="lk">＋</div><div class="nm2">待上架</div></div>`).join('');
+    }
+    grid.querySelectorAll('.wsCell').forEach(el=>{
+      if(el.classList.contains('off')){ el.onclick = ()=>{ toastOr('新款式素材还在做，下一版就能挑'); }; return; }
+      if(wsCat === 'hair' || wsCat === 'face'){
+        if(el.dataset.i === undefined) return;
+        el.onclick = ()=>{
+          if(wsCat === 'hair') AV.hair = +el.dataset.i; else AV.face = +el.dataset.i;
+          saveAvatar(); wsPaint(); wsRefreshChar();
+        };
+      }else if(wsCat === 'color'){
+        if(!el.dataset.c) return;
+        el.onclick = ()=>{ AV.color = el.dataset.c; saveAvatar(); wsPaint(); wsRefreshChar(); };
+      }
+    });
+  }
+  window.__openWard = ()=>openWardScr();
+  function openWardScr(){
+    document.getElementById('wsNick').textContent = state.nickname || '我';
+    document.getElementById('wsRoomNo').textContent = state.user.room ? ('房间 ' + state.user.room) : '还没入住';
+    const cn = document.getElementById('coinNum');
+    document.getElementById('wsCoinNum').textContent = cn ? cn.textContent : '0';
+    const ico = document.querySelector('.coinIco');
+    if(ico) document.getElementById('wsCoinIco').src = ico.src;
+    document.getElementById('wardScr').classList.add('on');
+    wsPaint(); wsRefreshChar();
+  }
+  document.getElementById('wsClose').addEventListener('click', ()=> document.getElementById('wardScr').classList.remove('on'));
+  document.getElementById('wsSave').addEventListener('click', ()=>{
+    document.getElementById('wardScr').classList.remove('on');
+    toastOr('已保存，角色已经换成新样子');
+  });
+
   function openWard(){
     const body = panel('衣柜', `
       <div class="tabRow" id="wTabs">
@@ -4887,26 +5853,39 @@ window.__onlineBootSkip = true;
   }
 
   /* 物业：买种子 */
-  function openProperty(){
-    const list = (window.CROP_KEYS||Object.keys(CROPS||{})).map(k=>{
-      const c = CROPS[k];
+  window.__openProperty = (cb)=>openProperty(cb);
+  function openProperty(onBought){
+    const list = CROP_KEYS.map(k=>{ const c = CROPS[k];
       return `<div class="buyCell" data-k="${k}">
         <div class="ic">${CROP_EMOJI[k]}</div>
         <b>${c.name}种子</b>
         <i>${c.total<90 ? c.total+' 秒' : Math.round(c.total/60)+' 分钟'}</i>
-        <em>${c.seed} 币</em>
-      </div>`;
-    }).join('');
+        <em>${c.seed} 币/颗</em>
+        <span class="buyStock">库存 ${seedsOf(k)}</span>
+      </div>`; }).join('');
     const body = panel('物业 · 买种子', `<div class="buyGrid">${list}</div>
-      <div class="tipBox" id="propTip">当前余额 ${state.coins||0} 灵犀币。点一下种子就选中，去阳台点空花盆再种，种下时扣币。</div>`,
-      '种子在物业这边挑，阳台不再卖种子');
+      <div class="tipBox" id="propTip">当前余额 ${state.coins||0} 灵犀币。点一种种子选数量，一次最多买 99 颗，买下的种子放进背包，去阳台点空花盆就能种。</div>
+      <div class="qtyRow" id="propQty"></div>`,
+      '种子买进背包，随时能种');
     $$('#sheetPanel .buyCell').forEach(el=>{
-      if(el.dataset.k === state.seed) el.classList.add('on');
       el.onclick = ()=>{
-        const k = el.dataset.k;
-        state.seed = k;
-        $$('#sheetPanel .buyCell').forEach(x=>x.classList.toggle('on', x===el));
-        $('#propTip').textContent = `已选 ${CROPS[k].name} 种子（${CROPS[k].seed} 币/颗），去阳台点空花盆就能种。`;
+        const k = el.dataset.k, c = CROPS[k];
+        $('#propTip').textContent = `${c.name}种子 ${c.seed} 币/颗，挑个数量：`;
+        const qty = [1,10,50,99];
+        $('#propQty').innerHTML = qty.map(n=>{
+          const ok = (state.coins||0) >= c.seed*n;
+          return `<button class="qtyBtn" data-n="${n}" ${ok?'':'disabled'}>买 ${n} 颗 · ${c.seed*n} 币</button>`;
+        }).join('');
+        $$('#propQty .qtyBtn').forEach(b=>{
+          b.onclick = async ()=>{
+            b.disabled = true;
+            const n = +b.dataset.n;
+            const ok = await buySeed(k, n, onBought);
+            if(!ok){ b.disabled = false; return; }
+            if(onBought){ closeSheet(); }
+            else { setTimeout(()=>openProperty(), 120); }
+          };
+        });
       };
     });
   }
@@ -4967,8 +5946,8 @@ window.__onlineBootSkip = true;
   /* 顶栏按钮 */
   $('#hMe').addEventListener('click', openProfilePanel);
   $('#hBag').addEventListener('click', openBag);
-  $('#hWard').addEventListener('click', openWard);
-  $('#hProp').addEventListener('click', openProperty);
+  $('#hWard').addEventListener('click', ()=>{ if(state.nickname || state.hasChar !== false) openWardScr(); else openWard(); });
+  $('#hProp').addEventListener('click', ()=>openProperty());
   $('#hRank').addEventListener('click', ()=>{ if(typeof openRank==='function') openRank(); else openRankPanel(); });
   $('#hMail').addEventListener('click', ()=>{ if(typeof openMail==='function') openMail(); else openMailPanel(); });
   $('#hFriend').addEventListener('click', ()=>{ if(typeof openFriends==='function') openFriends(); else openFriendPanel(); });
@@ -4976,7 +5955,12 @@ window.__onlineBootSkip = true;
 
   document.addEventListener('click', (e)=>{
     const t = e.target.closest && e.target.closest('#roomHome');
-    if(t && window.__showHall) window.__showHall();
+    if(!t) return;
+    if(visiting){ window.__showHall && window.__showHall(); return; }
+    const f = state.user.room ? Math.floor(Number(state.user.room)/100) : 0;
+    const di = state.user.room ? (Number(state.user.room) % 100) - 1 : 0;   // 201 → 第 1 扇门
+    if(f>=1 && f<=6 && typeof window.__openFloor === 'function') window.__openFloor(f, di);
+    else window.__showHall && window.__showHall();
   });
 
   /* 后院按钮：暂时只是提示 */
@@ -5005,7 +5989,7 @@ window.__onlineBootSkip = true;
       if(/入住成功/.test(String(msg||''))){
         setTimeout(()=>{
           const b = document.getElementById('lobbyBack'); if(b) b.remove();
-          showHall(false);
+          show('room');
         }, 400);
       }
       return r;
