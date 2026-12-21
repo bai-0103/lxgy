@@ -1300,6 +1300,7 @@ function bindHud(){
       else if(a === 'friend'){ if(typeof openFriends==='function') openFriends(); else openFriendPanel(); }
       else if(a === 'bag'){ if(window.__openBag) window.__openBag(); else toast('背包没准备好'); }
       else if(a === 'ward'){ if(window.__openWard) window.__openWard(); else if(typeof openWard==='function') openWard(); }
+      else if(a === 'redeem'){ if(window.__openRedeem) window.__openRedeem(); else toast('兑换还没准备好'); }
     };
   });
 }
@@ -4314,6 +4315,9 @@ window.__onlineBootSkip = true;
     if(typeof save === 'function') save();
     if(!state.muted && typeof beep === 'function') beep(720,.1,'sine',.05);
     $('#setSound').textContent = '音效：' + (state.muted ? '关' : '开');
+  });
+  /* 第 74 版修正：兑换按钮原来被误嵌进「音效」的处理函数里，
+     必须点一次音效才生效，所以看起来像“兑换入口没了”。现在独立绑定。 */
   const _sr = $('#setRedeem');
   if (_sr) _sr.onclick = async ()=>{
     const inp = $('#setCode');
@@ -4340,7 +4344,6 @@ window.__onlineBootSkip = true;
     }
     _sr.disabled = false; _sr.textContent = old;
   };
-  });
   $('#ntClose').addEventListener('click', ()=>closeSheet());
   $$('#sheetNotice .ntItem').forEach(el=>{
     el.addEventListener('click', ()=>{
@@ -6110,6 +6113,16 @@ window.__onlineBootSkip = true;
 
   /* 顶栏按钮 */
   $('#hMe').addEventListener('click', openProfilePanel);
+  /* 第 74 版：右侧新增「兑换」入口，直接打开设置面板并定位到兑换码输入框 */
+  function openRedeemPanel(){
+    $('#setSound').textContent = '音效：' + ((state && state.muted) ? '关' : '开');
+    openSheet('#sheetSet');
+    setTimeout(function(){
+      var i = document.getElementById('setCode');
+      if(i){ try{ i.focus(); }catch(_){} try{ i.scrollIntoView({block:'center'}); }catch(_){} }
+    }, 150);
+  }
+  window.__openRedeem = openRedeemPanel;
   $('#hBag').addEventListener('click', openBag);
   $('#hWard').addEventListener('click', ()=>{ if(state.nickname || state.hasChar !== false) openWardScr(); else openWard(); });
   $('#hProp').addEventListener('click', ()=>openProperty());
@@ -7173,8 +7186,16 @@ window.__onlineBootSkip = true;
         <div id="cdOut" class="adOut"></div>
       </div>
       <div class="adCard">
-        <div class="adRow"><input id="cdQ" placeholder="搜索码/备注"><button class="ghost" data-a="codes">刷新列表</button></div>
-        <div id="adCodes" class="adList"><div class="adTip">点刷新加载</div></div>
+        <div class="adSub">已有兑换码（可以随时停用 / 启用）</div>
+        <div class="adRow"><input id="cdQ" placeholder="搜索码 / 备注 / 单号"><button class="ghost" data-a="codes">刷新列表</button></div>
+        <div class="adRow" style="gap:6px;flex-wrap:wrap">
+          <button class="ghost" data-a="codeFilter" data-f="all">全部</button>
+          <button class="ghost" data-a="codeFilter" data-f="valid">只看有效</button>
+          <button class="ghost" data-a="codeFilter" data-f="off">只看已停用</button>
+          <button class="ghost" data-a="codeFilter" data-f="used">只看已用完</button>
+        </div>
+        <div id="cdStat" class="adTip"></div>
+        <div id="adCodes" class="adList"><div class="adTip">加载中…</div></div>
       </div>`;
   }
 
@@ -7239,13 +7260,72 @@ window.__onlineBootSkip = true;
       </div>`;
   }
 
+  /* ---------------- 兑换码列表 ---------------- */
+  let cdFilter = 'all';
+  function codeState(c, now){
+    if(c.disabled) return 'off';
+    if(c.expireAt && now > c.expireAt) return 'exp';
+    if((c.uses || 0) >= (c.maxUses || 1)) return 'used';
+    return 'valid';
+  }
+  const CODE_STATE = {
+    valid: { t: '有效', c: '#0A7A3F', bg: '#E6F7EC' },
+    off:   { t: '已停用', c: '#B03A2E', bg: '#FDECEA' },
+    used:  { t: '已用完', c: '#8A6D3B', bg: '#FFF6E5' },
+    exp:   { t: '已过期', c: '#6B6B6B', bg: '#EEEEEE' }
+  };
+  function fmtTs(ts){
+    if(!ts) return '';
+    const d = new Date(ts * 1000), p = n => (n < 10 ? '0' + n : '' + n);
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  async function loadCodes(){
+    const box = el('adCodes'); if(!box) return;
+    box.innerHTML = '<div class="adTip">加载中…</div>';
+    try{
+      const q = (el('cdQ').value || '').trim();
+      const d = await adm('/admin/codes' + (q ? ('?q=' + encodeURIComponent(q)) : ''), {}, 'GET');
+      const now = Math.floor(Date.now() / 1000);
+      const all = (d.codes || []).map(c => Object.assign({}, c, { st: codeState(c, now) }));
+      const cnt = { valid: 0, off: 0, used: 0, exp: 0 };
+      all.forEach(c => { cnt[c.st]++; });
+      let shown = all;
+      if(cdFilter === 'valid') shown = all.filter(c => c.st === 'valid');
+      else if(cdFilter === 'off') shown = all.filter(c => c.st === 'off');
+      else if(cdFilter === 'used') shown = all.filter(c => c.st === 'used' || c.st === 'exp');
+      const stat = el('cdStat');
+      if(stat) stat.innerHTML = `共 ${all.length} 张 · 有效 ${cnt.valid} · 已停用 ${cnt.off} · 已用完 ${cnt.used + cnt.exp}`;
+      box.innerHTML = shown.map(c => {
+        const st = CODE_STATE[c.st];
+        const meta = `${c.kind === 'private' ? '私人码' : '公用码'} · ${c.coins || 0} 币` +
+          (c.vip ? ` · 成长值 ${c.vip}` : '') + ` · 已用 ${c.uses || 0}/${c.maxUses || 1}` +
+          (c.reward ? ' · 含道具' : '') + (c.expireAt ? ' · 到期 ' + fmtTs(c.expireAt) : '');
+        const extra = [c.note ? '备注：' + c.note : '', c.orderNo ? '单号：' + c.orderNo : '', '创建 ' + fmtTs(c.createdAt)].filter(Boolean).join(' · ');
+        return `<div class="adItem" style="display:block">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="letter-spacing:.5px">${esc(c.code)}</b>
+            <span style="flex:0 0 auto;font-size:11px;font-weight:700;color:${st.c};background:${st.bg};border-radius:6px;padding:1px 6px;white-space:nowrap">${st.t}</span>
+          </div>
+          <div style="font-size:11px;opacity:.8;margin-top:3px">${esc(meta)}</div>
+          <div style="font-size:11px;opacity:.6;margin:2px 0 5px">${esc(extra)}</div>
+          <div style="display:flex;gap:6px">
+            <button class="ghost" data-a="toggleCode" data-code="${esc(c.code)}" data-off="${c.disabled ? 0 : 1}">${c.disabled ? '启用这张码' : '停用这张码'}</button>
+            <button class="ghost" data-a="copyCode" data-code="${esc(c.code)}">复制</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="adTip">这个筛选下没有兑换码</div>';
+    }catch(e){
+      box.innerHTML = `<div class="adTip err">${esc(e.message || '读取失败')}</div>`;
+    }
+  }
+
   /* ---------------- 渲染 ---------------- */
   async function render(){
     const body = el('adBody');
     if (tab === 'player') body.innerHTML = bodyPlayer();
     else if (tab === 'room') body.innerHTML = bodyRoom();
     else if (tab === 'mut'){ body.innerHTML = '<div class="adTip">加载中…</div>'; body.innerHTML = await bodyMut(); }
-    else if (tab === 'code') body.innerHTML = bodyCode();
+    else if (tab === 'code'){ body.innerHTML = bodyCode(); loadCodes(); }
     else if (tab === 'mail') body.innerHTML = bodyMail();
     else if (tab === 'sys'){ body.innerHTML = '<div class="adTip">加载中…</div>'; body.innerHTML = await bodySys(); }
     Array.from(document.querySelectorAll('#adp .adTabs button')).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
@@ -7438,20 +7518,21 @@ window.__onlineBootSkip = true;
       }catch(e){ el('cdOut').innerHTML = `<div class="adTip err">${esc(e.message)}</div>`; }
       return;
     }
-    if (a === 'codes'){
-      el('adCodes').innerHTML = '<div class="adTip">加载中…</div>';
+    if (a === 'codes'){ loadCodes(); return; }
+    if (a === 'codeFilter'){ cdFilter = b.dataset.f || 'all'; loadCodes(); return; }
+    if (a === 'toggleCode'){
+      b.disabled = true;
       try{
-        const q = (el('cdQ').value || '').trim();
-        const d = await adm('/admin/codes' + (q ? ('?q=' + encodeURIComponent(q)) : ''), {}, 'GET');
-        el('adCodes').innerHTML = (d.codes || []).map(c => `<div class="adItem">
-          <b>${esc(c.code)}</b><span>${c.kind === 'private' ? '私人' : '公用'} · ${c.coins} 币${c.vip ? ' · 成长值 ' + c.vip : ''} · ${c.uses}/${c.maxUses}${c.reward ? ' · 含道具' : ''}</span>
-          <button class="ghost" data-a="toggleCode" data-code="${esc(c.code)}" data-off="${c.disabled ? 0 : 1}">${c.disabled ? '启用' : '停用'}</button></div>`).join('') || '<div class="adTip">还没有兑换码</div>';
-      }catch(e){ el('adCodes').innerHTML = `<div class="adTip err">${esc(e.message)}</div>`; }
+        await adm('/admin/codes/disable', { code: b.dataset.code, disabled: b.dataset.off === '1' });
+        await loadCodes();
+      }catch(e){ b.disabled = false; alert(e.message || '操作失败'); }
       return;
     }
-    if (a === 'toggleCode'){
-      try{ await adm('/admin/codes/disable', { code: b.dataset.code, disabled: b.dataset.off === '1' }); b.closest('[data-a="codes"]'); el('adCodes').innerHTML = '<div class="adTip ok">已更新，点刷新查看</div>'; }
-      catch(e){ alert(e.message); }
+    if (a === 'copyCode'){
+      const code = b.dataset.code || '';
+      try{ await navigator.clipboard.writeText(code); b.textContent = '已复制'; }
+      catch(e){ prompt('复制这个码：', code); }
+      setTimeout(() => { b.textContent = '复制'; }, 1200);
       return;
     }
     if (a === 'sendMail'){
@@ -7652,7 +7733,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build73 · 后端 r31」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build74 · 后端 r31」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -7660,7 +7741,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build71 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build74 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');

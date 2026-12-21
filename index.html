@@ -1167,6 +1167,7 @@
           <button class="ghIco" data-h="prop"><i>🏢</i><span>物业</span></button>
           <button class="ghIco" data-h="shop"><i>🛒</i><span>网购</span></button>
           <button class="ghIco" data-h="mail"><i>✉️</i><span>邮件</span></button>
+          <button class="ghIco" data-h="redeem"><i>🎟️</i><span>兑换</span></button>
         </div>
         <div class="ghLoc" id="ghLoc">大堂</div>
       </div>
@@ -1175,6 +1176,7 @@
         <button class="ghIco2" data-h="friend"><i>👥</i><span>好友</span></button>
         <button class="ghIco2" data-h="bag"><i>🎒</i><span>背包</span></button>
         <button class="ghIco2" data-h="ward"><i>👕</i><span>衣柜</span></button>
+        <button class="ghIco2" data-h="redeem"><i>🎟️</i><span>兑换</span></button>
       </div>
     </div>
   </div>
@@ -2299,7 +2301,7 @@
     <button id="setRedeem">兑换</button>
   </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
-  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build73 · 心有灵犀</div>
+  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build74 · 心有灵犀</div>
   <div class="sub" id="verLineApi" style="text-align:center;margin-top:4px;font-size:10px;opacity:.7">后端：检测中…</div>
 </div>
 
@@ -2440,7 +2442,7 @@
   }
 
   /* 备用地址：仅当同目录找不到 app-data.js / app.js 时才用（例如单独把这个 html 发给别人预览） */
-  var FB = { data: 'https://aka.doubaocdn.com/s/SsolB2G3Vq', app: 'https://aka.doubaocdn.com/s/JauziYkU0z' };
+  var FB = { data: 'https://aka.doubaocdn.com/s/SsolB2G3Vq', app: 'https://aka.doubaocdn.com/s/WJgqNX728X' };
   function getFile(name, fb, onp){
     return fetchText(name, onp).catch(function(e){
       if(!fb) throw e;
@@ -2651,7 +2653,7 @@
   var verDone = false;
   function checkVer(){
     var v = $('verLine');
-    if(v) v.textContent = '灵犀公寓 v0.1 · build73 · 心有灵犀';
+    if(v) v.textContent = '灵犀公寓 v0.1 · build74 · 心有灵犀';
     if(verDone) return;
     verDone = true;
     var a = $('verLineApi'); if(a) a.textContent = '后端：检测中…';
