@@ -911,6 +911,14 @@
   .mutBox .mutKeep{background:rgba(255,255,255,.07);color:#E7D3B0;border:1px solid rgba(230,200,150,.4);
     box-shadow:none;border-radius:14px;padding:11px 0;font-weight:800;font-size:13px;font-family:inherit}
   .mutSellBtn{margin-bottom:8px}
+  /* 第 66 版：高分异变出售二次确认 */
+  .mbConfirm{margin:0 0 8px;padding:9px 10px;border-radius:10px;
+    background:rgba(255,92,92,.1);border:1px solid rgba(230,120,110,.55)}
+  .mbConfirm[hidden]{display:none}
+  .mbCWarn{font-size:11px;line-height:1.5;color:#B4432F;font-weight:800;margin-bottom:7px}
+  .mbCRow{display:flex;gap:7px}
+  .mbCRow .gxBtn{margin:0;flex:1;font-size:11.5px;white-space:nowrap;padding:10px 4px}
+  .mbSellYes{background:linear-gradient(180deg,#FF8A6E,#E5533C)!important;color:#fff!important}
   /* 异变属性清单：点一行展开详细说明 */
   .mbAttrList{margin:8px 0 4px;text-align:left}
   .mbAttr{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;
@@ -2755,8 +2763,10 @@ const CHAT = {
   }
   function paintChatBadges(){
     if (!CHAT.seen) CHAT.seen = seenLoad();
+    /* 第 66 版：红点只算私聊未读；业主群消息不再计入，避免红点一直挂着 */
     CHAT.dmUnread = peerUnreadCount();
-    CHAT.unread = CHAT.dmUnread + worldUnreadCount();
+    CHAT.unread = CHAT.dmUnread;
+    CHAT.worldUnread = worldUnreadCount();
     const dot = document.querySelector('.ghIco[data-h="chat"] i');
     if (dot) dot.setAttribute('data-unread', CHAT.unread > 0 ? String(Math.min(CHAT.unread, 9)) : '');
     const tip = document.getElementById('cbTip');
@@ -2986,15 +2996,16 @@ const CHAT = {
   function bootRedDots(){
     if (!CHAT.seen) CHAT.seen = seenLoad();
     pollPeers();
-    if (!bootRedDots.t1) bootRedDots.t1 = setInterval(()=>{ if(!document.hidden) pollPeers(); }, 12000);
+    /* 第 66 版：私聊红点延迟从 12 秒压到 3 秒；业主群/好友申请也一起加快 */
+    if (!bootRedDots.t1) bootRedDots.t1 = setInterval(()=>{ if(!document.hidden) pollPeers(); }, 3000);
     if (!bootRedDots.t2) bootRedDots.t2 = setInterval(()=>{
       if (document.hidden) return;
       if (!CHAT.open) pull(true);
-    }, 15000);
+    }, 6000);
     if (!bootRedDots.t3) bootRedDots.t3 = setInterval(()=>{
       if (document.hidden) return;
       if (typeof loadFriendData === 'function' && chatReady()) loadFriendData().catch(()=>{});
-    }, 20000);
+    }, 10000);
   }
   window.__bootRedDots = bootRedDots;
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) bootRedDots(); });
@@ -5279,7 +5290,7 @@ window.__onlineBootSkip = true;
 /* 榜一周围的光环 + 星点（不挡人，纯装饰） */
 #yard .yChamp .grp::before{content:'';position:absolute;left:50%;bottom:-4px;width:210px;height:70px;
   transform:translateX(-30%);border-radius:50%;pointer-events:none;
-  background:radial-gradient(ellipse at center,rgba(255,214,110,.45),rgba(255,180,60,.18) 45%,rgba(255,160,40,0) 72%);
+  background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,120,200,.2) 40%,rgba(84,200,255,.16) 58%,rgba(255,160,40,0) 76%);
   animation:champGlow 2.6s ease-in-out infinite}
 @keyframes champGlow{0%,100%{opacity:.55;transform:translateX(-30%) scale(.96)}50%{opacity:.95;transform:translateX(-30%) scale(1.04)}}
 #yard .yChamp .hCard{position:relative}
@@ -5292,6 +5303,42 @@ window.__onlineBootSkip = true;
 #yard .yChamp .aura{position:absolute;inset:-14px;pointer-events:none;animation:auraSpin 7s linear infinite}
 #yard .yChamp .aura i{position:absolute;font-style:normal;font-size:13px;line-height:1;
   filter:drop-shadow(0 0 5px rgba(255,206,90,.95));animation:auraTwinkle 1.8s ease-in-out infinite}
+#yard .yChamp .aura i:nth-child(1){color:#FF9BD2}
+#yard .yChamp .aura i:nth-child(2){color:#9BE8FF}
+#yard .yChamp .aura i:nth-child(3){color:#FFE68A}
+#yard .yChamp .aura i:nth-child(4){color:#B9A6FF}
+/* ===== 第 66 版：榜一人物 + 异变作物 炫彩特效 ===== */
+#yard .yChamp .rainbow{position:absolute;left:50%;top:52%;width:150px;height:196px;margin:-104px 0 0 -75px;
+  border-radius:50%;pointer-events:none;z-index:0;filter:blur(9px);opacity:.62;
+  background:conic-gradient(from 0deg,#FF5FA2,#FFD34D,#7CF2A2,#54C8FF,#B47BFF,#FF5FA2);
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 63%);
+  mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 63%);
+  animation:rbSpin 6.5s linear infinite,rbBreath 2.6s ease-in-out infinite}
+@keyframes rbSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes rbBreath{0%,100%{opacity:.42}50%{opacity:.78}}
+#yard .yChamp .hCard img.hero{position:relative;z-index:1;
+  filter:drop-shadow(0 0 5px rgba(255,120,200,.85)) drop-shadow(0 0 12px rgba(120,220,255,.62))
+         drop-shadow(0 0 20px rgba(180,130,255,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.4));
+  animation:heroAura 3s ease-in-out infinite}
+@keyframes heroAura{0%,100%{filter:drop-shadow(0 0 5px rgba(255,120,200,.85)) drop-shadow(0 0 12px rgba(120,220,255,.62)) drop-shadow(0 0 20px rgba(180,130,255,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+  50%{filter:drop-shadow(0 0 8px rgba(255,214,110,.95)) drop-shadow(0 0 18px rgba(124,242,162,.7)) drop-shadow(0 0 26px rgba(84,200,255,.5)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}}
+/* 作物：背后彩色光轮 + 正面扫光 */
+#yard .yChamp .cpot{isolation:isolate}
+#yard .yChamp .cpot::before{content:'';position:absolute;left:50%;top:46%;width:96px;height:96px;
+  margin:-48px 0 0 -48px;border-radius:50%;pointer-events:none;z-index:0;filter:blur(7px);opacity:.6;
+  background:conic-gradient(from 0deg,#FF5FA2,#FFD34D,#7CF2A2,#54C8FF,#B47BFF,#FF5FA2);
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 60%);
+  mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 60%);
+  animation:rbSpin 5s linear infinite}
+#yard .yChamp .cpot img{position:relative;z-index:1}
+#yard .yChamp .cpot img.plant{filter:drop-shadow(0 0 5px rgba(255,150,230,.9)) drop-shadow(0 0 10px rgba(255,220,120,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.3));
+  animation:plantAura 2.2s ease-in-out infinite}
+@keyframes plantAura{0%,100%{filter:drop-shadow(0 0 4px rgba(255,150,230,.8)) drop-shadow(0 0 9px rgba(255,220,120,.6)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+  50%{filter:drop-shadow(0 0 7px rgba(124,242,162,.9)) drop-shadow(0 0 14px rgba(84,200,255,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}}
+#yard .yChamp .cpot::after{content:'';position:absolute;inset:-2px;border-radius:10px;pointer-events:none;z-index:2;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);
+  background-size:240% 100%;mix-blend-mode:screen;animation:shineSweep 2.8s linear infinite}
+@keyframes shineSweep{0%{background-position:135% 0}100%{background-position:-35% 0}}
 #yard .yChamp .aura i:nth-child(1){left:-6px;top:34%}
 #yard .yChamp .aura i:nth-child(2){right:-8px;top:20%;animation-delay:.45s}
 #yard .yChamp .aura i:nth-child(3){left:16%;top:-8px;animation-delay:.9s}
@@ -6317,6 +6364,8 @@ window.__onlineBootSkip = true;
       if(+d.gained > 0) bits.push(`+${d.gained} 灵犀币`);
       if(d.muts && d.muts.length) bits.push(`${d.muts.length} 颗异变作物`);
       if(d.vip) bits.push(`成长值 +${d.vip.growth - ((state.growth||0))} → VIP${d.vip.level}`);
+      if(d.tools && d.tools.autoWater) bits.push(`自动浇水 ×${d.tools.autoWater}`);
+      if(d.tools && d.tools.autoWater){ state.tools = state.tools || {}; state.tools.autoWater = (state.tools.autoWater|0) + d.tools.autoWater; }
       toast('兑换成功' + (bits.length ? '：' + bits.join('，') : '') + ' 🎉');
       if(d.vip) paintVipPanel(true);
     }catch(e){
@@ -6660,7 +6709,76 @@ window.__onlineBootSkip = true;
   }
 
   /* 其他玩家：位置做插值，别人走路不再瞬移 */
-  function pNodeSmooth(el, xPct, yPct, walking){
+  /* ===== 第 66 版：位置快照缓冲区 =====
+     收到别人的位置包不直接画，先塞进缓冲区；渲染时永远取「当前时间 - 100ms」那一刻的插值位置，
+     这样即使心跳包 1 秒才来一次，屏幕上也是每一帧连续移动的，且所有人怎么看都差 100ms 以内。 */
+  const POSBUF = (()=>{
+    const B = new Map();        // uid -> [{t,x,y,walking,facing,zone}]（t 用 performance.now 单调时钟）
+    const LAG_MIN = 100, LAG_MAX = 200;
+    let LAG = 100;              // 网络补偿延迟（毫秒），按实际心跳间隔自适应
+    let avgGap = 350;           // 包间隔 EMA
+    let lastArrive = 0;
+    const KEEP = 3000;          // 每条快照保留时长
+    function push(uid, snap){
+      if(!uid) return;
+      const t = performance.now();
+      if(lastArrive && t - lastArrive > 40){
+        avgGap = avgGap * 0.7 + (t - lastArrive) * 0.3;
+        /* 延迟取「半包 ~ 0.55 包」，t 就稳稳落在最近两条快照之间，纯插值不会过冲也不会停住 */
+        LAG = Math.max(LAG_MIN, Math.min(LAG_MAX, 60 + avgGap * 0.55));
+      }
+      lastArrive = t;
+      let a = B.get(uid);
+      if(!a){ a = []; B.set(uid, a); }
+      const last = a[a.length-1];
+      const rec = { t, x:+snap.x||0, y:+snap.y||0, walking:!!snap.walking,
+                    facing:(+snap.facing < 0 ? -1 : 1), zone:String(snap.zone||'') };
+      if(last && t - last.t < 12) a[a.length-1] = rec; else a.push(rec);
+      while(a.length > 2 && t - a[0].t > KEEP) a.shift();
+      if(a.length > 80) a.splice(0, a.length - 80);
+    }
+    /* 取 now-LAG 时刻的插值位置 */
+    function sample(uid, now){
+      const a = B.get(uid);
+      if(!a || !a.length) return null;
+      const t = (now || performance.now()) - LAG;
+      if(a.length === 1 || t <= a[0].t) return a[0];
+      const lastI = a.length - 1;
+      if(t >= a[lastI].t){
+        /* 新包还没到：按最后两段的速度往前外推，最多 220ms（防止长时间停住再跳） */
+        const q0 = a[lastI], p0 = a[lastI - 1];
+        if(p0 && q0.t - p0.t > 20 && t - q0.t < 140 && q0.walking){
+          const k = Math.min(1, (t - q0.t) / (q0.t - p0.t)) * 0.6;
+          return { t, x: q0.x + (q0.x - p0.x) * k, y: q0.y + (q0.y - p0.y) * k,
+                   walking: true, facing: q0.facing, zone: q0.zone, lerped: true, ext: true };
+        }
+        return q0;
+      }
+      let lo = 0, hi = lastI;
+      while(hi - lo > 1){ const mid = (lo + hi) >> 1; if(a[mid].t <= t) lo = mid; else hi = mid; }
+      const p = a[lo], q = a[hi];
+      const k = (t - p.t) / Math.max(1, q.t - p.t);
+      return { t, x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k,
+               walking: (k < 0.65 ? p.walking : q.walking), facing: p.facing, zone: q.zone, lerped: true };
+    }
+    function has(uid){ return B.has(uid); }
+    function prune(alive){
+      const now = performance.now();
+      for(const uid of Array.from(B.keys())){
+        if(alive && !alive.has(uid)){ B.delete(uid); continue; }
+        const a = B.get(uid);
+        if(a && a.length && now - a[a.length-1].t > 12000) B.delete(uid);
+      }
+    }
+    function drop(uid){ B.delete(uid); }
+    function size(){ return B.size; }
+    function lag(){ return LAG; }
+    function gap(){ return avgGap; }
+    return { push, sample, has, prune, drop, size, LAG, lag, gap };
+  })();
+  window.__posbuf = POSBUF;
+
+  function pNodeSmooth(el, xPct, yPct, walking, instant){
     const tx = xPct, ty = yPct;
     if(!el.__tx){
       el.style.left = tx + '%'; el.style.top = ty + '%';
@@ -6668,12 +6786,18 @@ window.__onlineBootSkip = true;
     }
     /* 距离太大（换房间/传送）就直接落位，避免横穿整屏 */
     if(Math.abs(tx - el.__tx) > 18 || Math.abs(ty - el.__ty) > 18){
+      el.style.transition = 'none';
+      el.style.left = tx + '%'; el.style.top = ty + '%';
+    } else if(instant){
+      /* 位置已由 posLoop 逐帧缓动算好，这里直接写最终值，不再叠 CSS 过渡 */
+      el.style.transition = 'none';
+      el.style.left = tx + '%'; el.style.top = ty + '%';
+    } else {
+      el.style.transition = walking ? 'left .9s linear, top .9s linear'
+                                    : 'left .45s ease-out, top .45s ease-out';
       el.style.left = tx + '%'; el.style.top = ty + '%';
     }
     el.__tx = tx; el.__ty = ty;
-    /* 用 CSS transition 平滑追过去（0.9s 覆盖 1s 心跳间隔） */
-    el.style.transition = walking ? 'left .9s linear, top .9s linear'
-                                  : 'left .45s ease-out, top .45s ease-out';
   }
 
   function renderOthers(){
@@ -6694,16 +6818,20 @@ window.__onlineBootSkip = true;
       }
       const sc = depthScale(p.y);
       const av = Object.assign({hair:1, face:1, color:'natural', topStyle:0, bottomStyle:0, shoeStyle:0}, p.avatar||{});
-      pNodeSmooth(el, p.x/10, p.y/10, !!p.walking);
+      pNodeSmooth(el, p.x/10, p.y/10, !!p.walking, POSBUF.has(p.uid));
       el.style.zIndex = Math.round(p.y) + 300;
       const body = el.__body || (el.__body = el.querySelector('.pbody'));
       const k2 = avKey(av);
       if(body.dataset.src !== k2){ body.dataset.src = k2; setBodyAvatar(body, av, body.__f|0); }
       const hs2 = bodyHScale(av);
       const bw = Math.round(BODY_W*sc*HALL_BOOST*hs2);
-      body.style.width = bw + 'px';
-      body.style.height = Math.round(BODY_H*sc*HALL_BOOST*hs2) + 'px';
-      body.style.setProperty('--fx', p.facing < 0 ? -1 : 1);
+      const bh2 = Math.round(BODY_H*sc*HALL_BOOST*hs2);
+      if(el.__sz !== bw + 'x' + bh2){
+        el.__sz = bw + 'x' + bh2;
+        body.style.width = bw + 'px'; body.style.height = bh2 + 'px';
+      }
+      const fx = p.facing < 0 ? -1 : 1;
+      if(el.__fx !== fx){ el.__fx = fx; body.style.setProperty('--fx', fx); }
       (el.__tag || (el.__tag = el.querySelector('.tag'))).textContent = p.nickname || '住户';
       /* 第 65 版：别人一走动就是御剑（踩剑悬浮 + 站立帧），不再迈步 */
       const flying = !!p.walking;
@@ -6717,7 +6845,8 @@ window.__onlineBootSkip = true;
         el.style.setProperty('--swoff', Math.max(0, footH0 - swdH0 + 20).toFixed(1) + 'px');
         el.style.setProperty('--shb', Math.max(0, footH0 - swdH0 + 11).toFixed(1) + 'px');
       }
-      el.style.setProperty('--flyh', flying ? '24px' : '0px');
+      const flyh = flying ? '24px' : '0px';
+      if(el.__flyh !== flyh){ el.__flyh = flyh; el.style.setProperty('--flyh', flyh); }
       el.__wasFly = flying;
     });
     layer.querySelectorAll('.pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
@@ -6907,21 +7036,26 @@ window.__onlineBootSkip = true;
   function startPresence(zone){
     H.zone = zone;
     clearInterval(H.timer);
-    let lastIdle = 0;
+    let lastIdle = 0, lastSent = 0, lastKey = '', seqNo = 0;
     const tick = async ()=>{
       if(document.hidden) return;   // 第 65 版：切后台不发心跳，回来立刻补一次
       /* 在房间 / 阳台 / 后院时没人看你走位，心跳降到 3 秒一次，省流量也更顺 */
       const onWalkMap = hall.classList.contains('on') || floorS.classList.contains('on');
+      const nowT0 = Date.now();
       if(!onWalkMap){
-        const nowT = Date.now();
-        if(nowT - lastIdle < 3000) return;
-        lastIdle = nowT;
+        if(nowT0 - lastIdle < 3000) return;
+        lastIdle = nowT0;
       }
       try{
         /* 第 65 版：走廊里用「第几扇门 + 站在多深」当坐标，别人才能在你屏幕上走到正确位置 */
         const onFloor = String(H.zone).indexOf('floor') === 0;
         const px = onFloor ? Math.round(Math.max(0, Math.min(15, F.x)) / 15 * 1000) : Math.round(H.x);
         const py = onFloor ? Math.round(Math.max(0, Math.min(1, F.y)) * 1000) : Math.round(H.y);
+        /* 第 66 版：走动时 350ms 一包，静止时退回 1.2s（setInterval 本身 350ms 触发，这里节流） */
+        const posKey = (onWalkMap ? (H.zone + '|' + px + '|' + py + '|' + (H.walking ? 1 : 0)) : '');
+        if(onWalkMap && nowT0 - lastSent < 350) return;   // 第 66 版：大堂/走廊 350ms 一包，别人位置才能连续
+        lastKey = posKey; lastSent = nowT0;
+        const mySeq = ++seqNo;
         const d = await api('POST','/presence', {
           zone: H.zone, x: px, y: py,
           facing: H.facing, walking: H.walking, roomNo: H.roomNo,
@@ -6929,6 +7063,8 @@ window.__onlineBootSkip = true;
           /* 只发服务端已经确认的外观，避免本地默认时装把别人刚换的衣服盖回去 */
           avatar: state.avatar || null
         });
+        /* 第 66 版：350ms 高频心跳下请求可能乱序返回，只认最新那次，避免旧位置把别人拉回去 */
+        if(mySeq !== seqNo) return;
         if(d.kicked){
           clearInterval(H.timer); H.timer = null;
           api('POST','/kick/clear',{}).catch(()=>{});
@@ -6943,6 +7079,14 @@ window.__onlineBootSkip = true;
           return;
         }
         const map = {}; (d.players||[]).forEach(p=>{ if(p.uid !== state.uid) map[p.uid]=p; });  // 别把自己也画成幽灵
+        // 第 66 版：把每个位置包压进快照缓冲区，交由 posLoop 按 now-100ms 插值渲染
+        // 注意：已有缓冲的玩家，H.others 里只更新元数据（昵称/外观），位置交给插值，别被回包拉回去
+        Object.keys(map).forEach(uid=>{
+          const p = map[uid];
+          POSBUF.push(uid, p);
+          const old = H.others && H.others[uid];
+          if(old && POSBUF.has(uid)){ p.x = old.x; p.y = old.y; p.walking = old.walking; p.facing = old.facing; }
+        });
         H.others = map;
         if(hall.classList.contains('on')) renderOthers();
         else if(floorS.classList.contains('on')) renderFloorOthers();
@@ -6950,7 +7094,7 @@ window.__onlineBootSkip = true;
     };
     window.__presenceNow = tick;
     tick();
-    H.timer = setInterval(tick, 1200);
+    H.timer = setInterval(tick, 350);
   }
 
   /* 消息栏 */
@@ -7178,9 +7322,11 @@ window.__onlineBootSkip = true;
       const gy = Math.max(0, Math.min(1, (+p.y || 0)/1000));
       const px = ox + gx*F.step + F.step*0.504;
       const footY = Math.round(footTop + (footBot - footTop)*gy);
+      el.style.transition = POSBUF.has(p.uid) ? 'none'
+        : (p.walking ? 'left 1s linear, top .9s linear' : 'left .5s ease-out, top .4s ease-out');
       el.style.left = px + 'px';
       el.style.top = footY + 'px';
-      el.style.transition = p.walking ? 'left 1s linear, top .9s linear' : 'left .5s ease-out, top .4s ease-out';
+      el.__px = px; el.__py = footY;
       el.style.zIndex = Math.round(footY);
       const av = Object.assign({hair:1, face:1, color:'natural', topStyle:0, bottomStyle:0, shoeStyle:0}, p.avatar || {});
       const body = el.__body || (el.__body = el.querySelector('.pbody'));
@@ -7189,10 +7335,13 @@ window.__onlineBootSkip = true;
       const fsc = 0.88 + 0.12*gy;
       const hs = bodyHScale(av);
       const bw = Math.round(116*hs*fsc), bh = Math.round(190*hs*fsc);
-      el.style.width = bw + 'px';
-      body.style.width = bw + 'px';
-      body.style.height = bh + 'px';
-      body.style.setProperty('--fx', p.facing < 0 ? -1 : 1);
+      if(el.__sz !== bw + 'x' + bh){
+        el.__sz = bw + 'x' + bh;
+        el.style.width = bw + 'px';
+        body.style.width = bw + 'px'; body.style.height = bh + 'px';
+      }
+      const fx2 = p.facing < 0 ? -1 : 1;
+      if(el.__fx !== fx2){ el.__fx = fx2; body.style.setProperty('--fx', fx2); }
       (el.__tag || (el.__tag = el.querySelector('.tag'))).textContent = p.nickname || '住户';
       el.classList.remove('walk');
       el.classList.toggle('fly', !!p.walking);
@@ -7203,11 +7352,53 @@ window.__onlineBootSkip = true;
         el.style.setProperty('--swoff', Math.max(0, footH - swdH + 20).toFixed(1) + 'px');
         el.style.setProperty('--shb', Math.max(0, footH - swdH + 11).toFixed(1) + 'px');
       }
-      el.style.setProperty('--flyh', p.walking ? '24px' : '0px');
+      const fh = p.walking ? '24px' : '0px';
+      if(el.__flyh !== fh){ el.__flyh = fh; el.style.setProperty('--flyh', fh); }
     });
     document.querySelectorAll('#floor > .pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
   }
   window.__repaintFloorOthers = ()=>{ try{ renderFloorOthers(); }catch(e){} };
+
+  /* ===== 第 66 版：位置插值渲染循环（约 30fps） ===== */
+  let posLastPaint = 0, posLastForce = 0;
+  const POS_SM = new Map();   // uid -> {x,y} 屏幕上的平滑位置（朝缓冲区目标缓动）
+  function posLoop(ts){
+    requestAnimationFrame(posLoop);
+    if(document.hidden) return;
+    const hallOn = hall.classList.contains('on');
+    const floorOn = floorS.classList.contains('on');
+    if(!hallOn && !floorOn){ POSBUF.prune(null); return; }
+    if(ts - posLastPaint < 33) return;
+    posLastPaint = ts;
+    const now = performance.now();
+    const alive = new Set(Object.keys(H.others || {}));
+    let moved = false;
+    alive.forEach(uid=>{
+      const base = H.others[uid]; if(!base) return;
+      const sa = POSBUF.sample(uid, now);
+      if(!sa) return;
+      let st = POS_SM.get(uid);
+      if(!st){ st = { x:+sa.x || 0, y:+sa.y || 0 }; POS_SM.set(uid, st); }
+      const dx = (+sa.x || 0) - st.x, dy = (+sa.y || 0) - st.y;
+      const far = Math.abs(dx) + Math.abs(dy) > 220;   // 传送/换房间才直接落位，正常跑动都用缓动追
+      const k = 0.5;
+      st.x = far ? (+sa.x || 0) : st.x + dx * k;
+      st.y = far ? (+sa.y || 0) : st.y + dy * k;
+      if(Math.abs(st.x - (+base.x || 0)) > 0.25 || Math.abs(st.y - (+base.y || 0)) > 0.25) moved = true;
+      base.x = st.x; base.y = st.y;
+      if(!!base.walking !== !!sa.walking) moved = true;
+      base.walking = !!sa.walking;
+      if(sa.facing) base.facing = sa.facing;
+    });
+    for(const uid of Array.from(POS_SM.keys())) if(!alive.has(uid)) POS_SM.delete(uid);
+    POSBUF.prune(alive);
+    if(moved || now - posLastForce > 400){
+      posLastForce = now;
+      try{ hallOn ? renderOthers() : renderFloorOthers(); }catch(e){}
+    }
+  }
+  requestAnimationFrame(posLoop);
+  window.__posLoop = ()=>posLoop(performance.now());
 
   /* 走廊：走到自家门口自动弹「回家 / 装饰门口」（走开再回来会再弹一次） */
   let doorAutoArmed = false;
@@ -7658,6 +7849,13 @@ window.__onlineBootSkip = true;
       </div>
       <p class="mutDesc">收获时受到神秘力量祝福的产物，放到后院花盆里就能上场战斗。</p>
       <button class="gxBtn mutSellBtn" id="mutSell2">💰 出售这颗（+${price} 灵犀币）</button>
+      <div class="mbConfirm" id="mutConfirm" hidden>
+        <div class="mbCWarn">⚠️ 这颗评分 ${fmt(m.score)}（60 万分以上），卖掉就找不回来了</div>
+        <div class="mbCRow">
+          <button class="gxBtn mutSellYes mbSellYes" id="mutSellYes">确定出售 +${price}</button>
+          <button class="gxBtn mutKeep" id="mutCancel">再想想</button>
+        </div>
+      </div>
       <button class="gxBtn mutKeep" id="mutClose">先留着</button>
     </div>`;
     document.body.appendChild(box);
@@ -7672,9 +7870,9 @@ window.__onlineBootSkip = true;
       };
     });
     document.getElementById('mutClose').onclick = shut;
-    document.getElementById('mutSell2').onclick = async ()=>{
-      const btn = document.getElementById('mutSell2');
-      btn.disabled = true;
+    const doSell = async ()=>{
+      const btn = document.getElementById('mutSellYes') || document.getElementById('mutSell2');
+      if(btn) btn.disabled = true;
       try{
         const d = await api('POST', `/mutations/${m.id}/sell`);
         if(d.coins != null) state.coins = d.coins;
@@ -7682,8 +7880,28 @@ window.__onlineBootSkip = true;
         shut(); renderCoins(true); openBag('crop');
       }catch(e){
         toastOr(e.message || '卖不出去，稍后再试');
-        btn.disabled = false;
+        if(btn) btn.disabled = false;
       }
+    };
+    /* 第 66 版：评分 ≥ 60 万的异变作物，出售前必须再确认一次 */
+    document.getElementById('mutSell2').onclick = ()=>{
+      if (+m.score >= 600000){
+        const cf = document.getElementById('mutConfirm');
+        const b2 = document.getElementById('mutSell2');
+        if(cf){ cf.hidden = false; if(b2) b2.style.display = 'none'; }
+        else doSell();
+        return;
+      }
+      doSell();
+    };
+    const yes = document.getElementById('mutSellYes');
+    if(yes) yes.onclick = doSell;
+    const cancel = document.getElementById('mutCancel');
+    if(cancel) cancel.onclick = ()=>{
+      const cf = document.getElementById('mutConfirm');
+      const b2 = document.getElementById('mutSell2');
+      if(cf) cf.hidden = true;
+      if(b2) b2.style.display = '';
     };
   }
 
@@ -7793,7 +8011,7 @@ window.__onlineBootSkip = true;
         <b>自动浇水</b>
         <i>作物永远水润</i>
         <em>${AUTO_WATER() ? '已拥有 ×' + (state.tools.autoWater|0) : '道具'}</em>
-        <span class="specialPrice">${AUTO_WATER() ? '已生效' : '活动 / 控制台发放'}</span>
+        <span class="specialPrice">${AUTO_WATER() ? '已生效' : '活动获取'}</span>
       </div>`;
     const body = panel('物业 · 买种子', `<div class="buyGrid">${list}</div>
       <div class="tipBox" id="propTip">当前余额 ${state.coins||0} 灵犀币。点一种种子选数量，一次最多买 99 颗，买下的种子放进背包，去阳台点空花盆就能种。</div>
@@ -7803,7 +8021,7 @@ window.__onlineBootSkip = true;
       el.onclick = ()=>{
         if(el.id === 'buyWaterCell'){
           toast(AUTO_WATER() ? '已拥有自动浇水：所有作物永久保持 100% 水分，也不用再点浇水 🌊'
-                             : '自动浇水是道具，由活动或管理员在控制台发放 🎁');
+                             : '自动浇水是活动道具，参与活动就能获得，拿到后作物永远水润 🎁');
           return;
         }
         const k = el.dataset.k, c = CROPS[k];
@@ -8435,7 +8653,7 @@ window.__onlineBootSkip = true;
     const c2 = (cr && cr[1] && cr[1].crop) || c.crop2 || c.crop || 'cabbage';
     box.innerHTML = `
       <div class="grp">
-        <div class="hCard"><img class="hero" src="${hero}" alt=""></div>
+        <div class="hCard"><div class="rainbow"></div><img class="hero" src="${hero}" alt=""></div>
         <div class="cpot"><img src="${YB.potA||''}" alt=""><img class="plant" src="${MICON[c1]||''}" alt=""></div>
         <div class="cpot"><img src="${YB.potB||''}" alt=""><img class="plant" src="${MICON[c2]||''}" alt=""></div>
       </div>
@@ -8944,6 +9162,7 @@ window.__onlineBootSkip = true;
           <select id="cdMutCrop"><option value="">不发异变</option><option value="cabbage">白菜</option><option value="potato">土豆</option><option value="tomato">番茄</option></select>
           <input id="cdMutScore" type="number" placeholder="指定评分">
           <input id="cdMutCount" type="number" value="1" title="数量"></div>
+        <div class="adRow"><label>自动浇水</label><input id="cdToolW" type="number" value="0" min="0" title="第 66 版：兑换后获得几个自动浇水道具（1 个即永久生效）"></div>
         <div class="adActs"><button data-a="genCode">生成兑换码</button></div>
         <div id="cdOut" class="adOut"></div>
       </div>
@@ -8970,6 +9189,7 @@ window.__onlineBootSkip = true;
           <select id="mlMutCrop"><option value="">不发异变</option><option value="cabbage">白菜</option><option value="potato">土豆</option><option value="tomato">番茄</option></select>
           <input id="mlMutScore" type="number" placeholder="指定评分">
           <input id="mlMutCount" type="number" value="1"></div>
+        <div class="adRow"><label>自动浇水</label><input id="mlToolW" type="number" value="0" min="0" title="第 66 版：邮件附件里附几个自动浇水道具"></div>
         <div class="adActs"><button data-a="sendMail">发送邮件</button></div>
         <div id="mlOut" class="adOut"></div>
       </div>`;
@@ -9187,6 +9407,9 @@ window.__onlineBootSkip = true;
       if (Object.keys(bag).length) reward.bag = bag;
       if (Object.keys(seeds).length) reward.seeds = seeds;
       if (mc){ reward.mut = { crop: mc, score: num(el('cdMutScore').value), scoreMin: 1, scoreMax: 999999, star: 1, count: num(el('cdMutCount').value, 1) }; }
+      // 第 66 版：兑换码也能发自动浇水道具
+      const cw = num(el('cdToolW') ? el('cdToolW').value : 0, 0);
+      if (cw > 0) reward.tools = { autoWater: Math.min(99, Math.round(cw)) };
       if (Object.keys(reward).length) body.reward = reward;
       try{
         const d = await adm('/admin/codes/generate', body);
@@ -9225,7 +9448,10 @@ window.__onlineBootSkip = true;
         coins: num(el('mlCoins').value),
         bag: Object.keys(bag).length ? bag : null,
         seeds: Object.keys(seeds).length ? seeds : null,
-        mut: mc ? { crop: mc, score: num(el('mlMutScore').value), count: num(el('mlMutCount').value, 1) } : null
+        mut: mc ? { crop: mc, score: num(el('mlMutScore').value), count: num(el('mlMutCount').value, 1) } : null,
+        // 第 66 版：邮件附件可带自动浇水道具
+        tools: num(el('mlToolW') ? el('mlToolW').value : 0, 0) > 0
+          ? { autoWater: Math.min(99, Math.round(num(el('mlToolW').value, 0))) } : null
       };
       try{
         const d = await adm('/admin/mail', body);
@@ -9318,6 +9544,7 @@ window.__onlineBootSkip = true;
     if (a.bag) Object.keys(a.bag).forEach(k => { if (a.bag[k]) out.push(`🥬 ${nm[k] || k} ×${a.bag[k]}`); });
     if (a.seeds) Object.keys(a.seeds).forEach(k => { if (a.seeds[k]) out.push(`🌱 ${nm[k] || k}种子 ×${a.seeds[k]}`); });
     if (a.mut) out.push(`💎 ${nm[a.mut.crop] || a.mut.crop}异变 ×${a.mut.count || 1}`);
+    if (a.tools && a.tools.autoWater) out.push(`🌊 自动浇水 ×${a.tools.autoWater}`);
     return out.join(' · ');
   }
 
@@ -9326,7 +9553,8 @@ window.__onlineBootSkip = true;
     if (!box) return;
     if (!list.length){ box.innerHTML = '<div class="mbTip">还没有邮件</div>'; return; }
     box.innerHTML = list.map(m => {
-      const hasAt = !!(m.attach && (m.attach.coins || m.attach.bag || m.attach.seeds || m.attach.mut));
+      const hasAt = !!(m.attach && (m.attach.coins || m.attach.bag || m.attach.seeds || m.attach.mut
+        || (m.attach.tools && m.attach.tools.autoWater)));
       const got = m.claimed;
       const at = attachText(m.attach);
       return `<div class="mbCard">
@@ -9336,7 +9564,8 @@ window.__onlineBootSkip = true;
         ${hasAt ? (got ? '<div class="mbGot">已领取</div>' : `<button class="mbGet" data-id="${esc(m.id)}">领取附件</button>`) : ''}
       </div>`;
     }).join('');
-    const n = list.filter(m => !m.claimed && m.attach && (m.attach.coins || m.attach.bag || m.attach.seeds || m.attach.mut)).length;
+    const n = list.filter(m => !m.claimed && m.attach && (m.attach.coins || m.attach.bag || m.attach.seeds || m.attach.mut
+      || (m.attach.tools && m.attach.tools.autoWater))).length;
     const b = document.getElementById('mailCount');
     if (b){ b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('zero', n === 0); }
   }
@@ -9383,6 +9612,11 @@ window.__onlineBootSkip = true;
         // 领取后金币/背包要立刻在顶栏和背包里可见
         try{
           if (r && typeof r.coins === 'number'){ state.coins = r.coins; renderCoins(true); }
+          if (r && r.tools && r.tools.autoWater > 0){
+            state.tools = state.tools || {};
+            state.tools.autoWater = (state.tools.autoWater | 0) + r.tools.autoWater;
+            try{ toast('自动浇水 ×' + r.tools.autoWater + ' 已到账，作物永远水润 🌊'); }catch(_){}
+          }
           if (typeof window.__lxRefreshMe === 'function') await window.__lxRefreshMe();
         }catch(_){}
       }
