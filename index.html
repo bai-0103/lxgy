@@ -2369,6 +2369,16 @@ window.addEventListener('resize', ()=>{ fitBalconyStage(); });
 
 function show(which){
   view = which;
+  /* 第 67 版：进房间/阳台/展示栏等室内界面时收掉大堂与走廊这一层，
+     否则固定定位的走廊层会盖在房间上面，看起来自己还站在门口 */
+  if(which !== 'floor'){
+    const _fe = document.getElementById('floor');
+    if(_fe) _fe.classList.remove('on');
+  }
+  if(which !== 'hall'){
+    const _he = document.getElementById('hall');
+    if(_he) _he.classList.remove('on');
+  }
   Object.keys(screens).forEach(k=>screens[k].classList.toggle('on', k === which));
   backBtn.hidden = (which === 'lobby' || which === 'room');
   if(which === 'lobby'){ brandTxt.textContent = '灵犀公寓'; }
@@ -2740,14 +2750,40 @@ const CHAT = {
   }
 
   /* ---------- 第 65 版：红点（世界未读 + 私聊未读 + 好友申请） ---------- */
-  const seenKey = ()=> 'lingxi_chatseen_' + (state.uid || 'guest');
+  /* 第 67 版：已读记录的 key 前先拿到登录后的 uid，避免"启动时 uid 还是空 → 写进 guest key，
+     登录后读另一个 key → 已读全丢、红点每次上线重新冒" */
+  const seenUid = ()=>{
+    if (state.uid) return state.uid;
+    try{ return localStorage.getItem('lingxi_uid') || ''; }catch(e){ return ''; }
+  };
+  const seenKey = ()=> 'lingxi_chatseen_' + (seenUid() || 'guest');
+  function seenMigrate(){
+    const u = seenUid(); if (!u) return;
+    const k = 'lingxi_chatseen_' + u, g = 'lingxi_chatseen_guest';
+    try{
+      if (localStorage.getItem(k)) return;            // 这个账号已有自己的记录
+      const raw = localStorage.getItem(g); if (!raw) return;
+      localStorage.setItem(k, raw);                   // 把旧的 guest 记录迁到账号名下
+    }catch(e){}
+  }
   function seenLoad(){
+    seenMigrate();
     try{
       const o = JSON.parse(localStorage.getItem(seenKey()) || '{}') || {};
-      return { world: +o.world || 0, dm: (o.dm && typeof o.dm === 'object') ? o.dm : {} };
+      const dm = (o.dm && typeof o.dm === 'object') ? o.dm : {};
+      // 兼容：账号 key 与本机 guest key 取较大值，防止历史遗留导致已读回退
+      try{
+        const g = JSON.parse(localStorage.getItem('lingxi_chatseen_guest') || '{}') || {};
+        Object.keys(g.dm || {}).forEach(k=>{ dm[k] = Math.max(+dm[k] || 0, +g.dm[k] || 0); });
+      }catch(e2){}
+      return { world: +o.world || 0, dm };
     }catch(e){ return { world: 0, dm: {} }; }
   }
-  function seenSave(){ try{ localStorage.setItem(seenKey(), JSON.stringify(CHAT.seen)); }catch(e){} }
+  function seenSave(){
+    try{ localStorage.setItem(seenKey(), JSON.stringify(CHAT.seen)); }catch(e){}
+    // 同时写一份 guest，登录态切换时不至于丢
+    try{ if(!(localStorage.getItem('lingxi_uid')||'')) localStorage.setItem('lingxi_chatseen_guest', JSON.stringify(CHAT.seen)); }catch(e){}
+  }
 
   function peerUnreadCount(){
     let n = 0;
@@ -2761,8 +2797,11 @@ const CHAT = {
     const base = +CHAT.seen.world || 0;
     return (CHAT.world || []).filter(m => !m.me && (+m.at || 0) > base).length;
   }
+  let badgeSeenUid = null;
   function paintChatBadges(){
-    if (!CHAT.seen) CHAT.seen = seenLoad();
+    const _u = state.uid || '';
+    /* 登录前后 uid 会从空变成真值：换 key 时重新读一次已读，别让看过的私聊重新冒红点 */
+    if (!CHAT.seen || badgeSeenUid !== _u){ CHAT.seen = seenLoad(); badgeSeenUid = _u; }
     /* 第 66 版：红点只算私聊未读；业主群消息不再计入，避免红点一直挂着 */
     CHAT.dmUnread = peerUnreadCount();
     CHAT.unread = CHAT.dmUnread;
@@ -3970,6 +4009,7 @@ function applyState(d, keepVisiting){
   if (d.announce) state.announce = d.announce;
   try{ syncNoticeLive(d.announce); }catch(e){}
   state.uid = d.user.uid;
+  try{ localStorage.setItem('lingxi_uid', state.uid || ''); }catch(e){}
   state.nickname = d.user.nickname;
   state.hasAccount = !!d.user.hasAccount;
   state.hasChar = !!(d.user.hasChar || d.user.nickname && d.user.hasAccount && d.user.avatar);
@@ -5201,7 +5241,7 @@ window.__onlineBootSkip = true;
   #floor .meLayer.walk{animation:none}
   #floor .meLayer canvas{position:relative;z-index:1}
   #floor .meLayer .swd{position:absolute;left:50%;margin-left:-33%;bottom:var(--swoff,6px);width:66%;max-width:none;z-index:3;
-    transform:none;display:none;pointer-events:none;
+    transform:scaleX(var(--fx,1));transform-origin:50% 50%;display:none;pointer-events:none;
     filter:brightness(1.15) saturate(1.15) drop-shadow(0 0 8px rgba(150,205,255,.92)) drop-shadow(0 0 18px rgba(110,170,255,.55))}
   #floor .meLayer.fly .swd{display:block}
   @keyframes lxBreatheF{
@@ -5291,37 +5331,37 @@ window.__onlineBootSkip = true;
 #yard .yChamp .grp::before{content:'';position:absolute;left:50%;bottom:-4px;width:210px;height:70px;
   transform:translateX(-30%);border-radius:50%;pointer-events:none;
   background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,120,200,.2) 40%,rgba(84,200,255,.16) 58%,rgba(255,160,40,0) 76%);
-  animation:champGlow 2.6s ease-in-out infinite}
-@keyframes champGlow{0%,100%{opacity:.55;transform:translateX(-30%) scale(.96)}50%{opacity:.95;transform:translateX(-30%) scale(1.04)}}
+  animation:champGlow 4s ease-in-out infinite}
+@keyframes champGlow{0%,100%{opacity:.68;transform:translateX(-30%) scale(.985)}50%{opacity:.9;transform:translateX(-30%) scale(1.015)}}
 #yard .yChamp .hCard{position:relative}
 #yard .yChamp .hCard::after{content:'';position:absolute;left:50%;top:52%;width:132px;height:184px;
   margin:-92px 0 0 -66px;border-radius:50%;pointer-events:none;
-  border:2px dashed rgba(255,226,150,.75);
-  box-shadow:0 0 16px rgba(255,200,80,.45),0 0 30px rgba(255,180,50,.25) inset;
-  animation:ringPulse 2.8s ease-in-out infinite}
-@keyframes ringPulse{0%,100%{opacity:.65;transform:scale(.97)}50%{opacity:1;transform:scale(1.03)}}
-#yard .yChamp .aura{position:absolute;inset:-14px;pointer-events:none;animation:auraSpin 7s linear infinite}
+  border:1.5px dashed rgba(255,232,170,.5);
+  box-shadow:0 0 14px rgba(255,200,80,.32),0 0 26px rgba(255,180,50,.18) inset;
+  animation:ringPulse 4s ease-in-out infinite}
+@keyframes ringPulse{0%,100%{opacity:.72;transform:scale(.985)}50%{opacity:.95;transform:scale(1.018)}}
+#yard .yChamp .aura{position:absolute;inset:-14px;pointer-events:none;animation:auraSpin 12s linear infinite}
 #yard .yChamp .aura i{position:absolute;font-style:normal;font-size:13px;line-height:1;
-  filter:drop-shadow(0 0 5px rgba(255,206,90,.95));animation:auraTwinkle 1.8s ease-in-out infinite}
+  filter:drop-shadow(0 0 5px rgba(255,206,90,.95));animation:auraTwinkle 4s ease-in-out infinite}
 #yard .yChamp .aura i:nth-child(1){color:#FF9BD2}
 #yard .yChamp .aura i:nth-child(2){color:#9BE8FF}
 #yard .yChamp .aura i:nth-child(3){color:#FFE68A}
 #yard .yChamp .aura i:nth-child(4){color:#B9A6FF}
 /* ===== 第 66 版：榜一人物 + 异变作物 炫彩特效 ===== */
-#yard .yChamp .rainbow{position:absolute;left:50%;top:52%;width:150px;height:196px;margin:-104px 0 0 -75px;
-  border-radius:50%;pointer-events:none;z-index:0;filter:blur(9px);opacity:.62;
+#yard .yChamp .rainbow{position:absolute;left:50%;top:52%;width:142px;height:186px;margin:-97px 0 0 -71px;
+  border-radius:50%;pointer-events:none;z-index:0;filter:blur(6px);opacity:.64;
   background:conic-gradient(from 0deg,#FF5FA2,#FFD34D,#7CF2A2,#54C8FF,#B47BFF,#FF5FA2);
-  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 63%);
-  mask:radial-gradient(circle at 50% 50%,transparent 40%,#000 63%);
-  animation:rbSpin 6.5s linear infinite,rbBreath 2.6s ease-in-out infinite}
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 45%,#000 60%);
+  mask:radial-gradient(circle at 50% 50%,transparent 45%,#000 60%);
+  animation:rbSpin 12s linear infinite,rbBreath 4s ease-in-out infinite}
 @keyframes rbSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
-@keyframes rbBreath{0%,100%{opacity:.42}50%{opacity:.78}}
+@keyframes rbBreath{0%,100%{opacity:.58}50%{opacity:.74}}
 #yard .yChamp .hCard img.hero{position:relative;z-index:1;
   filter:drop-shadow(0 0 5px rgba(255,120,200,.85)) drop-shadow(0 0 12px rgba(120,220,255,.62))
          drop-shadow(0 0 20px rgba(180,130,255,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.4));
-  animation:heroAura 3s ease-in-out infinite}
-@keyframes heroAura{0%,100%{filter:drop-shadow(0 0 5px rgba(255,120,200,.85)) drop-shadow(0 0 12px rgba(120,220,255,.62)) drop-shadow(0 0 20px rgba(180,130,255,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}
-  50%{filter:drop-shadow(0 0 8px rgba(255,214,110,.95)) drop-shadow(0 0 18px rgba(124,242,162,.7)) drop-shadow(0 0 26px rgba(84,200,255,.5)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}}
+  animation:heroAura 4s ease-in-out infinite}
+@keyframes heroAura{0%,100%{filter:drop-shadow(0 0 6px rgba(255,120,200,.8)) drop-shadow(0 0 13px rgba(120,220,255,.6)) drop-shadow(0 0 21px rgba(180,130,255,.42)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+  50%{filter:drop-shadow(0 0 8px rgba(255,190,140,.9)) drop-shadow(0 0 16px rgba(150,220,255,.66)) drop-shadow(0 0 24px rgba(190,150,255,.48)) drop-shadow(0 4px 6px rgba(0,0,0,.4))}}
 /* 作物：背后彩色光轮 + 正面扫光 */
 #yard .yChamp .cpot{isolation:isolate}
 #yard .yChamp .cpot::before{content:'';position:absolute;left:50%;top:46%;width:96px;height:96px;
@@ -5329,22 +5369,22 @@ window.__onlineBootSkip = true;
   background:conic-gradient(from 0deg,#FF5FA2,#FFD34D,#7CF2A2,#54C8FF,#B47BFF,#FF5FA2);
   -webkit-mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 60%);
   mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 60%);
-  animation:rbSpin 5s linear infinite}
+  animation:rbSpin 12s linear infinite,rbBreath 4s ease-in-out infinite}
 #yard .yChamp .cpot img{position:relative;z-index:1}
 #yard .yChamp .cpot img.plant{filter:drop-shadow(0 0 5px rgba(255,150,230,.9)) drop-shadow(0 0 10px rgba(255,220,120,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.3));
-  animation:plantAura 2.2s ease-in-out infinite}
-@keyframes plantAura{0%,100%{filter:drop-shadow(0 0 4px rgba(255,150,230,.8)) drop-shadow(0 0 9px rgba(255,220,120,.6)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}
-  50%{filter:drop-shadow(0 0 7px rgba(124,242,162,.9)) drop-shadow(0 0 14px rgba(84,200,255,.7)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}}
+  animation:plantAura 4s ease-in-out infinite}
+@keyframes plantAura{0%,100%{filter:drop-shadow(0 0 5px rgba(255,170,230,.82)) drop-shadow(0 0 10px rgba(255,220,120,.62)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+  50%{filter:drop-shadow(0 0 7px rgba(170,240,190,.86)) drop-shadow(0 0 13px rgba(160,225,255,.66)) drop-shadow(0 2px 3px rgba(0,0,0,.3))}}
 #yard .yChamp .cpot::after{content:'';position:absolute;inset:-2px;border-radius:10px;pointer-events:none;z-index:2;
   background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);
-  background-size:240% 100%;mix-blend-mode:screen;animation:shineSweep 2.8s linear infinite}
-@keyframes shineSweep{0%{background-position:135% 0}100%{background-position:-35% 0}}
+  background-size:240% 100%;mix-blend-mode:screen;animation:shineSweep 4s ease-in-out infinite}
+@keyframes shineSweep{0%{background-position:130% 0}55%{background-position:-30% 0}100%{background-position:-30% 0}}
 #yard .yChamp .aura i:nth-child(1){left:-6px;top:34%}
-#yard .yChamp .aura i:nth-child(2){right:-8px;top:20%;animation-delay:.45s}
-#yard .yChamp .aura i:nth-child(3){left:16%;top:-8px;animation-delay:.9s}
-#yard .yChamp .aura i:nth-child(4){right:26%;bottom:-6px;animation-delay:1.3s}
-@keyframes auraSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
-@keyframes auraTwinkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+#yard .yChamp .aura i:nth-child(2){right:-8px;top:20%;animation-delay:.6s}
+#yard .yChamp .aura i:nth-child(3){left:16%;top:-8px;animation-delay:1.2s}
+#yard .yChamp .aura i:nth-child(4){right:26%;bottom:-6px;animation-delay:1.8s}
+@keyframes auraSpin{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
+@keyframes auraTwinkle{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1.1)}}
 #yard .yChamp .hCard{width:96px;height:146px}
 #yard .yChamp .hero{width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
@@ -6831,7 +6871,7 @@ window.__onlineBootSkip = true;
         body.style.width = bw + 'px'; body.style.height = bh2 + 'px';
       }
       const fx = p.facing < 0 ? -1 : 1;
-      if(el.__fx !== fx){ el.__fx = fx; body.style.setProperty('--fx', fx); }
+      if(el.__fx !== fx){ el.__fx = fx; body.style.setProperty('--fx', fx); el.style.setProperty('--fx', fx); }
       (el.__tag || (el.__tag = el.querySelector('.tag'))).textContent = p.nickname || '住户';
       /* 第 65 版：别人一走动就是御剑（踩剑悬浮 + 站立帧），不再迈步 */
       const flying = !!p.walking;
@@ -8731,6 +8771,12 @@ window.__onlineBootSkip = true;
     const heroEl = document.getElementById('yHero'); if (heroEl) heroEl.src = YB.hero;
     try{ Y.meName = (document.querySelector('#hMeNm') || {}).textContent || '我'; }catch(e){}
     const nmTag = document.getElementById('ySelfNm'); if (nmTag) nmTag.textContent = Y.meName;
+    /* 第 67 版：进后院时收掉走廊/大堂层，别让"门口的自己"透出来 */
+    try{
+      const _fe = document.getElementById('floor'); if(_fe) _fe.classList.remove('on');
+      const _he = document.getElementById('hall'); if(_he) _he.classList.remove('on');
+      const _jy = document.getElementById('joy'); if(_jy) _jy.style.display = 'none';
+    }catch(e){}
     $('#yard').classList.add('on');
     paintPots(); ensureZombies(); paintZombies();
     Y.rank = loadRank();
@@ -8783,6 +8829,10 @@ window.__onlineBootSkip = true;
     saveRank();
     $('#yard').classList.remove('on');
     $('#yPick').classList.remove('on');
+    /* 第 67 版兜底：从走廊直接进后院时，退出后院不能落到空白页 */
+    const anyScr = ['screenLobby','screenRoom','screenBalcony','screenBoard']
+      .some(id=>{ const el=document.getElementById(id); return el && el.classList.contains('on'); });
+    if(!anyScr){ show(state.user.room ? 'room' : 'lobby'); }
   }
 
   $('#yBack').addEventListener('click', closeYard);
