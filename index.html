@@ -9,6 +9,81 @@
      例：window.LINGXI_API = 'https://你的环境ID.service.tcloudbase.com/api';
      留空 = 纯本地试玩（数据只存在这台手机的浏览器里）。 */
   window.LINGXI_API = 'https://bai-0103-d9gjtzoks7b582a0f-1562365785.ap-shanghai.app.tcloudbase.com/api';
+
+  /* ===== 第 71 版：启动看门狗 =====
+     单文件 1.9MB，弱网/老手机上「下载 + 解析」要几秒，主脚本还没跑完时页面是半成品：
+     按钮点了没反应、自检还会误报「部分功能没加载成功」。这里从第一行就开始接管：
+     1) 立刻盖一层启动遮罩，挡住还没绑事件的按钮，避免「点了没反应」；
+     2) 记录首个 JS 错误，出问题时能直接显示真实原因；
+     3) 主脚本全部跑完后置 __lxReady=true，遮罩才收；此处之前的点击会排队，
+        加载完自动继续，不用再点一次。 */
+  window.__lxT0 = Date.now();
+  window.__lxReady = false;
+  window.__lxErr = null;
+  window.__pendingEnter = false;
+  window.__lxBootMask = function(show, text){
+    var el = document.getElementById('bootMask');
+    if(!show){ if(el){ el.style.opacity = '0'; setTimeout(function(){ if(el && el.parentNode) el.parentNode.removeChild(el); }, 240); } return; }
+    if(!el){
+      el = document.createElement('div');
+      el.id = 'bootMask';
+      el.style.cssText = 'position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;' +
+        'align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#FFF6E6,#F1DCBA 72%);' +
+        'font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#7A5326;font-weight:900;letter-spacing:.5px;' +
+        'transition:opacity .22s';
+      el.innerHTML = '<div style="font-size:30px">🌿</div>' +
+        '<div style="font-size:15px">灵犀公寓</div>' +
+        '<div id="bootTxt" style="font-size:12px;font-weight:700;opacity:.75">正在加载…</div>';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    var t = document.getElementById('bootTxt');
+    if(t && text) t.textContent = text;
+  };
+  window.addEventListener('error', function(e){
+    try{
+      window.__lxErr = (e && (e.message || '')) + (e && e.lineno ? (' @行' + e.lineno) : '');
+    }catch(_){}
+  }, true);
+  window.addEventListener('unhandledrejection', function(e){
+    try{
+      var r = e && e.reason;
+      window.__lxErr = (r && (r.message || r.code)) ? String(r.message || r.code) : String(r);
+    }catch(_){}
+  });
+  /* 还没加载完就点了「进入公寓」→ 记下来，加载完自动进，不再让玩家干瞪眼 */
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    while(t && t !== document.body){
+      if(t.id === 'enterBtn'){
+        if(typeof window.__enterAfterLogin !== 'function'){
+          e.preventDefault(); e.stopPropagation();
+          window.__pendingEnter = true;
+          var b = document.getElementById('bootTxt');
+          if(b) b.textContent = '还在加载时装资源，马上就好…';
+          else window.__lxBootMask(true, '还在加载时装资源，马上就好…');
+        }
+        return;
+      }
+      t = t.parentNode;
+    }
+  }, true);
+  window.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){ if(document.getElementById('bootMask')) window.__lxBootMask(true, '正在加载时装资源…'); }, 3000);
+    setTimeout(function(){ if(document.getElementById('bootMask')) window.__lxBootMask(true, '资源较多，弱网会久一点，别关页面…'); }, 7000);
+    setTimeout(function(){ if(document.getElementById('bootMask')) window.__lxBootMask(true, '还在加载…如果一直停在这里请刷新'); }, 14000);
+    setTimeout(function(){
+      if(window.__lxReady) return;
+      var el = document.getElementById('bootMask');
+      if(!el) return;
+      var t = document.getElementById('bootTxt');
+      if(t){
+        t.innerHTML = '加载超时了<br><span style="opacity:.75;font-weight:700">点这里重试</span>';
+        t.style.pointerEvents = 'auto';
+        t.style.textDecoration = 'underline';
+        t.onclick = function(){ location.reload(); };
+      }
+    }, 20000);
+  });
 </script>
 <link rel="preconnect" href="https://media.doubao.com" crossorigin>
 <link rel="preload" as="image" href="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C8t7b3YrmoC42qx88mIcn9menYb">
@@ -1023,6 +1098,45 @@
 </style>
 </head>
 <body>
+<div id="bootMask" style="position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#FFF6E6,#F1DCBA 72%);font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#7A5326;font-weight:900;letter-spacing:.5px;transition:opacity .22s">
+  <div style="font-size:30px">🌿</div>
+  <div style="font-size:15px">灵犀公寓</div>
+  <div id="bootTxt" style="font-size:12px;font-weight:700;opacity:.75">正在加载…</div>
+</div>
+<!-- 登录门 -->
+<div class="gx on" id="gate">
+  <img class="bgfill" id="gateBgB" alt="">
+  <img class="bgmain" id="gateBg" alt="">
+  <div class="top">
+    <button id="gAcct">账号</button>
+    <button id="gNotice">公告</button>
+    <button id="gSet">设置</button>
+  </div>
+  <div class="mid">
+    <div class="srvBox" id="srvBox">
+      <b id="srvName">心有灵犀</b>
+      <i class="sdot on" id="srvDot"></i>
+      <span class="arrow">选区 ▾</span>
+    </div>
+    <div class="srvList" id="srvList">
+      <div class="srvItem on" data-s="0"><span>心有灵犀</span><i class="sdot on" style="margin-left:auto"></i></div>
+      <div class="srvItem" data-s="1"><span>灵犀一点</span><i class="sdot" style="margin-left:auto"></i></div>
+    </div>
+    <button class="enterBtn" id="enterBtn">进入公寓</button>
+    <div id="enterHint"></div>
+  </div>
+</div>
+
+<!-- 加载 -->
+<div class="gx" id="loading">
+  <img class="bgimg" id="loadBg" alt="">
+  <div class="mask2"></div>
+  <div class="box">
+    <div class="tip">首次加载较慢，请稍等…</div>
+    <div class="track"><div class="fill" id="loadFill"></div></div>
+  </div>
+</div>
+
 <div id="app">
   <header class="hud">
     <button class="back" id="backBtn" hidden>‹</button>
@@ -2979,7 +3093,9 @@ const CHAT = {
   }
 
   let pulling = false;
-  const chatReady = ()=> !!(ONLINE && state && (state.uid || TOKEN));
+  /* 第 71 版：弱网时这段轮询会在「TOKEN/state 还没声明」时就触发（TDZ 报错，控制台一片红，
+     聊天红点也会停摆）。用 try/catch 兜住，没就绪就按未登录处理。 */
+  const chatReady = ()=>{ try{ return !!(ONLINE && state && (state.uid || TOKEN)); }catch(e){ return false; } };
   async function pull(force){
     if (!chatReady()) return;
     if (pulling && !force) return;
@@ -3798,17 +3914,24 @@ async function api(method, path, body){
   const payload = Object.assign({}, (body && typeof body === 'object') ? body : {}, {r: path, m: method});
   if(TOKEN) payload.t = TOKEN;
   let r;
+  /* 第 71 版：请求加超时，弱网别让页面无限转圈 */
+  const ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(_){} }, 15000) : null;
   try{
     r = await fetch(API_BASE, {
       method: 'POST',
       headers: {'content-type':'application/json'},
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
     });
   }catch(err){
-    const e = new Error('浏览器拒绝了这个请求（跨域被拦或网络不通）');
-    e.code = 'CORS_OR_NET';
+    if(tid) clearTimeout(tid);
+    const aborted = (err && (err.name === 'AbortError')) || (ctrl && ctrl.signal && ctrl.signal.aborted);
+    const e = new Error(aborted ? '网络太慢，15 秒没等到服务器回应' : '浏览器拒绝了这个请求（跨域被拦或网络不通）');
+    e.code = aborted ? 'TIMEOUT' : 'CORS_OR_NET';
     throw e;
   }
+  if(tid) clearTimeout(tid);
   let j = null;
   try{ j = await r.json(); }catch(e){
     const err = new Error('接口返回的不是数据（HTTP ' + r.status + '），可能地址写错或被网关拦了');
@@ -4134,8 +4257,29 @@ function runSelfCheck(){
   return r;
 }
 window.__runSelfCheck = runSelfCheck;
-setTimeout(runSelfCheck, 2200);
-setTimeout(()=>{ try{ if(!runSelfCheck().ok) setTimeout(()=>{ if(window.__onlineBoot) window.__onlineBoot({manual:true}).catch(()=>{}); }, 1200); }catch(e){} }, 9000);
+/* 第 71 版：自检不再「2.2 秒一刀切」。
+   单文件 1.9MB，手机上「下载 + 解析」要好几秒，以前这个定时器会在脚本还没跑完时报
+   「模块缺失」，属于误报（还会一直挂红条吓人，玩家以为坏了点不到按钮）。
+   现在：一直等到所有主脚本执行完（__lxReady）再体检；就绪后再给 8 秒补偿时间；
+   体检通过会把红条自动收掉。 */
+(function(){
+  var t0 = Date.now(), done = false;
+  function loop(){
+    if(done) return;
+    var ok = false;
+    try{ ok = selfCheck().ok; }catch(e){ ok = false; }
+    if(ok){ done = true; netBannerHide(); return; }
+    var waited = Date.now() - t0;
+    if(!window.__lxReady && waited < 180000) return setTimeout(loop, 500);   /* 还没加载完，耐心等（最多 3 分钟） */
+    if(waited < (window.__lxReady ? 8000 : 185000)) return setTimeout(loop, 500);
+    done = true;
+    var r = selfCheck();
+    var all = [].concat(r.miss, r.missObj, r.missDom);
+    netBanner(`部分功能没加载成功（${all.join(' / ')}）${window.__lxErr ? '<br><span style="opacity:.85">报错：' + window.__lxErr + '</span>' : ''}
+      <br><span style="opacity:.8;font-size:11px">多数是网速慢没下完，点重试即可；一直这样就截图发我</span>`);
+  }
+  setTimeout(loop, 1500);
+})();
 
 /* 顶部红条：把「点了没反应」变成能看懂的报错 */
 function netBanner(html){
@@ -5627,40 +5771,6 @@ window.__onlineBootSkip = true;
 #mailBox .mbTip{font-size:12px;color:#8f8069;text-align:center;padding:24px 0}
 </style>
 
-<!-- 登录门 -->
-<div class="gx on" id="gate">
-  <img class="bgfill" id="gateBgB" alt="">
-  <img class="bgmain" id="gateBg" alt="">
-  <div class="top">
-    <button id="gAcct">账号</button>
-    <button id="gNotice">公告</button>
-    <button id="gSet">设置</button>
-  </div>
-  <div class="mid">
-    <div class="srvBox" id="srvBox">
-      <b id="srvName">心有灵犀</b>
-      <i class="sdot on" id="srvDot"></i>
-      <span class="arrow">选区 ▾</span>
-    </div>
-    <div class="srvList" id="srvList">
-      <div class="srvItem on" data-s="0"><span>心有灵犀</span><i class="sdot on" style="margin-left:auto"></i></div>
-      <div class="srvItem" data-s="1"><span>灵犀一点</span><i class="sdot" style="margin-left:auto"></i></div>
-    </div>
-    <button class="enterBtn" id="enterBtn">进入公寓</button>
-    <div id="enterHint"></div>
-  </div>
-</div>
-
-<!-- 加载 -->
-<div class="gx" id="loading">
-  <img class="bgimg" id="loadBg" alt="">
-  <div class="mask2"></div>
-  <div class="box">
-    <div class="tip">首次加载较慢，请稍等…</div>
-    <div class="track"><div class="fill" id="loadFill"></div></div>
-  </div>
-</div>
-
 <!-- 创角 -->
 <div class="gx" id="create">
   <img class="bgimg" id="createBg" alt="" style="filter:blur(3px) brightness(.5)">
@@ -5818,7 +5928,8 @@ window.__onlineBootSkip = true;
     <button id="setRedeem">兑换</button>
   </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
-  <div class="sub" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · 心有灵犀</div>
+  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build71 · 心有灵犀</div>
+  <div class="sub" id="verLineApi" style="text-align:center;margin-top:4px;font-size:10px;opacity:.7">后端：检测中…</div>
 </div>
 
 <div class="vpop" id="verPop">
@@ -6612,14 +6723,22 @@ window.__onlineBootSkip = true;
   });
 
   /* 加载动画 */
-  let loadTimer = null;
+  let loadTimer = null, loadGuard = null;
   function startLoading(){
     loading.classList.add('on'); $('#loadFill').style.width = '8%';
     let p = 8; clearInterval(loadTimer);
     loadTimer = setInterval(()=>{ p = Math.min(92, p + Math.random()*11); $('#loadFill').style.width = p+'%'; }, 170);
+    /* 第 71 版：进楼最多等 15 秒，超时就退出来并说明，而不是一直转 */
+    clearTimeout(loadGuard);
+    loadGuard = setTimeout(()=>{
+      if(!loading.classList.contains('on')) return;
+      endLoading();
+      try{ gate.classList.add('on'); gate.style.display = ''; }catch(_){}
+      if(typeof netBanner === 'function') netBanner('进楼超时了（网络或云函数没响应）<br><span style="opacity:.8;font-size:11px">点重试；一直这样就截图发我</span>');
+    }, 15000);
   }
   function endLoading(){
-    clearInterval(loadTimer); $('#loadFill').style.width = '100%';
+    clearInterval(loadTimer); clearTimeout(loadGuard); $('#loadFill').style.width = '100%';
     setTimeout(()=>{ loading.classList.remove('on'); $('#loadFill').style.width = '0'; }, 260);
   }
 
@@ -6686,7 +6805,21 @@ window.__onlineBootSkip = true;
   $('#enterBtn').addEventListener('click', async ()=>{
     if(!TOKEN){ openSheet('#sheetAcct', true); return; }
     startLoading();
-    await enterAfterLogin();
+    try{
+      await enterAfterLogin();
+    }catch(e){
+      /* 第 71 版：任何一步出错都不能把玩家卡在「进楼…」转圈里 */
+      try{ endLoading(); }catch(_){}
+      try{ gate.classList.add('on'); gate.style.display = ''; }catch(_){}
+      var msg = (e && (e.message || e.code)) || '未知错误';
+      if(e && (e.code === 'NO_AUTH' || e.code === 'BAD_TOKEN')){
+        TOKEN = ''; try{ localStorage.removeItem('lingxi_token'); }catch(_){}
+        try{ paintEnterHint(); openSheet('#sheetAcct', true); $('#acTip').textContent = '登录已过期，请重新登录'; }catch(_){}
+        return;
+      }
+      if(typeof netBanner === 'function') netBanner(`进不去：${msg}<br><span style="opacity:.8;font-size:11px">点重试；一直不行就截图发我</span>`);
+      else alert('进不去：' + msg);
+    }
   });
 
   /* ================= 创角 ================= */
@@ -9881,6 +10014,40 @@ window.__onlineBootSkip = true;
   setInterval(refresh, 60000);
 })();
 
+</script>
+
+
+<script>
+/* ===== 第 71 版：全部主脚本执行完毕，收掉启动遮罩 =====
+   放在最后一个脚本块之后，确保所有函数（含 #enterBtn 的点击绑定）都已就位。 */
+(function(){
+  window.__lxReady = true;
+  try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
+  document.documentElement.setAttribute('data-lx-ready', '1');
+  /* 版本自检：设置页显示「前端 build71 · 后端 r31」，一眼看出云函数有没有更新 */
+  setTimeout(function(){
+    var el = document.getElementById('verLineApi');
+    if(!el) return;
+    var p = (typeof api === 'function') ? api('GET', '/health') : Promise.reject(new Error('no api'));
+    p.then(function(d){
+      var b = (d && d.build) || '未知';
+      var okVer = /r3[1-9]/.test(String(b));
+      el.textContent = '前端 build71 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.style.color = okVer ? '' : '#C0392B';
+    }).catch(function(e){
+      el.textContent = '后端连不上：' + ((e && e.message) || '');
+      el.style.color = '#C0392B';
+    });
+  }, 1500);
+  /* 玩家在加载期间点过「进入公寓」→ 自动继续，不用再点一次 */
+  try{
+    if(window.__pendingEnter){
+      window.__pendingEnter = false;
+      var b = document.getElementById('enterBtn');
+      if(b) setTimeout(function(){ b.click(); }, 60);
+    }
+  }catch(e){}
+})();
 </script>
 
 
