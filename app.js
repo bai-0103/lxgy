@@ -6262,15 +6262,9 @@ window.__onlineBootSkip = true;
   function loadRank(){
     let list = null;
     try{ list = JSON.parse(localStorage.getItem(RANK_KEY) || 'null'); }catch(e){}
-    if (!Array.isArray(list) || !list.length){
-      list = [
-        { name:'青禾',  dmg: 268000, npc:true, crop:'tomato' },
-        { name:'阿糯',  dmg: 132400, npc:true, crop:'cabbage' },
-        { name:'小满',  dmg:  88600, npc:true, crop:'potato' },
-        { name:'拾光',  dmg:  43300, npc:true, crop:'cabbage' }
-      ];
-    }
-    return list;
+    /* 第 75 版：后院输出只算真实玩家，不再用 NPC 占位把榜单补齐 */
+    if (!Array.isArray(list)) list = [];
+    return list.filter(r => r && !r.npc);
   }
   function saveRank(){
     try{ localStorage.setItem(RANK_KEY, JSON.stringify(Y.rank.slice(0, 12))); }catch(e){}
@@ -6570,7 +6564,7 @@ window.__onlineBootSkip = true;
     let rows = top.map((r, i) => rankRow(r, i + 1, '')).join('');
     /* 自己没进前五时单独补一行，名次真实，数字跟着战斗实时跳 */
     if (meIdx >= 5) rows += rankRow(list[meIdx], meIdx + 1, ' below');
-    $('#yRankList').innerHTML = rows;
+    $('#yRankList').innerHTML = rows || '<div class="yRankEmpty" style="padding:14px 10px;font-size:12px;opacity:.75;line-height:1.6">还没有人打出伤害，来打第一场，榜上就是你</div>';
     $('#yDmg').textContent = fmt(Y.dmg);
     /* 榜一只认真实玩家：NPC 占位只用来把列表补满，不能抢榜一的位子 */
     const realRows = list.filter(r => !r.npc);
@@ -6596,13 +6590,7 @@ window.__onlineBootSkip = true;
       }));
       const i = rows.findIndex(r => r.me);
       if (i >= 0){ rows[i].name = '我'; } else rows.push(mine);
-      if (rows.length < 5){
-        const npc = [ {name:'青禾',dmg:268000}, {name:'阿糯',dmg:132400}, {name:'小满',dmg:88600}, {name:'拾光',dmg:43300} ];
-        for (const n of npc){
-          if (rows.length >= 5) break;
-          if (!rows.some(r => r.name === n.name)) rows.push({ name:n.name, dmg:n.dmg, npc:true, crop:'tomato', avatar:null, crops:null });
-        }
-      }
+      /* 第 75 版：不再用 NPC（青禾/阿糯/小满/拾光）占位，榜单就是真实玩家输出 */
       if (rankDay === 'today'){
         /* 今天已有累计伤害时，把它并进本场数值，避免一进后院我的输出被清成 0 */
         const srv = +((d && d.myDmg) || 0);
@@ -6644,15 +6632,16 @@ window.__onlineBootSkip = true;
   }
 
   function paintChamp(){
-    const c = Y.champ || { name:'青禾', dmg:0, crop:'tomato' };
+    const c = Y.champ || null;
     const box = $('#yChamp'); if (!box) return;
-    /* 榜一是别人时用他自己的形象（换装后下一次刷新即变），没有形象才退回 NPC 立绘 */
-    const hero = c.me ? (YB.hero || '')
-      : (c.avatar ? cardHeroSrc(c.avatar) : (window.__yardNpcHero || YB.hero || ''));
+    /* 榜一是别人时用他自己的形象（换装后下一次刷新即变）；没有真人上榜时用自己的形象占位并写“还没有人” */
+    const hero = !c ? (YB.hero || '')
+      : (c.me ? (YB.hero || '')
+      : (c.avatar ? cardHeroSrc(c.avatar) : (window.__yardNpcHero || YB.hero || '')));
     /* 两个花盆的作物也按榜一真实上场的异变作物显示 */
     const cr = Array.isArray(c.crops) ? c.crops : null;
-    const c1 = (cr && cr[0] && cr[0].crop) || c.crop || 'tomato';
-    const c2 = (cr && cr[1] && cr[1].crop) || c.crop2 || c.crop || 'cabbage';
+    const c1 = (cr && cr[0] && cr[0].crop) || (c && c.crop) || 'tomato';
+    const c2 = (cr && cr[1] && cr[1].crop) || (c && c.crop2) || (c && c.crop) || 'cabbage';
     /* 第 67 版：不再每次整块重建。粒子元素重建会让动画从头开始（还带延迟 → 一直看不见），
        所以结构只建一次，之后只替换图片和文字 */
     if (!box.querySelector('.grp')){
@@ -6671,7 +6660,8 @@ window.__onlineBootSkip = true;
     if (pots[1]){ setSrc(pots[1].querySelector('img'), YB.potB || ''); setSrc(pots[1].querySelector('img.plant'), MICON[c2] || ''); }
     const plate = box.querySelector('.plate');
     if (plate){
-      const txt = `<b>👑 榜一</b>· ${c.me ? '我' : c.name} · ${fmt(c.dmg)}`;
+      const txt = c ? `<b>👑 榜一</b>· ${c.me ? '我' : c.name} · ${fmt(c.dmg)}`
+                    : '<b>👑 榜一</b>· 还没有人上榜，来打第一场';
       if (plate.innerHTML !== txt) plate.innerHTML = txt;
     }
   }
@@ -7248,8 +7238,11 @@ window.__onlineBootSkip = true;
       </div>
       <div class="adCard">
         <div class="adSub">⚠️ 危险操作</div>
-        <div class="adActs"><button data-a="delAllUsers" class="danger">🗑 删除所有账号与数据</button></div>
-        <div class="adTip">会清空所有玩家、花盆、异变、展示栏、每日输出记录；房间保留但清空成员。此操作不可恢复。</div>
+        <div class="adActs" style="gap:8px;flex-wrap:wrap">
+          <input id="delKey" placeholder="输入 DELETE ALL 解锁按钮" style="flex:1 1 170px;min-width:140px;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#F3E6D3;font-size:12px">
+          <button data-a="delAllUsers" class="danger">🗑 清空服务器玩家数据</button>
+        </div>
+        <div class="adTip">会删除：所有账号与角色、花盆与作物、异变记录、展示栏、后院输出、邮件、好友关系、来访、聊天、流水、公告，以及<b>房间本身</b>（有人再入住会自动重建）。兑换码和系统配置不受影响。此操作不可恢复。</div>
         <div id="delOut" class="adOut"></div>
       </div>
       <div class="adCard">
@@ -7403,11 +7396,28 @@ window.__onlineBootSkip = true;
       return;
     }
     if (a === 'delAllUsers'){
-      if (prompt('这会删除所有玩家与数据，不可恢复。输入 DELETE ALL 确认') !== 'DELETE ALL') return;
+      /* 第 75 版：手机上没有好用的 prompt，改成面板里输入确认词 */
+      const key = (el('delKey') && el('delKey').value || '').trim();
+      if (key !== 'DELETE ALL'){
+        el('delOut').innerHTML = '<span class="err">先把上方输入框填成 DELETE ALL（全大写）再点清空</span>';
+        if (el('delKey')) el('delKey').focus();
+        return;
+      }
+      b.disabled = true;
       try{
         const r = await adm('/admin/users/del-all', {});
-        el('delOut').innerHTML = '<span class="ok">已清空 ' + (r.removed || 0) + ' 条记录</span>';
-      }catch(e){ el('delOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+        const d = r.detail || {};
+        const NAMES = { users:'账号', rooms:'房间', plots:'花盆', mutations:'异变', boards:'展示栏', yarddaily:'后院输出',
+                        mails:'邮件', relations:'好友', visits:'来访', msgs:'聊天', ledger:'流水', broadcasts:'公告' };
+        const rows = Object.keys(d).map(k => (NAMES[k] || k) + ' ' + d[k]).join(' · ');
+        try{ localStorage.removeItem('lingxi_token'); localStorage.removeItem('lingxi_nick'); }catch(e){}
+        el('delOut').innerHTML = '<div class="ok">已清空 ' + (r.removed || 0) + ' 条记录</div>' +
+          '<div style="font-size:11px;opacity:.75;margin-top:4px;line-height:1.6">' + esc(rows) + '</div>' +
+          '<div class="adTip">账号已全部删除（包括当前这个），点下面的按钮回登录门，用新账号重新注册进楼。</div>' +
+          '<button id="delReload" class="ghost" style="margin-top:8px">回到登录门</button>';
+        const rb = document.getElementById('delReload');
+        if (rb) rb.onclick = () => location.reload();
+      }catch(e){ b.disabled = false; el('delOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
       return;
     }
     if (a === 'mailUser'){
@@ -7733,7 +7743,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build74 · 后端 r31」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build75 · 后端 r31」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -7741,7 +7751,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build74 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build75 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
