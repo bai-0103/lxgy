@@ -90,6 +90,11 @@
   }
   .mail .dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;
     background:#E4572E;box-shadow:0 0 0 2px #FFF9EC;}
+  /* 第 65 版：红点带数字（好友申请数） */
+  #waterAllBtn.onAuto{background:linear-gradient(180deg,#E9F8EE,#CBEDDA);color:#2E6B45;box-shadow:0 3px 0 #A9D9BC}
+  .mail .dot.num{width:auto;height:14px;min-width:14px;padding:0 3px;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;
+    font:900 9px/1 inherit;color:#fff;letter-spacing:0;}
   .mail:active{transform:translateY(2px);box-shadow:0 1px 0 #C9A469;}
   @keyframes coinPop{0%{transform:scale(1)}45%{transform:scale(1.13)}100%{transform:scale(1)}}
 
@@ -165,7 +170,11 @@
   .ghud.lobbyMode .ghLoc,.ghud.lobbyMode .ghMap,.ghud.lobbyMode .ghCol{display:none}
   .ghIco2{width:36px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;
     align-items:center;gap:1px;color:#FFF3DA}
-  .ghIco2 i{font-style:normal;font-size:15px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.55)}
+  .ghIco2 i{font-style:normal;font-size:15px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.55);position:relative;display:inline-block}
+  /* 第 65 版：好友申请红点（右侧好友按钮） */
+  .ghIco2 i[data-unread]:not([data-unread=""])::after{content:attr(data-unread);position:absolute;top:-6px;right:-9px;
+    min-width:12px;height:12px;line-height:12px;padding:0 2px;border-radius:7px;background:#FF5A5A;color:#fff;
+    font-weight:900;font-size:8.5px;text-align:center;box-shadow:0 0 0 1.5px rgba(255,249,236,.95)}
   .ghIco2 span{font-weight:800;font-size:8px;font-family:inherit;text-shadow:0 1px 3px rgba(0,0,0,.75)}
   .ghMap{width:104px;height:64px;border-radius:10px;border:1.5px solid rgba(255,217,138,.9);padding:0;
     background-size:cover;background-position:center;overflow:hidden;position:relative;
@@ -1328,6 +1337,8 @@ const POT_W = 11.8;                        // 盆宽（占场景宽）
 
 /* ---------- 3. 状态 ---------- */
 const N = 16;
+/* 第 65 版：自动浇水道具 —— 拥有 1 件以上，作物永远保持 100% 水分，不需要浇水 */
+const AUTO_WATER = ()=> !!(state && state.tools && (+state.tools.autoWater || 0) > 0);
 let state = {
   coins: 100,
   bag: {cabbage:0, potato:0, tomato:0},
@@ -1338,6 +1349,7 @@ let state = {
   mut: [],           // 异变记录 [{k, score, t}]
   user: {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], gangName:'', pots:null, lingxi:false},    // 入住信息
   board: {cabbage:0, potato:0, tomato:0},      // 展示栏上卡片的分数
+  tools: {autoWater:0},                        // 第 65 版：自动浇水等道具
   friends: [],                                 // 好友房号
   friendOut: [],                               // 我发出、等对方同意的申请 {id,due}
   friendIn: [],                                // 别人申请加我 {id,t}
@@ -1468,6 +1480,7 @@ function load(){
       gangName: typeof d.user.gangName === 'string' ? d.user.gangName : '',
       pots: Array.isArray(d.user.pots) ? d.user.pots : null,
       lingxi: !!d.user.lingxi};
+    if(d.tools && typeof d.tools === 'object') state.tools = {autoWater: Math.max(0, Math.round(+d.tools.autoWater || 0))};
     if(d.board) state.board = Object.assign({cabbage:0,potato:0,tomato:0}, d.board);
     if(typeof d.pos === 'string') state.pos = d.pos;
     if(Array.isArray(d.friends)) state.friends = d.friends.filter(x=>typeof x === 'string').slice(0,60);
@@ -1486,12 +1499,13 @@ function load(){
       };
     });
     while(state.plots.length < N) state.plots.push({crop:null,growth:0,moist:0});
+    if(AUTO_WATER()) state.plots.forEach(p=>{ if(p.crop) p.moist = 100; });
     const dt = Math.min(90, Math.max(0,(Date.now() - (d.at||Date.now()))/1000));
     if(dt > 0.5){
       state.plots.forEach(p=>{
         if(!p.crop) return;
         const total = CROPS[p.crop].total;
-        const freeWater = p.buff === 'nowater';
+        const freeWater = p.buff === 'nowater' || AUTO_WATER();
         const grow = freeWater
           ? Math.min(dt, total - p.growth)
           : Math.min(dt, p.moist/100*MOIST_SEC, total - p.growth);
@@ -1511,7 +1525,7 @@ function save(){
   }
   try{
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      coins:state.coins, bag:state.bag, seeds:state.seeds, seed:state.seed, muted:state.muted, mut:state.mut,
+      coins:state.coins, bag:state.bag, seeds:state.seeds, seed:state.seed, muted:state.muted, mut:state.mut, tools:state.tools,
       user:state.user, board:state.board, pos:state.pos, nb:state.nb, friends:state.friends,
       friendOut:state.friendOut, friendIn:state.friendIn, visitors:state.visitors,
       plots:state.plots.map(p=>({crop:p.crop, growth:+p.growth.toFixed(1), moist:+p.moist.toFixed(1)})),
@@ -1690,20 +1704,21 @@ function paintCell(i){
     el.plant = img;
   }
   let cls = 'cell s'+st + (ripe ? ' ripe' : ' growing');
-  if(!ripe && p.moist <= 0.5 && p.buff !== 'nowater') cls += ' thirsty';
+  const autoW = AUTO_WATER();
+  if(!ripe && p.moist <= 0.5 && p.buff !== 'nowater' && !autoW) cls += ' thirsty';
   if(p.stolen && visiting) cls += ' stolen';
   if(p.buff) cls += ' hasbuff';
   if(p.buff === 'nowater') cls += ' nowater';
   if(el._lock){ el._lock = ''; if(el.lock) el.lock.textContent = ''; }
   if(el._cls !== cls){ el._cls = cls; el.root.className = cls; }
-  const needWater = p.buff !== 'nowater' && p.moist <= 0.5;
+  const needWater = p.buff !== 'nowater' && !autoW && p.moist <= 0.5;
   const badgeTxt = visiting
     ? (p.stolen ? '🙈' : (ripe ? '✨' : (needWater ? '💧' : '')))
     : (ripe ? '✓' : (needWater ? '💧' : ''));
   if(el._badge !== badgeTxt){ el._badge = badgeTxt; el.badge.textContent = badgeTxt; }
   const buffIcon = p.buff && BUFFS[p.buff] ? BUFFS[p.buff].icon : '';
   if(el._buff !== buffIcon){ el._buff = buffIcon; if(el.buff) el.buff.textContent = buffIcon; }
-  const w = Math.max(0, Math.min(100, p.moist)) / 100;
+  const w = Math.max(0, Math.min(100, autoW && p.crop ? 100 : p.moist)) / 100;
   if(el._w === undefined || Math.abs(el._w - w) > 0.01){ el._w = w; el.barFill.style.transform = `scaleX(${w.toFixed(3)})`; }
 }
 function paintAll(){ for(let i=0;i<N;i++) paintCell(i); }
@@ -1852,6 +1867,7 @@ function onCell(i, el){
   }
   if(isRipe(p)){ harvest(i, el); return; }
   if(p.buff === 'nowater'){ SFX.no(); toast('这盆有「无需浇水」，自己会长～'); return; }
+  if(AUTO_WATER()){ SFX.no(); toast('已开启自动浇水，作物一直水润，不用手动浇 🌊'); return; }
   if(p.moist > 92){ SFX.no(); toast('它现在还水灵灵的呢～'); return; }
   p.moist = 100;
   paintCell(i); save(); SFX.water(); droplets(el);
@@ -2009,6 +2025,7 @@ function doSteal(){
 /* 一键浇水 / 一键收获 */
 function waterAll(){
   if(ONLINE) return onlineWaterAll();
+  if(AUTO_WATER()){ toast('已开启自动浇水，作物一直水润，不用再浇 🌊'); return; }
   let n = 0;
   for(let i=0;i<N;i++){
     const p = PLOTS[i];
@@ -2205,7 +2222,7 @@ function tick(now){
           const p = PLOTS[i];
           if(!p.crop) continue;
           const total = CROPS[p.crop].total;
-          const freeWater = p.buff === 'nowater';
+          const freeWater = p.buff === 'nowater' || AUTO_WATER();
           if(p.growth >= total || (!freeWater && p.moist <= 0)) continue;
           const grow = freeWater
             ? Math.min(dt2, total - p.growth)
@@ -2231,7 +2248,7 @@ function tick(now){
     if(!p.crop) continue;
     const total = CROPS[p.crop].total;
     if(p.growth >= total) continue;
-    const freeWater = p.buff === 'nowater';
+    const freeWater = p.buff === 'nowater' || AUTO_WATER();
     if(p.moist > 0 || freeWater){
       const grow = Math.min(dt, total - p.growth);
       p.growth += grow;
@@ -2562,6 +2579,7 @@ function bindHud(){
 const CHAT = {
   open: false, ch: 'world', peer: null, peerName: '',
   world: [], dm: [], sys: [], timer: null, lastKey: '', unread: 0,
+  peers: [], dmUnread: 0, seen: null,   // 第 65 版：私聊未读红点
   /* 第 28 版：业主群 / 系统只在本次打开网页期间显示，重开网页就从空开始；
      私聊按好友存到本机 localStorage，换设备不同步 */
   boot: Math.floor(Date.now()/1000)
@@ -2669,6 +2687,9 @@ const CHAT = {
     font-weight:800;font-size:12.5px;font-family:inherit;color:#333;text-align:left}
   .csPick button .pk{flex:1 1 auto}
   .csPick button span.r{font-weight:700;font-size:10.5px;font-family:inherit;color:#999}
+  /* 第 65 版：私聊未读角标 */
+  .csPick button .csUn{flex:none;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+    background:#FF5A5A;color:#fff;font:900 9.5px/16px inherit;text-align:center}
   `;
   document.head.appendChild(st);
 
@@ -2707,8 +2728,66 @@ const CHAT = {
     let html = list.length ? list.map(headLine).join('')
       : '<div class="cbEmpty">聊天频道还很安静，点这里说第一句</div>';
     const el = $c('cbList'); if(el) el.innerHTML = html;
+    paintChatBadges();
+  }
+
+  /* ---------- 第 65 版：红点（世界未读 + 私聊未读 + 好友申请） ---------- */
+  const seenKey = ()=> 'lingxi_chatseen_' + (state.uid || 'guest');
+  function seenLoad(){
+    try{
+      const o = JSON.parse(localStorage.getItem(seenKey()) || '{}') || {};
+      return { world: +o.world || 0, dm: (o.dm && typeof o.dm === 'object') ? o.dm : {} };
+    }catch(e){ return { world: 0, dm: {} }; }
+  }
+  function seenSave(){ try{ localStorage.setItem(seenKey(), JSON.stringify(CHAT.seen)); }catch(e){} }
+
+  function peerUnreadCount(){
+    let n = 0;
+    (CHAT.peers || []).forEach(p=>{
+      const seen = +((CHAT.seen.dm || {})[p.peer]) || 0;
+      if ((+p.n || 0) > seen) n += (+p.n || 0) - seen;
+    });
+    return n;
+  }
+  function worldUnreadCount(){
+    const base = +CHAT.seen.world || 0;
+    return (CHAT.world || []).filter(m => !m.me && (+m.at || 0) > base).length;
+  }
+  function paintChatBadges(){
+    if (!CHAT.seen) CHAT.seen = seenLoad();
+    CHAT.dmUnread = peerUnreadCount();
+    CHAT.unread = CHAT.dmUnread + worldUnreadCount();
     const dot = document.querySelector('.ghIco[data-h="chat"] i');
     if (dot) dot.setAttribute('data-unread', CHAT.unread > 0 ? String(Math.min(CHAT.unread, 9)) : '');
+    const tip = document.getElementById('cbTip');
+    if (tip){
+      tip.textContent = String(Math.min(CHAT.unread, 99));
+      tip.style.display = CHAT.unread ? 'block' : 'none';
+    }
+  }
+  window.__chatBadges = paintChatBadges;
+
+  async function pollPeers(){
+    if (!chatReady() || document.hidden) return;
+    try{
+      const d = await api('GET', '/chat/peers');
+      CHAT.peers = d.list || [];
+      paintChatBadges();
+    }catch(e){ /* 静默 */ }
+  }
+  window.__chatPeers = ()=> pollPeers();
+
+  function markSeen(ch){
+    if (!CHAT.seen) CHAT.seen = seenLoad();
+    if (ch === 'world'){
+      CHAT.seen.world = Math.floor(Date.now()/1000);
+    } else if (ch === 'dm' && CHAT.peer){
+      const it = (CHAT.peers || []).find(p => p.peer === CHAT.peer);
+      const cur = +((CHAT.seen.dm || {})[CHAT.peer]) || 0;
+      const n = it ? (+it.n || 0) : cur;
+      CHAT.seen.dm[CHAT.peer] = Math.max(cur, n);
+    }
+    seenSave(); paintChatBadges();
   }
 
   function timeText(at){
@@ -2831,12 +2910,21 @@ const CHAT = {
       const d = await api('GET', '/friends');
       const fr = d.friends || [];
       if (!fr.length){ box.innerHTML = '<div class="csEmpty">还没有好友，先去给别人发好友申请吧</div>'; return; }
-      box.innerHTML = fr.map(f => '<button data-uid="' + escapeHtml(f.uid) + '" data-nick="' + escapeHtml(f.nickname || '住户') + '">'
-        + '<span class="pk">' + escapeHtml(f.nickname || '住户') + '</span>'
-        + '<span class="r">' + escapeHtml(f.room || '') + '</span></button>').join('');
+      if (!CHAT.seen) CHAT.seen = seenLoad();
+      box.innerHTML = fr.map(f => {
+        const it = (CHAT.peers || []).find(p => p.peer === f.uid);
+        const seen = +((CHAT.seen.dm || {})[f.uid]) || 0;
+        const un = it ? Math.max(0, (+it.n || 0) - seen) : 0;
+        return '<button data-uid="' + escapeHtml(f.uid) + '" data-nick="' + escapeHtml(f.nickname || '住户') + '">'
+          + '<span class="pk">' + escapeHtml(f.nickname || '住户') + '</span>'
+          + '<span class="r">' + escapeHtml(f.room || '') + '</span>'
+          + (un ? '<span class="csUn">' + (un > 99 ? '99+' : un) + '</span>' : '')
+          + '</button>';
+      }).join('');
       box.querySelectorAll('button').forEach(b => b.onclick = ()=>{
         CHAT.peer = b.dataset.uid; CHAT.peerName = b.dataset.nick;
         CHAT.dm = mergeDm(CHAT.peer, []); paintMsgs(); pull(true);
+        markSeen('dm');
       });
     }catch(e){ box.innerHTML = '<div class="csEmpty">好友列表没拉到：' + escapeHtml(e.message || '') + '</div>'; }
   }
@@ -2852,11 +2940,13 @@ const CHAT = {
         const d = await api('GET', '/chat/list', { q: { ch: 'world' } });
         CHAT.world = (d.list || []).filter(m => (m.at || 0) >= CHAT.boot);
         paintBar();
+        if (CHAT.open && CHAT.ch === 'world') markSeen('world');
       }
       if (CHAT.open && CHAT.ch === 'dm' && CHAT.peer){
         const d = await api('GET', '/chat/list', { q: { ch: 'dm', peer: CHAT.peer } });
         CHAT.dm = mergeDm(CHAT.peer, d.list || []);
         dmSave(CHAT.peer, CHAT.dm);
+        markSeen('dm');            // 正看着这个私聊，算已读
       }
       if (CHAT.open && CHAT.ch === 'system'){
         const d = await api('GET', '/chat/list', { q: { ch: 'system' } });
@@ -2876,8 +2966,8 @@ const CHAT = {
     if (!chatReady()){ toast('聊天要登录账号后才能用'); return; }
     CHAT.open = true;
     scr.classList.add('on');
-    CHAT.unread = 0;
-    const tip = $c('cbTip'); if (tip) tip.style.display = 'none';
+    if (!CHAT.seen) CHAT.seen = seenLoad();
+    markSeen(CHAT.ch);
     paintMsgs();
     pull(true);
     if (CHAT.timer) clearInterval(CHAT.timer);
@@ -2892,6 +2982,24 @@ const CHAT = {
   }
 
   window.__openChat = openChat;
+  /* 第 65 版：红点轮询（可见时才跑，省电省流量） */
+  function bootRedDots(){
+    if (!CHAT.seen) CHAT.seen = seenLoad();
+    pollPeers();
+    if (!bootRedDots.t1) bootRedDots.t1 = setInterval(()=>{ if(!document.hidden) pollPeers(); }, 12000);
+    if (!bootRedDots.t2) bootRedDots.t2 = setInterval(()=>{
+      if (document.hidden) return;
+      if (!CHAT.open) pull(true);
+    }, 15000);
+    if (!bootRedDots.t3) bootRedDots.t3 = setInterval(()=>{
+      if (document.hidden) return;
+      if (typeof loadFriendData === 'function' && chatReady()) loadFriendData().catch(()=>{});
+    }, 20000);
+  }
+  window.__bootRedDots = bootRedDots;
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) bootRedDots(); });
+  setTimeout(bootRedDots, 1500);
+
   window.__openDm = (uid, nick)=>{
     if (!chatReady()){ try{ toast('聊天要登录账号后才能用'); }catch(e){} return; }
     CHAT.ch = 'dm'; CHAT.peer = uid; CHAT.peerName = nick || '住户';
@@ -3282,7 +3390,15 @@ function maybeVisitor(){
 function renderFriendDot(){
   const dot = document.getElementById('friendDot');
   if(!dot) return;
-  dot.hidden = !(state.friendIn||[]).length;
+  /* 第 65 版：好友申请红点带数量（在线用后端返回的 incoming） */
+  let n = (state.friendIn||[]).length;
+  try{ if(ONLINE && typeof friendData !== 'undefined' && friendData && friendData.incoming) n = friendData.incoming.length; }catch(e){}
+  const side = document.querySelector('.ghIco2[data-h="friend"] i');
+  const txt = n ? String(Math.min(n, 9)) : '';
+  if(side && side.getAttribute('data-unread') !== txt) side.setAttribute('data-unread', txt);
+  if(!n){ dot.hidden = true; dot.textContent = ''; dot.classList.remove('num'); return; }
+  dot.hidden = false; dot.classList.add('num');
+  if(dot.textContent !== txt) dot.textContent = txt;
 }
 function renderFriends(){
   if(ONLINE) return onlineFriends();
@@ -3443,6 +3559,15 @@ function leaveVisit(){
 load(); PLOTS = state.plots; buildCells(); buildSeeds(); paintAll(); renderCoins(false); renderBag();
 document.getElementById('marketBtn').addEventListener('click', ()=>{ if(window.__openBag) window.__openBag(); else openSheet(); });
 document.getElementById('waterAllBtn').addEventListener('click', waterAll);
+/* 第 65 版：有自动浇水道具时，浇水按钮直接显示已自动，表明不用再浇 */
+function paintAutoWaterBtn(){
+  const b = document.getElementById('waterAllBtn'); if(!b) return;
+  const on = AUTO_WATER();
+  const txt = on ? '🌊 已自动浇水' : '💧 一键浇水';
+  if(b.textContent !== txt) b.textContent = txt;
+  b.classList.toggle('onAuto', on);
+}
+window.__paintAutoWater = paintAutoWaterBtn;
 /* 阳台一键浇水/收获左侧的「星级合成」 */
 document.getElementById('fuseBtn').addEventListener('click', ()=>{
   if (window.__openFuse) window.__openFuse();
@@ -3454,6 +3579,10 @@ document.getElementById('yardBtn').addEventListener('click', ()=>{
   else toast('后院还没准备好');
 });
 document.getElementById('autoWaterBtn').addEventListener('click', ()=>{
+  if(AUTO_WATER()){
+    toast('已开启自动浇水：所有作物永久 100% 水分，缺水按钮也不会出现 🌊');
+    return;
+  }
   if(typeof window.__openProperty === 'function') window.__openProperty();
   else toast('物业没准备好');
 });
@@ -3858,11 +3987,14 @@ function applyState(d, keepVisiting){
   }else{
     state.user = {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], applicantIds:[]};
   }
+  state.tools = { autoWater: Math.max(0, Math.round(+((d.user && d.user.tools && d.user.tools.autoWater) || 0))) };
   state.plots = toLocalPlots(d.plots);
+  if(AUTO_WATER()) state.plots.forEach(p=>{ if(p.crop) p.moist = 100; });   // 自动浇水：水分常满
   if(!keepVisiting) PLOTS = state.plots;
   renderCoins(false); renderBag(); renderSeeds();
   if(typeof renderAccBtn === 'function') renderAccBtn();
   if(view === 'room') renderRoom();
+  try{ if(typeof paintAutoWaterBtn === 'function') paintAutoWaterBtn(); }catch(e){}
 }
 
 /* ---------- 启动 ---------- */
@@ -3923,6 +4055,34 @@ async function onlineBoot(opts){
 }
 window.__onlineBoot = onlineBoot;
 
+/* ================= 第 65 版：启动自检 =================
+   一处 JS 报错就可能让某个按钮变成「点了没反应」，这里在启动后主动体检一遍，
+   发现缺模块就明确写出来，而不是让玩家猜。 */
+function selfCheck(){
+  const must = ['__openYard','__openFuse','__openBag','__openProperty','__openChat','__openAdmin','__repaintChamp'];
+  const miss = must.filter(k => typeof window[k] !== 'function');
+  const missObj = [];
+  if(!window.__lxChar) missObj.push('__lxChar');
+  if(typeof CROPS !== 'object' || !CROPS) missObj.push('CROPS');
+  const doms = ['hall','floor','yard','screenBalcony','screenRoom'];
+  const missDom = doms.filter(id => !document.getElementById(id));
+  const ok = !miss.length && !missObj.length && !missDom.length;
+  if(!ok) console.warn('[灵犀自检] 缺少模块：', miss, missObj, missDom);
+  return { ok, miss, missObj, missDom };
+}
+window.__selfCheck = selfCheck;
+function runSelfCheck(){
+  const r = selfCheck();
+  if(!r.ok){
+    const all = [...r.miss, ...r.missObj, ...r.missDom];
+    netBanner(`部分功能没加载成功（${all.join(' / ')}），请刷新页面；一直这样的话把这张截图发给我`);
+  }
+  return r;
+}
+window.__runSelfCheck = runSelfCheck;
+setTimeout(runSelfCheck, 2200);
+setTimeout(()=>{ try{ if(!runSelfCheck().ok) setTimeout(()=>{ if(window.__onlineBoot) window.__onlineBoot({manual:true}).catch(()=>{}); }, 1200); }catch(e){} }, 9000);
+
 /* 顶部红条：把「点了没反应」变成能看懂的报错 */
 function netBanner(html){
   let el = document.getElementById('netBanner');
@@ -3972,6 +4132,7 @@ async function onlineCell(i, el){
   if(!p.crop) body = {type:'plant', crop: state.seed};
   else if(isRipe(p)) body = {type:'harvest'};
   else{
+    if(AUTO_WATER()){ toast('已开启自动浇水，作物一直水润，不用手动浇 🌊'); return; }
     if((+p.moist || 0) >= 95){
       SFX.no();
       return toast(`水分还足着（${Math.round(p.moist)}%），等它自己长大就行 💧`);
@@ -4906,6 +5067,8 @@ window.__onlineBootSkip = true;
   .pNode.fly .pbody::after{opacity:.28}
   .pNode.fly .swd{display:block}
   .pNode.fly .pbody{animation:none}
+  /* 第 65 版：别人御剑时整体浮起来（原来只有剑，人还踩在地上） */
+  .pNode.fly{transform:translate(-50%,calc(-100% - 22px))}
   .pNode .tag{transform:translateY(var(--flyh,0px));margin-top:-4px;font-weight:800;font-size:10.5px;font-family:inherit;color:#FFF3DA;background:rgba(30,18,8,.65);
     border-radius:999px;padding:2px 7px;display:inline-block;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .topBar{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;
@@ -6521,14 +6684,19 @@ window.__onlineBootSkip = true;
       if(!el){
         el = document.createElement('div');
         el.className = 'pNode'; el.dataset.uid = p.uid;
-        el.innerHTML = '<div class="pbody"><canvas></canvas></div><div class="tag"></div>';
+        /* 第 65 版：别人脚下也要有飞剑 */
+        el.innerHTML = '<div class="pbody"><canvas></canvas></div><img class="swd" alt=""><div class="tag"></div>';
+        const sw = (window.LINGXI_SWORDS || [])[0];
+        if(sw && sw.src) el.querySelector('.swd').src = sw.src;
         layer.appendChild(el);
+        el.__body = el.querySelector('.pbody');
+        el.__tag = el.querySelector('.tag');
       }
       const sc = depthScale(p.y);
       const av = Object.assign({hair:1, face:1, color:'natural', topStyle:0, bottomStyle:0, shoeStyle:0}, p.avatar||{});
       pNodeSmooth(el, p.x/10, p.y/10, !!p.walking);
       el.style.zIndex = Math.round(p.y) + 300;
-      const body = el.querySelector('.pbody');
+      const body = el.__body || (el.__body = el.querySelector('.pbody'));
       const k2 = avKey(av);
       if(body.dataset.src !== k2){ body.dataset.src = k2; setBodyAvatar(body, av, body.__f|0); }
       const hs2 = bodyHScale(av);
@@ -6536,9 +6704,21 @@ window.__onlineBootSkip = true;
       body.style.width = bw + 'px';
       body.style.height = Math.round(BODY_H*sc*HALL_BOOST*hs2) + 'px';
       body.style.setProperty('--fx', p.facing < 0 ? -1 : 1);
-      el.querySelector('.tag').textContent = p.nickname || '住户';
-      el.classList.toggle('walk', !!p.walking);
-      walkTick(body, !!p.walking, bw);   // 别人走动时脚上要有迈步动画
+      (el.__tag || (el.__tag = el.querySelector('.tag'))).textContent = p.nickname || '住户';
+      /* 第 65 版：别人一走动就是御剑（踩剑悬浮 + 站立帧），不再迈步 */
+      const flying = !!p.walking;
+      el.classList.toggle('walk', false);
+      el.classList.toggle('fly', flying);
+      walkTick(body, false, bw);
+      if(flying || el.__wasFly){
+        const nh0 = BODY_H*sc*HALL_BOOST*hs2;
+        const footH0 = Math.max(0, 1 - nodeFootRatio(body, av)) * nh0;
+        const swdH0 = 0.168 * (bw * 0.70);
+        el.style.setProperty('--swoff', Math.max(0, footH0 - swdH0 + 20).toFixed(1) + 'px');
+        el.style.setProperty('--shb', Math.max(0, footH0 - swdH0 + 11).toFixed(1) + 'px');
+      }
+      el.style.setProperty('--flyh', flying ? '24px' : '0px');
+      el.__wasFly = flying;
     });
     layer.querySelectorAll('.pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
   }
@@ -6727,10 +6907,23 @@ window.__onlineBootSkip = true;
   function startPresence(zone){
     H.zone = zone;
     clearInterval(H.timer);
+    let lastIdle = 0;
     const tick = async ()=>{
+      if(document.hidden) return;   // 第 65 版：切后台不发心跳，回来立刻补一次
+      /* 在房间 / 阳台 / 后院时没人看你走位，心跳降到 3 秒一次，省流量也更顺 */
+      const onWalkMap = hall.classList.contains('on') || floorS.classList.contains('on');
+      if(!onWalkMap){
+        const nowT = Date.now();
+        if(nowT - lastIdle < 3000) return;
+        lastIdle = nowT;
+      }
       try{
+        /* 第 65 版：走廊里用「第几扇门 + 站在多深」当坐标，别人才能在你屏幕上走到正确位置 */
+        const onFloor = String(H.zone).indexOf('floor') === 0;
+        const px = onFloor ? Math.round(Math.max(0, Math.min(15, F.x)) / 15 * 1000) : Math.round(H.x);
+        const py = onFloor ? Math.round(Math.max(0, Math.min(1, F.y)) * 1000) : Math.round(H.y);
         const d = await api('POST','/presence', {
-          zone: H.zone, x: Math.round(H.x), y: Math.round(H.y),
+          zone: H.zone, x: px, y: py,
           facing: H.facing, walking: H.walking, roomNo: H.roomNo,
           /* 外观一起带上：别人换装后自己这边能立刻看到 */
           /* 只发服务端已经确认的外观，避免本地默认时装把别人刚换的衣服盖回去 */
@@ -6752,6 +6945,7 @@ window.__onlineBootSkip = true;
         const map = {}; (d.players||[]).forEach(p=>{ if(p.uid !== state.uid) map[p.uid]=p; });  // 别把自己也画成幽灵
         H.others = map;
         if(hall.classList.contains('on')) renderOthers();
+        else if(floorS.classList.contains('on')) renderFloorOthers();
       }catch(e){}
     };
     window.__presenceNow = tick;
@@ -6956,6 +7150,64 @@ window.__onlineBootSkip = true;
     $$('#floorStrip .door').forEach(d=> d.classList.toggle('near', +d.dataset.i === near));
     $('#floorLoc').textContent = `${F.floor}F · ${roomNoOf(F.floor, near)}`;
   }
+
+  /* ---------- 第 65 版：走廊里的其他玩家（踩着飞剑、实时位置） ---------- */
+  function renderFloorOthers(){
+    if(!floorS.classList.contains('on')) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const ox = Math.round(vw/2 - (F.x*F.step + F.step*0.504));
+    const footTop = F.footTop || vh*0.4, footBot = F.footBot || (vh-40);
+    const seen = new Set();
+    const meAv = state.avatar || {};
+    Object.values(H.others || {}).forEach(p=>{
+      if(!p) return;
+      seen.add(p.uid);
+      let el = document.querySelector(`#floor > .pNode[data-uid="${p.uid}"]`);
+      if(!el){
+        el = document.createElement('div');
+        el.className = 'pNode';
+        el.dataset.uid = p.uid;
+        el.innerHTML = '<div class="pbody"><canvas></canvas></div><img class="swd" alt=""><div class="tag"></div>';
+        const sw = (window.LINGXI_SWORDS || [])[0];
+        if(sw && sw.src) el.querySelector('.swd').src = sw.src;
+        document.getElementById('floor').appendChild(el);
+        el.__body = el.querySelector('.pbody');
+        el.__tag = el.querySelector('.tag');
+      }
+      const gx = Math.max(0, Math.min(15, (+p.x || 0)/1000*15));
+      const gy = Math.max(0, Math.min(1, (+p.y || 0)/1000));
+      const px = ox + gx*F.step + F.step*0.504;
+      const footY = Math.round(footTop + (footBot - footTop)*gy);
+      el.style.left = px + 'px';
+      el.style.top = footY + 'px';
+      el.style.transition = p.walking ? 'left 1s linear, top .9s linear' : 'left .5s ease-out, top .4s ease-out';
+      el.style.zIndex = Math.round(footY);
+      const av = Object.assign({hair:1, face:1, color:'natural', topStyle:0, bottomStyle:0, shoeStyle:0}, p.avatar || {});
+      const body = el.__body || (el.__body = el.querySelector('.pbody'));
+      const k2 = avKey(av);
+      if(body.dataset.src !== k2){ body.dataset.src = k2; setBodyAvatar(body, av, body.__f|0); }
+      const fsc = 0.88 + 0.12*gy;
+      const hs = bodyHScale(av);
+      const bw = Math.round(116*hs*fsc), bh = Math.round(190*hs*fsc);
+      el.style.width = bw + 'px';
+      body.style.width = bw + 'px';
+      body.style.height = bh + 'px';
+      body.style.setProperty('--fx', p.facing < 0 ? -1 : 1);
+      (el.__tag || (el.__tag = el.querySelector('.tag'))).textContent = p.nickname || '住户';
+      el.classList.remove('walk');
+      el.classList.toggle('fly', !!p.walking);
+      walkTick(body, false, bw);
+      {
+        const footH = Math.max(0, 1 - footRatio(av)) * bh;
+        const swdH = 0.168 * (bw * 0.70);
+        el.style.setProperty('--swoff', Math.max(0, footH - swdH + 20).toFixed(1) + 'px');
+        el.style.setProperty('--shb', Math.max(0, footH - swdH + 11).toFixed(1) + 'px');
+      }
+      el.style.setProperty('--flyh', p.walking ? '24px' : '0px');
+    });
+    document.querySelectorAll('#floor > .pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
+  }
+  window.__repaintFloorOthers = ()=>{ try{ renderFloorOthers(); }catch(e){} };
 
   /* 走廊：走到自家门口自动弹「回家 / 装饰门口」（走开再回来会再弹一次） */
   let doorAutoArmed = false;
@@ -7539,9 +7791,9 @@ window.__onlineBootSkip = true;
       + `<div class="buyCell waterCell" id="buyWaterCell">
         <div class="ic">🚿</div>
         <b>自动浇水</b>
-        <i>全自动</i>
-        <em class="oldPrice">￥6</em>
-        <span class="specialPrice">特别价 ￥2.99</span>
+        <i>作物永远水润</i>
+        <em>${AUTO_WATER() ? '已拥有 ×' + (state.tools.autoWater|0) : '道具'}</em>
+        <span class="specialPrice">${AUTO_WATER() ? '已生效' : '活动 / 控制台发放'}</span>
       </div>`;
     const body = panel('物业 · 买种子', `<div class="buyGrid">${list}</div>
       <div class="tipBox" id="propTip">当前余额 ${state.coins||0} 灵犀币。点一种种子选数量，一次最多买 99 颗，买下的种子放进背包，去阳台点空花盆就能种。</div>
@@ -7549,7 +7801,11 @@ window.__onlineBootSkip = true;
       '种子买进背包，随时能种');
     $$('#sheetPanel .buyCell').forEach(el=>{
       el.onclick = ()=>{
-        if(el.id === 'buyWaterCell'){ toast('自动浇水马上上架，敬请期待'); return; }
+        if(el.id === 'buyWaterCell'){
+          toast(AUTO_WATER() ? '已拥有自动浇水：所有作物永久保持 100% 水分，也不用再点浇水 🌊'
+                             : '自动浇水是道具，由活动或管理员在控制台发放 🎁');
+          return;
+        }
         const k = el.dataset.k, c = CROPS[k];
         $('#propTip').textContent = `${c.name}种子 ${c.seed} 币/颗，挑个数量：`;
         const qty = [1,10,50,99];
@@ -7737,10 +7993,11 @@ window.__onlineBootSkip = true;
   const YB = window.LINGXI_YARD_ASSETS || {};
   const ICON  = { cabbage: YB.i_cabbage, potato: YB.i_potato, tomato: YB.i_tomato };
   const MICON = { cabbage: YB.i_mjade,   potato: YB.i_mcrystal, tomato: YB.i_mflame };
-  window.__lxIcons = MICON;
-  window.__lxMutNames = MNAME;
   const CNAME = { cabbage:'白菜', potato:'土豆', tomato:'番茄' };
   const MNAME = { cabbage:'翡翠白菜', potato:'水晶土豆', tomato:'烈焰番茄' };
+  /* 导出给顶层（资料卡 / 属性弹窗）用，必须放在 const 声明之后，否则 TDZ 报错会让整个后院模块失效 */
+  window.__lxIcons = MICON;
+  window.__lxMutNames = MNAME;
   const SKILLNAME = { cabbage:'阳光普照', potato:'坚固防御', tomato:'烈焰火球' };
   const SPECIAL = { cabbage:'生命回流', potato:'荆棘壁垒', tomato:'末日审判' };
 
@@ -8589,6 +8846,8 @@ window.__onlineBootSkip = true;
         <div class="adRow"><label>灵犀币</label><input id="adCoins" type="number" value="${num(u.coins)}"></div>
         <div class="adRow"><label>VIP 成长值</label><input id="adGrowth" type="number" value="${num(u.growth)}">
           <span class="adTip" style="margin:0;padding:0 4px">${u.vip ? ('当前 ' + (u.vip.name || '无 VIP') + ' · 下一档 ' + (u.vip.next || '-')) : '当前 无 VIP'}</span></div>
+        <div class="adRow"><label>自动浇水</label><input id="adToolW" type="number" value="${(u.tools && u.tools.autoWater) || 0}">
+          <span class="adTip" style="margin:0;padding:0 4px">${(u.tools && u.tools.autoWater) ? '已拥有 ×' + u.tools.autoWater + ' · 作物永远水润' : '未拥有'}</span></div>
         <div class="adRow"><label>白菜</label><input id="adBagC" type="number" value="${c(u.bag,'cabbage')}"><label>种子</label><input id="adSeedC" type="number" value="${c(u.seeds,'cabbage')}"></div>
         <div class="adRow"><label>土豆</label><input id="adBagP" type="number" value="${c(u.bag,'potato')}"><label>种子</label><input id="adSeedP" type="number" value="${c(u.seeds,'potato')}"></div>
         <div class="adRow"><label>番茄</label><input id="adBagT" type="number" value="${c(u.bag,'tomato')}"><label>种子</label><input id="adSeedT" type="number" value="${c(u.seeds,'tomato')}"></div>
@@ -8614,6 +8873,14 @@ window.__onlineBootSkip = true;
           <select id="adMutStar"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
           <button data-a="grantMut">发放</button>
         </div>
+      </div>
+      <div class="adCard">
+        <div class="adSub">发放道具</div>
+        <div class="adRow">
+          <label>自动浇水</label><input id="adGiveWater" type="number" value="1" min="1">
+          <button data-a="grantWater">发放</button>
+        </div>
+        <div class="adTip">拥有后该玩家所有作物永久保持 100% 水分，不会出现缺水按钮，也不用再手动浇水。</div>
       </div>
       <div class="adCard"><div class="adSub">他拥有的异变（${u.mutations.length}）</div>
         <div class="adList">${u.mutations.slice(0, 40).map(m => `<div class="adItem"><b>${esc(m.crop)}</b><span>${num(m.score)} · ${'★'.repeat(m.star || 1)}</span></div>`).join('') || '<div class="adTip">还没有</div>'}</div>
@@ -8792,6 +9059,7 @@ window.__onlineBootSkip = true;
           nickname: el('adNick').value.trim(),
           coins: num(el('adCoins').value),
           growth: num(el('adGrowth').value),
+          tools: { autoWater: num(el('adToolW').value) },
           bag: { cabbage: num(el('adBagC').value), potato: num(el('adBagP').value), tomato: num(el('adBagT').value) },
           seeds: { cabbage: num(el('adSeedC').value), potato: num(el('adSeedP').value), tomato: num(el('adSeedT').value) }
         };
@@ -8850,6 +9118,15 @@ window.__onlineBootSkip = true;
       } };
       try{ await adm('/admin/grant', body); curUser = await adm('/admin/user?uid=' + encodeURIComponent(curUser.uid), {}, 'GET'); render(); alert('已发放'); }
       catch(e){ alert(e.message); }
+      return;
+    }
+    if (a === 'grantWater'){
+      const n = Math.max(1, num(el('adGiveWater').value, 1));
+      try{
+        await adm('/admin/grant', { uid: curUser.uid, tools: { autoWater: n } });
+        curUser = await adm('/admin/user?uid=' + encodeURIComponent(curUser.uid), {}, 'GET');
+        render(); alert('已发放自动浇水 ×' + n);
+      }catch(e){ alert(e.message); }
       return;
     }
     if (a === 'rooms'){
