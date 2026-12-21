@@ -102,7 +102,30 @@
     background:linear-gradient(rgba(10,6,2,.62),rgba(10,6,2,.32) 62%,rgba(10,6,2,0))}
   .ghud.on{display:block}
   .ghud button{pointer-events:auto;font-family:inherit}
+  .setCodeRow{display:flex;align-items:stretch;gap:8px;margin:10px 0 4px}
+  .setCodeRow input{flex:1 1 auto;min-width:0;border:none;border-radius:14px;padding:12px 14px;
+    font-family:inherit;font-size:14px;font-weight:800;letter-spacing:1px;color:#5B3D18;
+    background:#fff;box-shadow:0 3px 0 #EBDCC2;outline:none;margin:0}
+  .setCodeRow button{flex:0 0 auto;border:none;border-radius:14px;padding:0 18px;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:900;color:#5B3D18;
+    background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33}
   .ghTop{display:flex;align-items:flex-start;gap:8px}
+  .uVipBar{display:block;height:6px;border-radius:4px;background:#F1E2C6;overflow:hidden;margin:3px 0 2px;width:100%;max-width:150px}
+  .uVipBar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#8FC3F0,#C8A6F5,#FFC978)}
+  .ghNickLine{display:flex;align-items:center;gap:4px;max-width:100%;min-width:0}
+  .ghNickLine b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* ===== VIP 标签 ===== */
+  .vipTag{display:inline-flex;align-items:center;justify-content:center;flex:none;
+    font-family:inherit;font-weight:900;font-size:9px;line-height:1;letter-spacing:.2px;
+    padding:3px 5px;border-radius:5px;color:#fff;white-space:nowrap;
+    box-shadow:0 1px 2px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+  .vipTag[hidden]{display:none}
+  .vipT1{background:linear-gradient(135deg,#9FD3A8,#5EAF74)}   /* VIP1 绿 */
+  .vipT2{background:linear-gradient(135deg,#8FC3F0,#4E8FD0)}   /* VIP2 蓝 */
+  .vipT3{background:linear-gradient(135deg,#C8A6F5,#8B5BD6)}   /* VIP3 紫 */
+  .vipT4{background:linear-gradient(135deg,#FFC978,#E8862A)}   /* VIP4 橙 */
+  .vipT5{background:linear-gradient(135deg,#FFE48A,#FF6E5A 55%,#C24BD8)} /* VIP5 彩 */
+  .csNick .vipTag{font-size:8px;padding:2px 4px;border-radius:4px;vertical-align:1px}
   .ghAva{width:44px;height:44px;border-radius:50%;border:2px solid #F3C983;padding:0;overflow:hidden;
     background:#FFF6E2;box-shadow:0 3px 8px rgba(0,0,0,.35);flex:none}
   .ghAva img{width:100%;height:100%;object-fit:cover;display:block}
@@ -731,6 +754,8 @@
   @keyframes shine{0%{transform:translateX(-60%)}55%{transform:translateX(60%)}100%{transform:translateX(60%)}}
   .fcard img{width:52%;max-height:40%;object-fit:contain;}
   .fcard .cn{font-size:9.5px;font-weight:800;color:#7B5A2E;}
+  .fcard .st{font-size:9px;line-height:1;letter-spacing:-1px;color:#F0A422;
+    text-shadow:0 1px 0 rgba(255,255,255,.8);margin-top:-1px}
   .fcard .cs{font-size:12px;font-weight:900;color:#C8791C;font-variant-numeric:tabular-nums;
     letter-spacing:.3px;white-space:nowrap;}
   .fcard .cr{font-size:8.5px;line-height:1.25;color:#8A6A46;font-weight:700;width:100%;
@@ -999,7 +1024,7 @@
     <button class="ghAva" id="ghAva"><img id="ghAvaImg" alt=""></button>
     <div class="ghMid">
       <button class="ghName" id="ghName">
-        <b id="ghNick">住户</b>
+        <span class="ghNickLine"><span class="vipTag" id="ghVip" hidden></span><b id="ghNick">住户</b></span>
         <span id="ghRoom" hidden></span>
       </button>
       <div class="ghCoin" id="ghCoinBox"><img id="ghCoinIco" alt=""><b id="ghCoinNum">0</b></div>
@@ -2455,7 +2480,16 @@ function openUserPanel(){
     +   '<div class="uInfo">'
     +     '<div class="uAvatar" id="uAvaTap"><img id="uAvaImg" alt=""></div>'
     +     '<div class="uMeta">'
-    +       '<b>' + escapeHtml(state.nickname || '住户') + '</b>'
+    +       '<b style="display:flex;align-items:center;gap:5px">' + vipTagHtml((state.vip && state.vip.level) || 0)
+    +         '<span>' + escapeHtml(state.nickname || '住户') + '</span></b>'
+    +       (function(){
+              const v = state.vip || {};
+              const lv = v.level || 0;
+              const pct = lv >= 5 ? 100 : Math.max(0, Math.min(100, +v.pct || 0));
+              const txt = (lv || v.growth) ? vipProgressText(v) : '成长值 0 · 还没有 VIP';
+              return '<span class="uVipBar"><i style="width:' + pct + '%"></i></span>'
+                + '<span style="font-weight:800;font-size:10px;color:#8A6A46">' + escapeHtml(txt) + '</span>';
+            })()
     +       '<span>' + (room ? ('房间 ' + room + (state.user.roomName ? ' · ' + escapeHtml(state.user.roomName) : '')) : '尚未入住') + '</span>'
     +       '<span>' + (gang ? ('帮派 ' + escapeHtml(gang)) : '帮派 未认证') + '</span>'
     +       '<span class="uid">ID ' + escapeHtml(state.uid || '-') + '</span>'
@@ -2562,6 +2596,39 @@ const CHAT = {
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .csMore{border:none;background:transparent;font-weight:900;font-size:15px;font-family:inherit;color:#2E4A2E;padding:0 4px}
   .csBody{flex:1 1 auto;overflow-y:auto;padding:10px 10px 4px;-webkit-overflow-scrolling:touch}
+  /* 玩家资料卡（点聊天头像弹出） */
+  #pcard{position:fixed;inset:0;z-index:980;display:none;align-items:center;justify-content:center;
+    background:rgba(10,6,2,.55);backdrop-filter:blur(2px);padding:18px}
+  #pcard.on{display:flex}
+  #pcard .pcBox{width:100%;max-width:320px;max-height:86vh;overflow:auto;border-radius:18px;padding:14px;
+    background:linear-gradient(180deg,#FFF8EA,#FFEEDA);border:2px solid #E9C88C;
+    box-shadow:0 14px 34px rgba(0,0,0,.42)}
+  #pcard .pcTop{display:flex;gap:10px;align-items:flex-start}
+  #pcard .pcHero{width:78px;height:140px;flex:none;border-radius:12px;overflow:hidden;
+    background:linear-gradient(180deg,#FFFDF6,#F6E7CB);border:2px solid #E4A93E;
+    display:flex;align-items:flex-end;justify-content:center}
+  #pcard .pcHero img{width:100%;height:100%;object-fit:contain;object-position:bottom center}
+  #pcard .pcName{display:flex;align-items:center;gap:5px;font-weight:900;font-size:15px;font-family:inherit;color:#5B3D18}
+  #pcard .pcMeta{font-weight:700;font-size:11px;font-family:inherit;color:#9A7B52;margin-top:3px;line-height:1.5}
+  #pcard .pcSec{margin-top:10px}
+  #pcard .pcSec h5{margin:0 0 5px;font-weight:900;font-size:11px;font-family:inherit;color:#7B5A2E;letter-spacing:.5px}
+  #pcard .pcBoard{display:flex;gap:6px}
+  #pcard .pcB{flex:1;border-radius:10px;background:#fff;box-shadow:0 2px 0 #EBDCC2;padding:5px 4px;text-align:center}
+  #pcard .pcB img{width:26px;height:26px;object-fit:contain;display:block;margin:0 auto}
+  #pcard .pcB .n{font-weight:800;font-size:9px;color:#7B5A2E;margin-top:1px}
+  #pcard .pcB .v{font-weight:900;font-size:10.5px;color:#C8791C;font-variant-numeric:tabular-nums}
+  #pcard .pcB .s{font-size:8.5px;line-height:1;color:#F0A422;letter-spacing:-1px}
+  #pcard .pcMuts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #pcard .pcM{border-radius:10px;background:#fff;box-shadow:0 2px 0 #EBDCC2;padding:4px 3px;text-align:center}
+  #pcard .pcM img{width:22px;height:22px;object-fit:contain;display:block;margin:0 auto}
+  #pcard .pcM .s{font-size:8.5px;line-height:1;color:#F0A422;letter-spacing:-1px}
+  #pcard .pcM .v{font-weight:900;font-size:9.5px;color:#C8791C}
+  #pcard .pcOps{display:flex;gap:8px;margin-top:12px}
+  #pcard .pcOps button{flex:1;border:none;border-radius:12px;padding:10px 0;cursor:pointer;
+    font-family:inherit;font-weight:900;font-size:13px;color:#5B3D18;
+    background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 3px 0 #C08B33}
+  #pcard .pcOps button.ghost{background:#fff;box-shadow:0 3px 0 #EBDCC2}
+  #pcard .pcEmpty{font-weight:700;font-size:10.5px;color:#A08C6E;text-align:center;padding:6px 0}
   .csRow{display:flex;align-items:flex-start;gap:7px;margin-bottom:10px}
   .csRow.me{flex-direction:row-reverse}
   .csAv{width:32px;height:32px;border-radius:7px;flex:none;overflow:hidden;background:#fff;
@@ -2569,7 +2636,11 @@ const CHAT = {
   .csAv img{width:100%;height:100%;object-fit:cover}
   .csCol{max-width:74%;display:flex;flex-direction:column;gap:3px}
   .csRow.me .csCol{align-items:flex-end}
-  .csNick{font-weight:700;font-size:10px;font-family:inherit;color:#8A8A8A}
+  .csNick{font-weight:700;font-size:10px;font-family:inherit;color:#8A8A8A;display:flex;align-items:center;gap:3px;max-width:100%}
+  .csNick .rm{font-weight:700;font-size:8.5px;color:#A08C6E;background:rgba(0,0,0,.06);
+    border-radius:4px;padding:1px 4px;white-space:nowrap}
+  .csAv{cursor:pointer}
+  .csAv.noimg{font-weight:900;color:#8A6A46;display:flex;align-items:center;justify-content:center;font-size:12px}
   .csBub{background:#fff;border-radius:8px;padding:8px 11px;font-weight:600;font-size:12.5px;font-family:inherit;line-height:1.5;
     color:#222;word-break:break-word;box-shadow:0 1px 1px rgba(0,0,0,.06);white-space:pre-wrap}
   .csRow.me .csBub{background:#95EC69;color:#123}
@@ -2705,9 +2776,11 @@ const CHAT = {
     return out.slice(-400);
   }
 
-  function avaHtml(nick){
+  function avaHtml(nick, uid, clickable){
     const src = (window.LINGXI_ASSETS || {}).avatar || '';
-    return '<div class="csAv">' + (src ? '<img src="' + src + '" alt="">' : escapeHtml(String(nick || '住').slice(0, 1))) + '</div>';
+    const attrs = (uid && clickable) ? ' data-uid="' + escapeHtml(String(uid)) + '" title="查看资料"' : '';
+    if (src) return '<div class="csAv"' + attrs + '><img src="' + src + '" alt=""></div>';
+    return '<div class="csAv noimg"' + attrs + '>' + escapeHtml(String(nick || '住').slice(0, 1)) + '</div>';
   }
 
   function paintMsgs(){
@@ -2734,14 +2807,21 @@ const CHAT = {
     list.forEach(m => {
       if (m.at && m.at - lastT > 300) { html += '<div class="csTime">' + timeText(m.at) + '</div>'; lastT = m.at; }
       const me = !!m.me;
+      const lv = +m.vip || (me ? ((state.vip && state.vip.level) || 0) : 0);
+      const nick = me ? (state.nickname || '我') : (m.nick || '住户');
+      /* 自己：名字前有 VIP 标签、名字后不带房间号；别人：名字前 VIP 标签、名字后带房间号 */
+      const roomTxt = (!me && m.room) ? ('<span class="rm">' + escapeHtml(String(m.room)) + '</span>') : '';
       html += '<div class="csRow' + (me ? ' me' : '') + '">'
-        + avaHtml(m.nick)
+        + avaHtml(nick, m.uid || (me ? state.uid : ''), !me)
         + '<div class="csCol">'
-        +   (me ? '' : '<div class="csNick">' + escapeHtml(m.nick || '住户') + '</div>')
+        +   '<div class="csNick">' + vipTagHtml(lv) + '<span>' + escapeHtml(nick) + '</span>' + roomTxt + '</div>'
         +   '<div class="csBub">' + (CHAT.ch === 'system' ? '<span class="csSysTag">系统</span>' : '') + escapeHtml(m.text) + '</div>'
         + '</div></div>';
     });
     body.innerHTML = html;
+    body.querySelectorAll('.csAv[data-uid]').forEach(el=>{
+      el.onclick = ()=>openPlayerCard(el.dataset.uid);
+    });
     body.scrollTop = body.scrollHeight;
   }
 
@@ -2812,6 +2892,12 @@ const CHAT = {
   }
 
   window.__openChat = openChat;
+  window.__openDm = (uid, nick)=>{
+    if (!chatReady()){ try{ toast('聊天要登录账号后才能用'); }catch(e){} return; }
+    CHAT.ch = 'dm'; CHAT.peer = uid; CHAT.peerName = nick || '住户';
+    CHAT.dm = mergeDm(uid, []);
+    openChat();
+  };
   bar.onclick = openChat;
   $c('csBack').onclick = closeChat;
   $c('csMore').onclick = ()=>{
@@ -3071,11 +3157,11 @@ function renderRoom(){
 /* ---------- 展示栏 ---------- */
 let boardOwner = null;   // null=自己的展示栏，否则是邻居房号
 function boardData(){
-  if(ONLINE && boardOwner) return {board: online.visitBoard || {}, room: boardOwner, roomName: online.visitName || '', gang: online.visitGang || '', mine:false};
-  if(!boardOwner) return {board: state.board, room: state.user.room, roomName: state.user.roomName,
+  if(ONLINE && boardOwner) return {board: online.visitBoard || {}, star: online.visitBoardStar || {}, room: boardOwner, roomName: online.visitName || '', gang: online.visitGang || '', mine:false};
+  if(!boardOwner) return {board: state.board, star: state.boardStar || {}, room: state.user.room, roomName: state.user.roomName,
     gang: gangNameOf(), mine:true};
   const info = baseRoom(boardOwner);
-  return {board: info.board, room: boardOwner, roomName: info.roomName, gang: info.gangName || '', mine:false};
+  return {board: info.board, star: info.boardStar || {}, room: boardOwner, roomName: info.roomName, gang: info.gangName || '', mine:false};
 }
 function renderBoard(){
   const d = boardData();
@@ -3087,9 +3173,11 @@ function renderBoard(){
   row.innerHTML = Object.keys(CROPS).map(k=>{
     const c = CROPS[k];
     const sc = d.board[k] || 0;
+    const st = Math.max(0, Math.min(5, +((d.star||{})[k]) || 0));
     return `<div class="fcard${sc?'':' none'}" data-k="${k}">
       <img src="${c.mutIcon}" alt="">
       <div class="cn">${c.mutName}</div>
+      <div class="st">${sc && st ? '★'.repeat(st) : '&nbsp;'}</div>
       <div class="cs">${sc?fmt(sc):'未展出'}</div>
       <div class="cr">${escapeHtml(d.room || '')}${d.room?' · ':''}${escapeHtml(d.roomName || '')}</div>
       <div class="cr">${escapeHtml(d.gang || '')}</div>
@@ -3516,7 +3604,7 @@ else { show('room'); }
 
 const AUTH_KEY = 'lingxi_token', DEV_KEY = 'lingxi_device';
 let TOKEN = localStorage.getItem(AUTH_KEY) || '';
-const online = { ready:false, busy:false, roomUid:{}, visitBoard:{}, visitName:'' };
+const online = { ready:false, busy:false, roomUid:{}, visitBoard:{}, visitBoardStar:{}, visitName:'' };
 let ME = null;
 
 function deviceId(){
@@ -3582,6 +3670,161 @@ function syncNoticeLive(an){
   if (first) box.insertBefore(d, first); else box.insertBefore(d, box.querySelector('#ntClose'));
 }
 
+/* ================= VIP（成长值） =================
+   1–10 = VIP1，11–30 = VIP2，31–60 = VIP3，61–100 = VIP4，101–150 = VIP5 */
+const VIP_TIERS = [0, 1, 11, 31, 61, 101];
+function vipLevelOf(growth){
+  const g = Math.max(0, Math.floor(+growth || 0));
+  let lv = 0;
+  for (let i = 1; i <= 5; i++) if (g >= VIP_TIERS[i]) lv = i;
+  return lv;
+}
+function vipCls(lv){ return (lv >= 1 && lv <= 5) ? ('vipT' + lv) : ''; }
+function vipTagHtml(lv){
+  return (lv >= 1 && lv <= 5) ? ('<span class="vipTag ' + vipCls(lv) + '">VIP' + lv + '</span>') : '';
+}
+function vipProgressText(v){
+  if (!v) return '';
+  if (v.level >= 5) return `成长值 ${v.growth} · 已达 VIP5 顶层`;
+  const need = Math.max(0, (v.next || 1) - v.growth);
+  return `成长值 ${v.growth}${v.level ? ' · VIP' + v.level : ''} · 距 VIP${(v.level || 0) + 1} 还差 ${need}`;
+}
+
+/* 用玩家外观数据现画一张立绘（和别人头顶的小人同一套素材） */
+const CARD_HERO_CACHE = new Map();
+const CARD_HERO_PENDING = new Set();
+/* 别人的衣服素材可能本端还没加载：先给默认图，图到齐后清缓存重画 */
+window.__outfitWatchers = window.__outfitWatchers || [];
+let PCARD_UID = null;
+window.__outfitWatchers.push(()=>{
+  CARD_HERO_CACHE.clear(); CARD_HERO_PENDING.clear();
+  if (typeof window.__repaintChamp === 'function') window.__repaintChamp();
+  /* 资料卡里的立绘也要换成真实衣服 */
+  const box = document.getElementById('pcard');
+  if (PCARD_UID && box && box.classList.contains('on')) openPlayerCard(PCARD_UID);
+});
+function cardHeroSrc(av){
+  if (!av || typeof av !== 'object') return (window.LINGXI_ASSETS || {}).avatar || '';
+  const k = JSON.stringify(av);
+  if (CARD_HERO_CACHE.has(k)) return CARD_HERO_CACHE.get(k);
+  const ready = (typeof window.__lxOutfitReady !== 'function') || window.__lxOutfitReady(av);
+  let src = '';
+  if (ready){
+    try{
+      if (window.__lxChar && window.__lxChar.bodyDataURL) src = window.__lxChar.bodyDataURL(av, 0, 200, 420);
+    }catch(e){}
+  }
+  if (!src){
+    src = (window.LINGXI_ASSETS || {}).avatar || '';
+    if (!ready && typeof window.__lxEnsureOutfit === 'function' && !CARD_HERO_PENDING.has(k)){
+      CARD_HERO_PENDING.add(k);
+      try{ window.__lxEnsureOutfit(av); }catch(e){}
+    }
+    return src;   /* 不缓存占位图 */
+  }
+  CARD_HERO_CACHE.set(k, src);
+  return src;
+}
+
+function ensurePlayerCard(){
+  let box = document.getElementById('pcard');
+  if (box) return box;
+  box = document.createElement('div');
+  box.id = 'pcard';
+  box.innerHTML = '<div class="pcBox" id="pcardBox"></div>';
+  document.body.appendChild(box);
+  box.addEventListener('click', (e)=>{ if (e.target === box) box.classList.remove('on'); });
+  return box;
+}
+
+async function openPlayerCard(uid){
+  if (!uid) return;
+  const box = ensurePlayerCard();
+  PCARD_UID = uid;
+  const body = document.getElementById('pcardBox');
+  box.classList.add('on');
+  body.innerHTML = '<div class="pcEmpty">读取资料…</div>';
+  let d;
+  try{ d = await api('GET', '/profile/view', { uid }); }
+  catch(e){ body.innerHTML = '<div class="pcEmpty">' + escapeHtml(e.message || '资料读取失败') + '</div>'; return; }
+  const lv = (d.vip && d.vip.level) || 0;
+  const board = d.board || {}, bstar = d.boardStar || {};
+  const CK = ['cabbage','potato','tomato'];
+  const cmap = (typeof CROPS === 'object' && CROPS) ? CROPS : {};
+  const bhtml = CK.map(k=>{
+    const sc = +board[k] || 0, st = +bstar[k] || 0;
+    const c = cmap[k] || { mutName: k, mutIcon: '' };
+    return `<div class="pcB"><img src="${c.mutIcon || ''}" alt="">
+      <div class="n">${escapeHtml(c.mutName || k)}</div>
+      <div class="v">${sc ? fmt(sc) : '未展出'}</div>
+      <div class="s">${sc && st ? '★'.repeat(Math.min(5, st)) : ''}</div></div>`;
+  }).join('');
+  const muts = d.muts || [];
+  const MN = (typeof MNAME === 'object' && MNAME) ? MNAME : {};
+  const MI = window.__lxIcons || ((typeof MICON === 'object' && MICON) ? MICON : {});
+  const MNm = window.__lxMutNames || {};
+  const mhtml = muts.length ? muts.map(m=>`<div class="pcM"><img src="${MI[m.crop] || ''}" alt="">
+      <div class="n" style="font-weight:800;font-size:8.5px;color:#7B5A2E">${escapeHtml(MNm[m.crop] || '')}</div>
+      <div class="s">${'★'.repeat(Math.min(5, +m.star || 1))}</div>
+      <div class="v">${fmt(m.score)}</div></div>`).join('')
+    : '<div class="pcEmpty" style="grid-column:1/-1">还没养出异变作物</div>';
+  const friendBtn = d.isSelf ? '' : `<button id="pcFriend" ${d.isFriend ? 'disabled' : ''}>${d.isFriend ? '已是好友' : '加好友'}</button>`;
+  body.innerHTML = `
+    <div class="pcTop">
+      <div class="pcHero"><img src="${cardHeroSrc(d.avatar)}" alt=""></div>
+      <div style="min-width:0;flex:1">
+        <div class="pcName">${vipTagHtml(lv)}<span>${escapeHtml(d.nickname || '住户')}</span></div>
+        <div class="pcMeta">
+          房间：${d.room ? escapeHtml(String(d.room.no)) + '「' + escapeHtml(d.room.name || '') + '」' : '还没入住'}<br>
+          ${d.vip ? escapeHtml(vipProgressText(d.vip)) : ''}
+        </div>
+      </div>
+    </div>
+    <div class="pcSec"><h5>展示栏</h5><div class="pcBoard">${bhtml}</div></div>
+    <div class="pcSec"><h5>异变作物展示栏</h5><div class="pcMuts">${mhtml}</div></div>
+    <div class="pcOps">
+      ${friendBtn}
+      ${d.isSelf ? '' : '<button id="pcDm" class="ghost">私聊</button>'}
+      <button id="pcClose" class="ghost">关闭</button>
+    </div>`;
+  const f = document.getElementById('pcFriend');
+  if (f && !d.isFriend) f.onclick = async ()=>{
+    f.disabled = true;
+    try{ await api('POST', '/friends/request', { to: d.uid }); toast('好友申请已发出'); f.textContent = '已申请'; }
+    catch(e){ toast(e.message || '申请失败'); f.disabled = false; }
+  };
+  const dm = document.getElementById('pcDm');
+  if (dm) dm.onclick = ()=>{
+    box.classList.remove('on');
+    if (typeof window.__openDm === 'function') window.__openDm(d.uid, d.nickname);
+    else if (typeof window.__openChat === 'function') window.__openChat();
+  };
+  document.getElementById('pcClose').onclick = ()=>box.classList.remove('on');
+}
+
+function paintVipTop(){
+  const el = document.getElementById('ghVip');
+  if (!el) return;
+  const lv = (state.vip && state.vip.level) || 0;
+  if (lv > 0){ el.hidden = false; el.className = 'vipTag ' + vipCls(lv); el.textContent = 'VIP' + lv; }
+  else { el.hidden = true; el.textContent = ''; el.className = 'vipTag'; }
+}
+
+function paintVipPanel(){
+  const tag = document.getElementById('pVipTag');
+  const box = document.getElementById('pVipBox');
+  if (!tag || !box) return;
+  const v = state.vip || { growth: state.growth || 0, level: 0, next: 1 };
+  const lv = v.level || 0;
+  if (lv > 0){ tag.hidden = false; tag.className = 'vipTag ' + vipCls(lv); tag.textContent = 'VIP' + lv; }
+  else { tag.hidden = true; tag.textContent = ''; }
+  const pct = Math.max(0, Math.min(100, Number(v.pct) || 0));
+  box.innerHTML = `<div style="font-weight:800;font-size:10.5px;font-family:inherit;color:#8A6A46;margin:3px 0 2px">${vipProgressText(v)}</div>
+    <div style="height:6px;border-radius:4px;background:#F1E2C6;overflow:hidden">
+      <i style="display:block;height:100%;width:${pct}%;border-radius:4px;background:linear-gradient(90deg,#8FC3F0,#C8A6F5,#FFC978)"></i>
+    </div>`;
+}
+
 function applyState(d, keepVisiting){
   ME = d;
   if (d.announce) state.announce = d.announce;
@@ -3595,6 +3838,11 @@ function applyState(d, keepVisiting){
   state.bag = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.bag || {});
   state.seeds = Object.assign({cabbage:0, potato:0, tomato:0}, d.user.seeds || {});
   state.board = Object.assign({cabbage:0, potato:0, tomato:0}, d.board || {});
+  state.boardStar = d.boardStar || {};
+  state.growth = +d.user.growth || 0;
+  state.vip = d.user.vip || { growth: state.growth, level: 0, name: '', next: 1, need: 1 - state.growth, pct: 0 };
+  try{ paintVipTop(); }catch(e){}
+  try{ paintVipPanel(); }catch(e){}
   if(d.room){
     state.user = {
       room: d.room.no, roomName: d.room.name || '我的小窝',
@@ -3946,6 +4194,7 @@ async function onlineEnterVisit(id, info){
   try{
     const d = await api('GET', `/rooms/${id}/view`);
     online.visitBoard = d.board || {};
+    online.visitBoardStar = d.boardStar || {};
     online.visitName = d.name || '';
     online.visitGang = d.gangName || '';
     if((d.uids||[])[0]) online.roomUid[id] = d.uids[0];
@@ -4210,7 +4459,7 @@ async function onlinePick(k){
   try{ list = (await api('GET', '/mutations?crop=' + k)).list || []; }catch(e){}
   const cur = state.board[k] || 0;
   box.innerHTML = (cur ? `<div class="pickrow" data-s="0"><span class="sc" style="color:#B8A488;font-size:14px">不展出</span></div>` : '')
-    + (list.length ? list.map(m=>`<div class="pickrow${cur===m.score?' on':''}" data-s="${m.score}">
+    + (list.length ? list.map(m=>`<div class="pickrow${cur===m.score?' on':''}" data-s="${m.score}" data-star="${Math.max(1,Math.min(5,+m.star||1))}">
         <span class="sc">${fmt(m.score)}</span>
         <span class="dt">${new Date((m.at||0)*1000).toLocaleDateString('zh-CN')}</span>
         ${cur===m.score?'<span class="cur">展出中</span>':''}
@@ -4218,9 +4467,11 @@ async function onlinePick(k){
       : `<div class="empty-tip">这类作物还没出过异变，先去收获碰碰运气吧 🍀</div>`);
   box.querySelectorAll('.pickrow').forEach(r=>r.addEventListener('click', async ()=>{
     const sc = +r.dataset.s || 0;
+    const st = Math.max(1, Math.min(5, +r.dataset.star || 1));
     try{
-      await api('POST', '/boards', {crop: k, score: sc});
+      await api('POST', '/boards', {crop: k, score: sc, star: st});
       state.board[k] = sc;
+      if (sc) state.boardStar[k] = st; else delete state.boardStar[k];
       closeSheet(); renderBoard();
       toast(sc ? `已把 ${fmt(sc)} 挂上展示栏` : '已从展示栏取下');
     }catch(e){ SFX.no(); toast(e.message || '挂不上去'); }
@@ -4350,11 +4601,7 @@ function ensureProfileUI(){
       <div class="sub" style="margin-bottom:8px">我的 ID：<b id="pfUid">-</b>
         <button id="pfCopyUid" style="border:none;border-radius:8px;padding:2px 8px;margin-left:6px;
           font-weight:800;font-size:11px;font-family:inherit;color:#7A4A12;background:#FFE7B4">复制</button></div>
-      <input id="pfCode" maxlength="24" placeholder="粘贴兑换码，例如 S3K9M2QX7"
-        style="width:100%;border:none;border-radius:14px;padding:12px 14px;font-family:inherit;
-        font-size:15px;font-weight:800;letter-spacing:1px;color:#5B3D18;background:#fff;
-        box-shadow:0 3px 0 #EBDCC2;outline:none;margin-bottom:10px">
-      <button class="close" id="pfRedeem" style="background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">兑换</button>
+      <div class="sub" style="margin-top:6px;opacity:.8">兑换码请到「设置」里输入</div>
     </div>
     <button class="close" id="pfLogout" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">退出登录（回到游客）</button>
     <button class="close" id="pfClose" style="background:#fff;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">收起</button>`;
@@ -4369,22 +4616,6 @@ function ensureProfileUI(){
       t.select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('长按上面的 ID 手动复制'); }
       t.remove();
     }
-  });
-  document.getElementById('pfRedeem').addEventListener('click', async ()=>{
-    const code = (document.getElementById('pfCode').value || '').trim();
-    if(!code) return toast('先填兑换码');
-    const btn = document.getElementById('pfRedeem');
-    btn.disabled = true; const old = btn.textContent; btn.textContent = '兑换中…';
-    try{
-      const d = await api('POST', '/redeem', {code});
-      state.coins = d.coins; renderCoins(true);
-      document.getElementById('pfCode').value = '';
-      SFX.coin();
-      toast(`兑换成功，+${d.gained} 灵犀币 🎉`);
-    }catch(e){
-      SFX.no(); toast(e.message || '兑换失败');
-    }
-    btn.disabled = false; btn.textContent = old;
   });
   document.getElementById('pfClose').addEventListener('click', closeSheet);
   document.getElementById('pfBind').addEventListener('click', ()=>openAuth('bind'));
@@ -4856,14 +5087,14 @@ window.__onlineBootSkip = true;
 #yard .yPots{position:absolute;left:16.5%;width:32%;bottom:4.5%;display:grid;grid-template-columns:1fr 1fr;
   gap:5%;align-items:end;justify-items:center}
 #yard .yPot{position:relative;width:100%;max-width:68px;height:46px;cursor:pointer}
-#yard .yPot[data-slot="0"] .plant{bottom:33%;width:54%}
-#yard .yPot[data-slot="1"] .plant{bottom:33%;width:54%}
+#yard .yPot[data-slot="0"] .plant{bottom:60%;width:64%}
+#yard .yPot[data-slot="1"] .plant{bottom:60%;width:64%}
 #yard .yPots .yPot[data-slot="1"]{width:100%}
 #yard .yPot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;
   display:block;filter:drop-shadow(0 6px 7px rgba(0,0,0,.4))}
 /* 两只花盆共用同一个 68×46 的框，图片按比例居中，大小严格一致 */
 #yard .yPots .yPot[data-slot="1"] img{object-fit:contain}
-#yard .yPot .plant{position:absolute;left:0;right:0;margin:0 auto;bottom:33%;width:54%;
+#yard .yPot .plant{position:absolute;left:0;right:0;margin:0 auto;bottom:60%;width:64%;
   top:auto;height:auto;max-height:96%;pointer-events:none;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.4));animation:yBob 2.4s ease-in-out infinite}
 @keyframes yBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
@@ -4910,7 +5141,7 @@ window.__onlineBootSkip = true;
 #yard .yChamp .cpot{position:relative;width:73px;height:56px;top:33px}
 #yard .yChamp .cpot img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block}
 #yard .yChamp .cpot img{width:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
-#yard .yChamp .cpot .plant{position:absolute;left:50%;bottom:44%;translate:-50% 0;width:52%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+#yard .yChamp .cpot .plant{position:absolute;left:50%;bottom:58%;translate:-50% 0;width:58%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 #yard .yChamp .crown{display:none}
 
 /* 僵尸群 */
@@ -5315,6 +5546,10 @@ window.__onlineBootSkip = true;
   <h3>设置</h3>
   <div class="sub">声音与版本信息</div>
   <button class="gxBtn ghost" id="setSound">音效：开</button>
+  <div class="setCodeRow">
+    <input id="setCode" maxlength="24" placeholder="输入兑换码" autocomplete="off">
+    <button id="setRedeem">兑换</button>
+  </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
   <div class="sub" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · 心有灵犀</div>
 </div>
@@ -5510,11 +5745,23 @@ window.__onlineBootSkip = true;
   const OUTFIT_THUMBS = (OUTFIT && OUTFIT.thumbs) || {};
   let outfitReady = false;
   /* 只解码当前穿的这一套，其余等选中时再加载，避免首屏一次解码 12 张大图造成卡顿 */
+  window.__outfitWatchers = window.__outfitWatchers || [];
+  window.__lxOutfitReady = av => { const rec = OUTFIT_LIST[outfitIdx(av || {})]; return !rec || !!OUTFIT_IMGS[rec.k]; };
+  window.__lxEnsureOutfit = av => { const rec = OUTFIT_LIST[outfitIdx(av || {})]; return ensureOutfit(rec && rec.k); };
   function ensureOutfit(k){
     if(!k) return Promise.resolve(null);
     if(OUTFIT_IMGS[k]) return Promise.resolve(OUTFIT_IMGS[k]);
     if(!OUTFIT || !OUTFIT.imgs || !OUTFIT.imgs[k]) return Promise.resolve(null);
-    return loadImg(OUTFIT.imgs[k]).then(im=>{ if(im){ OUTFIT_IMGS[k] = im; outfitReady = true; try{ VIS_CACHE.clear(); }catch(e){} } return im; });
+    return loadImg(OUTFIT.imgs[k]).then(im=>{
+      if(im){
+        OUTFIT_IMGS[k] = im; outfitReady = true;
+        try{ VIS_CACHE.clear(); }catch(e){}
+        /* 别人刚换上的这套衣服是本端第一次见，图到齐后立刻重画一遍，别留空白 */
+        try{ if(typeof window.__repaintOthers === 'function') window.__repaintOthers(); }catch(e){}
+        try{ (window.__outfitWatchers || []).forEach(fn => { try{ fn(); }catch(e){} }); }catch(e){}
+      }
+      return im;
+    });
   }
   function outfitLoad(){
     if(!OUTFIT) return Promise.resolve();
@@ -5891,6 +6138,30 @@ window.__onlineBootSkip = true;
     if(typeof save === 'function') save();
     if(!state.muted && typeof beep === 'function') beep(720,.1,'sine',.05);
     $('#setSound').textContent = '音效：' + (state.muted ? '关' : '开');
+  const _sr = $('#setRedeem');
+  if (_sr) _sr.onclick = async ()=>{
+    const inp = $('#setCode');
+    const code = (inp.value || '').trim();
+    if(!code) return toast('先输入兑换码');
+    _sr.disabled = true; const old = _sr.textContent; _sr.textContent = '兑换中…';
+    try{
+      const d = await api('POST', '/redeem', {code});
+      if(d.state) applyState(d.state);
+      else if(d.coins != null){ state.coins = d.coins; renderCoins(true); }
+      inp.value = '';
+      try{ SFX.coin(); }catch(e){}
+      const bits = [];
+      if(+d.gained > 0) bits.push(`+${d.gained} 灵犀币`);
+      if(d.muts && d.muts.length) bits.push(`${d.muts.length} 颗异变作物`);
+      if(d.vip) bits.push(`成长值 +${d.vip.growth - ((state.growth||0))} → VIP${d.vip.level}`);
+      toast('兑换成功' + (bits.length ? '：' + bits.join('，') : '') + ' 🎉');
+      if(d.vip) paintVipPanel(true);
+    }catch(e){
+      try{ SFX.no(); }catch(_){}
+      toast(e.message || '兑换失败');
+    }
+    _sr.disabled = false; _sr.textContent = old;
+  };
   });
   $('#ntClose').addEventListener('click', ()=>closeSheet());
   $$('#sheetNotice .ntItem').forEach(el=>{
@@ -6225,6 +6496,23 @@ window.__onlineBootSkip = true;
     walkTick(meBody, false, bw);   // 御剑代替行走：永远用站立帧
   }
 
+  /* 其他玩家：位置做插值，别人走路不再瞬移 */
+  function pNodeSmooth(el, xPct, yPct, walking){
+    const tx = xPct, ty = yPct;
+    if(!el.__tx){
+      el.style.left = tx + '%'; el.style.top = ty + '%';
+      el.__tx = tx; el.__ty = ty;
+    }
+    /* 距离太大（换房间/传送）就直接落位，避免横穿整屏 */
+    if(Math.abs(tx - el.__tx) > 18 || Math.abs(ty - el.__ty) > 18){
+      el.style.left = tx + '%'; el.style.top = ty + '%';
+    }
+    el.__tx = tx; el.__ty = ty;
+    /* 用 CSS transition 平滑追过去（0.9s 覆盖 1s 心跳间隔） */
+    el.style.transition = walking ? 'left .9s linear, top .9s linear'
+                                  : 'left .45s ease-out, top .45s ease-out';
+  }
+
   function renderOthers(){
     const seen = new Set();
     Object.values(H.others).forEach(p=>{
@@ -6238,8 +6526,7 @@ window.__onlineBootSkip = true;
       }
       const sc = depthScale(p.y);
       const av = Object.assign({hair:1, face:1, color:'natural', topStyle:0, bottomStyle:0, shoeStyle:0}, p.avatar||{});
-      el.style.left = p.x/10 + '%';
-      el.style.top = p.y/10 + '%';
+      pNodeSmooth(el, p.x/10, p.y/10, !!p.walking);
       el.style.zIndex = Math.round(p.y) + 300;
       const body = el.querySelector('.pbody');
       const k2 = avKey(av);
@@ -6250,11 +6537,20 @@ window.__onlineBootSkip = true;
       body.style.height = Math.round(BODY_H*sc*HALL_BOOST*hs2) + 'px';
       body.style.setProperty('--fx', p.facing < 0 ? -1 : 1);
       el.querySelector('.tag').textContent = p.nickname || '住户';
-      el.classList.remove('walk');
-      walkTick(body, false, bw);   // 全员站立：不再迈步
+      el.classList.toggle('walk', !!p.walking);
+      walkTick(body, !!p.walking, bw);   // 别人走动时脚上要有迈步动画
     });
     layer.querySelectorAll('.pNode').forEach(el=>{ if(!seen.has(el.dataset.uid)) el.remove(); });
   }
+
+  /* 素材（别人的衣服）加载完成后强制重画所有在线玩家 */
+  window.__repaintChamp = ()=>{ try{ paintChamp(); }catch(e){} };
+  window.__repaintOthers = ()=>{
+    try{
+      layer.querySelectorAll('.pbody').forEach(b=>{ b.dataset.src = ''; b.__f = -1; });
+      renderOthers();
+    }catch(e){}
+  };
 
   function syncJoy(){
     const on = hall.classList.contains('on') || floorS.classList.contains('on');
@@ -6435,7 +6731,10 @@ window.__onlineBootSkip = true;
       try{
         const d = await api('POST','/presence', {
           zone: H.zone, x: Math.round(H.x), y: Math.round(H.y),
-          facing: H.facing, walking: H.walking, roomNo: H.roomNo
+          facing: H.facing, walking: H.walking, roomNo: H.roomNo,
+          /* 外观一起带上：别人换装后自己这边能立刻看到 */
+          /* 只发服务端已经确认的外观，避免本地默认时装把别人刚换的衣服盖回去 */
+          avatar: state.avatar || null
         });
         if(d.kicked){
           clearInterval(H.timer); H.timer = null;
@@ -6455,8 +6754,9 @@ window.__onlineBootSkip = true;
         if(hall.classList.contains('on')) renderOthers();
       }catch(e){}
     };
+    window.__presenceNow = tick;
     tick();
-    H.timer = setInterval(tick, 2000);
+    H.timer = setInterval(tick, 1200);
   }
 
   /* 消息栏 */
@@ -6900,8 +7200,11 @@ window.__onlineBootSkip = true;
         <div style="width:64px;height:64px;border-radius:50%;overflow:hidden;border:2px solid #E4A93E;flex:none">
           <img src="${avatarUrl()}" style="width:100%;height:100%;object-fit:cover">
         </div>
-        <div>
-          <div style="font-weight:800;font-size:15px;font-family:inherit;color:#5B3D18">${state.nickname || '住户'}</div>
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;font-family:inherit;color:#5B3D18">
+            <span id="pVipTag" class="vipTag" hidden></span><span>${state.nickname || '住户'}</span>
+          </div>
+          <div id="pVipBox"></div>
           <div style="font-weight:700;font-size:11px;font-family:inherit;color:#A98C64">ID：${state.uid || '-'}</div>
           <div style="font-weight:700;font-size:11px;font-family:inherit;color:#A98C64">房间：${state.user.room ? state.user.room + '「' + state.user.roomName + '」' : '还没入住'}</div>
         </div>
@@ -6910,11 +7213,7 @@ window.__onlineBootSkip = true;
       <input id="pNick" maxlength="10" placeholder="改个名字（2~10 字）" value="">
       <button class="gxBtn" id="pNickGo">保存昵称</button>
       <div class="tipBox">我的 ID：${state.uid || '-'}</div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <input id="pCode" placeholder="输入兑换码" style="margin:0;flex:1">
-        <button class="gxBtn" id="pRedeem" style="width:auto;margin:0;padding:0 16px">兑换</button>
-      </div>
-      <button class="gxBtn ghost" id="pSet">音效设置</button>
+      <button class="gxBtn ghost" id="pSet">设置 / 兑换码</button>
       <button class="gxBtn ghost" id="pOut">退出登录</button>`);
     $('#pNickGo').onclick = async ()=>{
       const n = $('#pNick').value.trim();
@@ -6927,15 +7226,7 @@ window.__onlineBootSkip = true;
         toastOr('昵称已更新'); closeSheet(true);
       }catch(e){ toastOr(e.message || '改名失败'); }
     };
-    $('#pRedeem').onclick = async ()=>{
-      const code = $('#pCode').value.trim();
-      if(!code) return toastOr('先输入兑换码');
-      try{
-        const d = await api('POST','/redeem',{code});
-        if(d.state) applyState(d.state);
-        toastOr(`兑换成功 +${d.coins || d.amount || ''} 灵犀币`);
-      }catch(e){ toastOr(e.message || '兑换失败'); }
-    };
+    paintVipPanel(true);
     $('#pSet').onclick = ()=>{ $('#setSound').textContent = '音效：' + (state.muted?'关':'开'); openSheet('#sheetSet'); };
     $('#pOut').onclick = ()=>{
       TOKEN=''; try{ localStorage.removeItem('lingxi_token'); localStorage.removeItem('lingxi_nick'); }catch(e){}
@@ -7226,7 +7517,11 @@ window.__onlineBootSkip = true;
     setBodyAvatar(meBody, Object.assign({}, state.avatar||{}, AV), 0);
     if(floorS.classList.contains('on')) setBodyAvatar($('#floorMe'), Object.assign({}, state.avatar||{}, AV), 0);
     if(TOKEN){
-      api('POST','/me/avatar', Object.assign({}, AV)).catch(()=>{});
+      api('POST','/me/avatar', Object.assign({}, AV)).then(d=>{
+        if(d && d.user && d.user.avatar) state.avatar = d.user.avatar;
+        /* 换完装马上把新外观心跳出去，别人这一秒就跟着变 */
+        if(window.__presenceNow) window.__presenceNow();
+      }).catch(()=>{ try{ if(window.__presenceNow) window.__presenceNow(); }catch(e){} });
     }
   }
 
@@ -7442,6 +7737,8 @@ window.__onlineBootSkip = true;
   const YB = window.LINGXI_YARD_ASSETS || {};
   const ICON  = { cabbage: YB.i_cabbage, potato: YB.i_potato, tomato: YB.i_tomato };
   const MICON = { cabbage: YB.i_mjade,   potato: YB.i_mcrystal, tomato: YB.i_mflame };
+  window.__lxIcons = MICON;
+  window.__lxMutNames = MNAME;
   const CNAME = { cabbage:'白菜', potato:'土豆', tomato:'番茄' };
   const MNAME = { cabbage:'翡翠白菜', potato:'水晶土豆', tomato:'烈焰番茄' };
   const SKILLNAME = { cabbage:'阳光普照', potato:'坚固防御', tomato:'烈焰火球' };
@@ -7674,6 +7971,12 @@ window.__onlineBootSkip = true;
   function tickRound(){
     if (!Y.on) return;
     Y.round++;
+    /* 榜一形象 / 花盆作物要跟着线上数据走：大约每 8 秒静默刷一次今日榜 */
+    Y.rankTick = (Y.rankTick || 0) + 1;
+    if (Y.rankTick % 8 === 0 && rankDay === 'today' && !Y.syncing){
+      Y.syncing = true;
+      syncRank('today').finally(()=>{ Y.syncing = false; });
+    }
     $('#yRound').textContent = Y.round;
 
     // 护盾 / 减疗 计时
@@ -7796,7 +8099,12 @@ window.__onlineBootSkip = true;
 
   function paintRank(){
     const meRow0 = Y.rank.find(x => x.me);
-    if (meRow0 && rankDay === 'today'){ meRow0.dmg = Y.dmg; meRow0.crop = (Y.team[0] && Y.team[0].crop) || meRow0.crop || 'tomato'; }
+    if (meRow0 && rankDay === 'today'){
+      meRow0.dmg = Y.dmg;
+      meRow0.avatar = state.avatar || meRow0.avatar || null;
+      meRow0.crops = [0,1].map(i => (Y.team[i] ? { crop: Y.team[i].crop, star: Y.team[i].star, score: Y.team[i].score } : null));
+      meRow0.crop = (Y.team[0] && Y.team[0].crop) || meRow0.crop || 'tomato';
+    }
     const list = Y.rank.slice().sort((a,b) => b.dmg - a.dmg);
     const top = list.slice(0, 5);
     const meIdx = list.findIndex(r => r.me);
@@ -7805,7 +8113,9 @@ window.__onlineBootSkip = true;
     if (meIdx >= 5) rows += rankRow(list[meIdx], meIdx + 1, ' below');
     $('#yRankList').innerHTML = rows;
     $('#yDmg').textContent = fmt(Y.dmg);
-    Y.champ = list[0] || null;
+    /* 榜一只认真实玩家：NPC 占位只用来把列表补满，不能抢榜一的位子 */
+    const realRows = list.filter(r => !r.npc);
+    Y.champ = realRows[0] || list[0] || null;
     paintChamp();
   }
 
@@ -7821,14 +8131,17 @@ window.__onlineBootSkip = true;
       const rg = document.getElementById('yRankRange');
       if (rg) rg.textContent = rankDay === 'yesterday' ? ((d && d.date) || '昨日') : (d && d.open ? '12:00–22:00' : '12:00–22:00 暂停计入');
       const mine = { name:'我', dmg:0, me:true, crop:'tomato' };
-      const rows = (d && d.list ? d.list : []).map(r => ({ name: r.name || '住户', dmg: +r.dmg || 0, me: !!r.me, crop:'tomato' }));
+      const rows = (d && d.list ? d.list : []).map(r => ({
+        name: r.name || '住户', dmg: +r.dmg || 0, me: !!r.me,
+        avatar: r.avatar || null, crops: Array.isArray(r.crops) ? r.crops : null, vip: +r.vip || 0
+      }));
       const i = rows.findIndex(r => r.me);
       if (i >= 0){ rows[i].name = '我'; } else rows.push(mine);
       if (rows.length < 5){
         const npc = [ {name:'青禾',dmg:268000}, {name:'阿糯',dmg:132400}, {name:'小满',dmg:88600}, {name:'拾光',dmg:43300} ];
         for (const n of npc){
           if (rows.length >= 5) break;
-          if (!rows.some(r => r.name === n.name)) rows.push({ name:n.name, dmg:n.dmg, npc:true, crop:'tomato' });
+          if (!rows.some(r => r.name === n.name)) rows.push({ name:n.name, dmg:n.dmg, npc:true, crop:'tomato', avatar:null, crops:null });
         }
       }
       if (rankDay === 'today'){
@@ -7856,8 +8169,13 @@ window.__onlineBootSkip = true;
   function paintChamp(){
     const c = Y.champ || { name:'青禾', dmg:0, crop:'tomato' };
     const box = $('#yChamp'); if (!box) return;
-    const hero = c.me ? (YB.hero || '') : (window.__yardNpcHero || YB.hero || '');
-    const c1 = c.crop || 'tomato', c2 = c.crop2 || 'cabbage';
+    /* 榜一是别人时用他自己的形象（换装后下一次刷新即变），没有形象才退回 NPC 立绘 */
+    const hero = c.me ? (YB.hero || '')
+      : (c.avatar ? cardHeroSrc(c.avatar) : (window.__yardNpcHero || YB.hero || ''));
+    /* 两个花盆的作物也按榜一真实上场的异变作物显示 */
+    const cr = Array.isArray(c.crops) ? c.crops : null;
+    const c1 = (cr && cr[0] && cr[0].crop) || c.crop || 'tomato';
+    const c2 = (cr && cr[1] && cr[1].crop) || c.crop2 || c.crop || 'cabbage';
     box.innerHTML = `
       <div class="grp">
         <div class="hCard"><img class="hero" src="${hero}" alt=""></div>
@@ -8094,7 +8412,7 @@ window.__onlineBootSkip = true;
     const html = `
       <h3>✨ 异变星级合成</h3>
       <div class="hint2">规则：2 颗<b>同种、同星级、同评分区间（每 10 万分一段）</b>的异变作物 → 1 颗高一星。<br>
-      成功概率 ${rate}%（连败 +10%，第 8 次起必成）；失败保留一颗，另一颗按 评分÷300 折成灵犀币。</div>
+      成功概率 ${rate}%（连败 +10%，第 8 次起必成）；失败时保留评分高的那颗，评分低的那颗自动卖出，价格 = 评分 ÷ 500。</div>
       ${log ? `<div class="log">${log}</div>` : ''}
       <div class="slotrow">
         <div class="slot ${chosen[0]?'filled':''}" data-slot="0">${chosen[0] ? `<img src="${MICON[chosen[0].crop]||''}"><div class="a">${MNAME[chosen[0].crop]} ${'★'.repeat(chosen[0].star)}</div><div class="b">${fmt(chosen[0].score)}</div><i class="slotX">✕</i>` : '选材料 1'}</div>
@@ -8157,8 +8475,12 @@ window.__onlineBootSkip = true;
         fsel = [];
       } else {
         localStorage.setItem('lingxi_fuse_fail', String(fails + 1));
-        Y.muts = Y.muts.filter(m => m.id !== b.id);
-        paintFuse('合成失败，保留一颗，另一颗已折算成灵犀币');
+        /* 失败：保留分高的，评分低的那颗自动卖掉，价格 = 评分 / 500（保留两位小数） */
+        const keepA = a.score >= b.score;
+        const loseM = keepA ? b : a;
+        const sold = Math.round(((+loseM.score || 0) / 500) * 100) / 100;
+        Y.muts = Y.muts.filter(m => m.id !== loseM.id);
+        paintFuse(`合成失败，保留评分高的那颗；评分低的那颗已自动售出 +${sold} 灵犀币`);
         fsel = [];
       }
       return;
@@ -8169,7 +8491,7 @@ window.__onlineBootSkip = true;
       if (d.ok){
         paintFuse(`合成成功！${MNAME[a.crop]} 升到 ${'★'.repeat(d.star)}`);
       } else {
-        paintFuse(`合成失败，本颗折算 ${d.gain} 灵犀币（下次成功率 ${d.nextRate}%）`);
+        paintFuse(`合成失败，评分低的那颗已自动售出 +${d.gain} 灵犀币（下次成功率 ${d.nextRate}%）`);
       }
       fsel = [];
     }catch(err){ paintFuse(err.message || '合成失败'); }
@@ -8265,6 +8587,8 @@ window.__onlineBootSkip = true;
       <div class="adCard">
         <div class="adRow"><label>昵称</label><input id="adNick" value="${esc(u.nickname)}"></div>
         <div class="adRow"><label>灵犀币</label><input id="adCoins" type="number" value="${num(u.coins)}"></div>
+        <div class="adRow"><label>VIP 成长值</label><input id="adGrowth" type="number" value="${num(u.growth)}">
+          <span class="adTip" style="margin:0;padding:0 4px">${u.vip ? ('当前 ' + (u.vip.name || '无 VIP') + ' · 下一档 ' + (u.vip.next || '-')) : '当前 无 VIP'}</span></div>
         <div class="adRow"><label>白菜</label><input id="adBagC" type="number" value="${c(u.bag,'cabbage')}"><label>种子</label><input id="adSeedC" type="number" value="${c(u.seeds,'cabbage')}"></div>
         <div class="adRow"><label>土豆</label><input id="adBagP" type="number" value="${c(u.bag,'potato')}"><label>种子</label><input id="adSeedP" type="number" value="${c(u.seeds,'potato')}"></div>
         <div class="adRow"><label>番茄</label><input id="adBagT" type="number" value="${c(u.bag,'tomato')}"><label>种子</label><input id="adSeedT" type="number" value="${c(u.seeds,'tomato')}"></div>
@@ -8340,6 +8664,7 @@ window.__onlineBootSkip = true;
         </div>
         <div class="adRow"><label>数量</label><input id="cdCount" type="number" value="1" min="1" max="200">
           <label>面额</label><input id="cdCoins" type="number" value="100" min="0"></div>
+        <div class="adRow"><label>VIP 成长值</label><input id="cdVip" type="number" value="0" min="0" title="用了这张码能加多少 VIP 成长值（1–10=VIP1，11–30=VIP2，31–60=VIP3，61–100=VIP4，101–150=VIP5）"></div>
         <div class="adRow" id="cdCustomRow" style="display:none">
           <textarea id="cdCustom" placeholder="一行一个码，例如&#10;VIP666&#10;VIP888"></textarea>
         </div>
@@ -8366,7 +8691,7 @@ window.__onlineBootSkip = true;
     return `${head('系统邮件', '全体或指定玩家 · 可带附件')}
       <div class="adCard">
         <div class="adRow"><select id="mlTo"><option value="all">全体玩家</option><option value="one">指定玩家</option></select>
-          <input id="mlUid" placeholder="玩家 UID" style="display:none"></div>
+          <input id="mlUid" placeholder="UID / 昵称 / 房间号，逗号分隔多个" style="display:none"></div>
         <div class="adRow"><input id="mlTitle" placeholder="标题（默认：系统邮件）"></div>
         <div class="adRow"><textarea id="mlBody" placeholder="正文内容"></textarea></div>
         <div class="adSub">附件</div>
@@ -8466,6 +8791,7 @@ window.__onlineBootSkip = true;
         const patch = {
           nickname: el('adNick').value.trim(),
           coins: num(el('adCoins').value),
+          growth: num(el('adGrowth').value),
           bag: { cabbage: num(el('adBagC').value), potato: num(el('adBagP').value), tomato: num(el('adBagT').value) },
           seeds: { cabbage: num(el('adSeedC').value), potato: num(el('adSeedP').value), tomato: num(el('adSeedT').value) }
         };
@@ -8570,6 +8896,7 @@ window.__onlineBootSkip = true;
       const body = {
         count: custom ? custom.length : num(el('cdCount').value, 1),
         coins: num(el('cdCoins').value),
+        vip: num(el('cdVip').value),
         kind: el('cdKind').value,
         maxUses: num(el('cdUses').value, 1),
         custom
@@ -8598,7 +8925,7 @@ window.__onlineBootSkip = true;
         const q = (el('cdQ').value || '').trim();
         const d = await adm('/admin/codes' + (q ? ('?q=' + encodeURIComponent(q)) : ''), {}, 'GET');
         el('adCodes').innerHTML = (d.codes || []).map(c => `<div class="adItem">
-          <b>${esc(c.code)}</b><span>${c.kind === 'private' ? '私人' : '公用'} · ${c.coins} 币 · ${c.uses}/${c.maxUses}${c.reward ? ' · 含道具' : ''}</span>
+          <b>${esc(c.code)}</b><span>${c.kind === 'private' ? '私人' : '公用'} · ${c.coins} 币${c.vip ? ' · 成长值 ' + c.vip : ''} · ${c.uses}/${c.maxUses}${c.reward ? ' · 含道具' : ''}</span>
           <button class="ghost" data-a="toggleCode" data-code="${esc(c.code)}" data-off="${c.disabled ? 0 : 1}">${c.disabled ? '启用' : '停用'}</button></div>`).join('') || '<div class="adTip">还没有兑换码</div>';
       }catch(e){ el('adCodes').innerHTML = `<div class="adTip err">${esc(e.message)}</div>`; }
       return;
@@ -8609,8 +8936,9 @@ window.__onlineBootSkip = true;
       return;
     }
     if (a === 'sendMail'){
-      const to = el('mlTo').value === 'one' ? el('mlUid').value.trim() : 'all';
-      if (!to) return alert('请填写玩家 UID');
+      const rawTo = el('mlTo').value === 'one' ? el('mlUid').value.trim() : 'all';
+      if (!rawTo) return alert('请填写玩家 UID / 昵称 / 房间号');
+      const to = rawTo === 'all' ? 'all' : rawTo.split(/[,，\s]+/).filter(Boolean);
       const bag = {}, seeds = {};
       [['mlBagC','cabbage'],['mlBagP','potato'],['mlBagT','tomato']].forEach(([id, k]) => { const v = num(el(id).value); if (v > 0) bag[k] = v; });
       [['mlSeedC','cabbage'],['mlSeedP','potato'],['mlSeedT','tomato']].forEach(([id, k]) => { const v = num(el(id).value); if (v > 0) seeds[k] = v; });
@@ -8622,7 +8950,10 @@ window.__onlineBootSkip = true;
         seeds: Object.keys(seeds).length ? seeds : null,
         mut: mc ? { crop: mc, score: num(el('mlMutScore').value), count: num(el('mlMutCount').value, 1) } : null
       };
-      try{ await adm('/admin/mail', body); el('mlOut').innerHTML = '<div class="adTip ok">邮件已发送</div>'; }
+      try{
+        const d = await adm('/admin/mail', body);
+        el('mlOut').innerHTML = `<div class="adTip ok">邮件已发送（${(d && d.count) || 1} 位收件人，离线玩家下次进公寓也能收到）</div>`;
+      }
       catch(e){ el('mlOut').innerHTML = `<div class="adTip err">${esc(e.message)}</div>`; }
       return;
     }
