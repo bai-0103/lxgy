@@ -329,9 +329,13 @@
     font-size:10.5px;font-weight:800;color:#5B3D18;letter-spacing:.5px;
     background:rgba(255,246,228,.95);box-shadow:0 2px 0 rgba(150,110,60,.5);}
   .qt:active{transform:translateY(2px);box-shadow:0 0 0 rgba(150,110,60,.5);}
-  .qtFuse{margin-right:auto;background:linear-gradient(180deg,#FFD3EC,#F58FC0);color:#5A0B33;
+  .qtStack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-right:auto}
+  .qtFuse{background:linear-gradient(180deg,#FFD3EC,#F58FC0);color:#5A0B33;
     box-shadow:0 2px 0 rgba(160,60,110,.5);}
   .qtFuse:active{box-shadow:0 0 0 rgba(160,60,110,.5);}
+  .qtYard{background:linear-gradient(180deg,#D6F2CF,#8DD07A);color:#1F4415;
+    box-shadow:0 2px 0 rgba(70,120,50,.5);}
+  .qtYard:active{box-shadow:0 0 0 rgba(70,120,50,.5);}
 
   /* ---------- 底部操作 ---------- */
   .dock{
@@ -873,6 +877,36 @@
   .mutBox .mutKeep{background:rgba(255,255,255,.07);color:#E7D3B0;border:1px solid rgba(230,200,150,.4);
     box-shadow:none;border-radius:14px;padding:11px 0;font-weight:800;font-size:13px;font-family:inherit}
   .mutSellBtn{margin-bottom:8px}
+  /* 异变属性清单：点一行展开详细说明 */
+  .mbAttrList{margin:8px 0 4px;text-align:left}
+  .mbAttr{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(230,200,150,.22);margin-bottom:4px;cursor:pointer}
+  .mbAttr span{font-weight:800;font-size:11px;font-family:inherit;color:#E9D6B6}
+  .mbK{font-style:normal;width:17px;height:17px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:9.5px;font-family:inherit;color:#2A1D0F;flex:none}
+  .mbK.kA{background:linear-gradient(180deg,#FFB36B,#E8743A)}
+  .mbK.kD{background:linear-gradient(180deg,#8FD0FF,#3E8FD6)}
+  .mbK.kH{background:linear-gradient(180deg,#FF9B9B,#D64A4A)}
+  .mbK.kS{background:linear-gradient(180deg,#FFE27A,#E9A928)}
+  .mbK.kJ{background:linear-gradient(180deg,#B8A0FF,#7C5BD6)}
+  .mbK.kX{background:linear-gradient(180deg,#FFD98A,#C98A2A)}
+  .mbAttr b{margin-left:auto;font-weight:900;font-size:11.5px;font-family:inherit;color:#FFD98A}
+  .mbAttr i{font-style:normal;font-size:9px;color:#B79A72;transition:transform .2s}
+  .mbAttr.on i{transform:rotate(180deg)}
+  .mbAttr.on{border-color:rgba(240,190,90,.6);background:rgba(240,190,90,.12)}
+  .mbAttr.lock b{color:#9E8A6E}
+  .mbMore{display:none;font-weight:700;font-size:10.5px;font-family:inherit;line-height:1.75;
+    color:#CBB79A;margin:0 2px 6px;padding:0 2px}
+  .mbMore.on{display:block}
+  .mbMore b{color:#FFE1AD}
+  /* 阳台待抽取提示条 */
+  .mutPendingBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 212px);
+    z-index:940;background:linear-gradient(180deg,#5B3D18,#3A2510);color:#FFE1AD;border:1px solid #E2B968;
+    border-radius:999px;padding:6px 14px;font-weight:800;font-size:11px;font-family:inherit;cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,0,0,.35);animation:mpPulse 2.2s ease-in-out infinite}
+  @keyframes mpPulse{0%,100%{box-shadow:0 6px 16px rgba(0,0,0,.35)}50%{box-shadow:0 6px 22px rgba(255,210,110,.55)}}
+  /* 合成材料格的取消按钮 */
+  .slotX{position:absolute;right:4px;top:3px;font-style:normal;font-size:10px;color:#8B6B45}
   /* 普通道具说明卡：浅色，明显区别于异变弹窗 */
   .bagInfoBox{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:981;display:flex;align-items:center;justify-content:center;padding:24px}
   .bagInfoCard{width:100%;max-width:296px;background:#FFFBF2;border:2px solid #EBD3AC;border-radius:16px;
@@ -1046,7 +1080,10 @@
     </div>
     <footer class="dock">
       <div class="quickTools">
-        <button class="qt qtFuse" id="fuseBtn">✨ 星级合成</button>
+        <div class="qtStack">
+          <button class="qt qtYard" id="yardBtn">🌿 后院</button>
+          <button class="qt qtFuse" id="fuseBtn">✨ 星级合成</button>
+        </div>
         <div class="qtCol">
           <button class="qt" id="waterAllBtn">💧 一键浇水</button>
           <button class="qt" id="harvestAllBtn">🌾 一键收获</button>
@@ -1799,12 +1836,19 @@ function onCell(i, el){
 
 /* ===== 异变：收获时 12% 概率触发，抽卡式手动抽取分值 1~999999 ===== */
 const MUT_CHANCE = 0.35;
-const mutQueue = [];
+/* 待抽取队列：存 localStorage，退出/刷新都不丢；但只在阳台弹，不会一进公寓就跳出来 */
+const MUT_QUEUE_KEY = 'lingxi_mut_queue_v1';
+function readMutQueue(){
+  try{ const a = JSON.parse(localStorage.getItem(MUT_QUEUE_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.k) : []; }catch(e){ return []; }
+}
+const mutQueue = readMutQueue();
 let mutOpen = false, mutCur = null;
+function saveMutQueue(){ try{ localStorage.setItem(MUT_QUEUE_KEY, JSON.stringify(mutQueue.slice(0, 30))); }catch(e){} }
 function fmt(n){ return n.toLocaleString('en-US'); }
 function rollScore(){ return Math.floor(Math.pow(Math.random(), 4) * 999999) + 1; }
 
 const mutLayerEl = document.getElementById('mutLayer');
+mutLayerEl.classList.remove('show');   // 上次异常退出留下的遮罩，不带到这次
 const mutImgEl   = document.getElementById('mutImg');
 const mutNameEl  = document.getElementById('mutName');
 const mutNumEl   = document.getElementById('mutNum');
@@ -1812,11 +1856,13 @@ const mutDrawEl  = document.getElementById('mutDraw');
 
 function pushMut(k, score){
   mutQueue.push({k, score: (typeof score === 'number' && score > 0) ? score : null});
-  if(!mutOpen) setTimeout(openMut, 260);
+  saveMutQueue();
+  /* 只有在阳台（正在种菜的地方）才立刻弹；在公寓/大堂/后院都不弹，避免打断操作 */
+  if(!mutOpen && view === 'balcony') setTimeout(openMut, 260);
 }
 function openMut(){
   if(!mutQueue.length || mutOpen) return;
-  mutCur = mutQueue.shift();
+  mutCur = mutQueue[0];
   mutOpen = true;
   const c = CROPS[mutCur.k];
   mutImgEl.src = c.mutIcon;
@@ -1831,10 +1877,27 @@ function openMut(){
   mutLayerEl.classList.add('show');
   SFX.mut();
 }
+/* 阳台上的「还有 N 颗待抽取」提示条 */
+function renderMutPending(){
+  let bar = document.getElementById('mutPendingBar');
+  const n = mutQueue.length;
+  const onBalcony = (typeof view === 'string' && view === 'balcony');
+  if(!n || !onBalcony){ if(bar) bar.remove(); return; }
+  if(!bar){
+    bar = document.createElement('div');
+    bar.id = 'mutPendingBar';
+    bar.className = 'mutPendingBar';
+    screens.balcony.appendChild(bar);
+  }
+  bar.textContent = `✨ 还有 ${n} 颗异变等你抽分数 · 点这里继续`;
+  bar.onclick = ()=>{ if(!mutOpen) openMut(); };
+}
 function closeMut(){
   mutLayerEl.classList.remove('show');
   mutOpen = false;
-  if(mutQueue.length) setTimeout(openMut, 260);
+  mutCur = null;
+  /* 不自动接着弹下一张，剩下的留到玩家自己点「待抽取」 */
+  renderMutPending();
 }
 mutDrawEl.addEventListener('click', ()=>{
   if(mutDrawEl.dataset.done === '1'){ closeMut(); return; }
@@ -1862,6 +1925,7 @@ mutDrawEl.addEventListener('click', ()=>{
       mutDrawEl.classList.remove('wait');
       mutDrawEl.textContent = '收下';
       SFX.coin();
+      mutQueue.shift(); saveMutQueue();     // 抽完这张才出队
       if(score >= 500000) toast(`✨ 极品！${CROPS[mutCur.k].mutName} ${fmt(score)} 分`);
     }
   })(performance.now());
@@ -2022,7 +2086,7 @@ function renderGoods(){
       });
     });
   }
-  const total = keys.reduce((s,k)=>s+state.bag[k]*CROPS[k].unit,0);
+  const total = Math.round(keys.reduce((s,k)=>s+state.bag[k]*CROPS[k].unit,0)*100)/100;
   totalValEl.textContent = total + ' 灵犀币';
   document.getElementById('sellAll').disabled = total<=0;
 }
@@ -2032,8 +2096,9 @@ function sell(k,n){
   n = Math.min(n, state.bag[k]);
   const shared = (state.user.mates||[]).length > 0;
   const gross = n*CROPS[k].unit;
-  const gain = shared ? Math.floor(gross/2) : gross;   // 合住：收益与室友平分
-  state.bag[k]-=n; state.coins+=gain;
+  const c2 = v => Math.round((Number(v)||0)*100)/100;   // 灵犀币最多两位小数
+  const gain = c2(shared ? gross/2 : gross);   // 合住：收益与室友平分
+  state.bag[k]-=n; state.coins = c2(state.coins + gain);
   renderCoins(true); renderBag(); renderSeeds(); save(); SFX.coin();
   const r = sheetEl.getBoundingClientRect();
   const d = document.createElement('div');
@@ -2091,7 +2156,18 @@ function mateTick(){
   if(done){ save(); mateQuiet++; if(mateQuiet % 2 === 1){ toast(msg + ' 🌱'); SFX.water(); } }
 }
 
-let lastPaint = 0;
+let lastPaint = 0, lastPotCheck = 0;
+/* 盆子巡检：数据和画面不一致就立刻重画（防止任何竞态把盆留空） */
+function potCheck(){
+  if(view !== 'balcony' || visiting) return;
+  for(let i=0;i<N;i++){
+    const p = PLOTS[i], el = cellEls[i];
+    if(!el) continue;
+    const want = p.crop ? 1 : 0;
+    const has = ((el.plant && el.plant.isConnected) || (el.fallback && el.fallback.isConnected)) ? 1 : 0;
+    if(want !== has){ el.root.dataset.art = ''; paintCell(i); }
+  }
+}
 function tick(now){
   if(ONLINE){
     requestAnimationFrame(tick);          // 先排下一帧，避免任何异常把主循环打断
@@ -2118,6 +2194,7 @@ function tick(now){
         }
         if(dirty && view === 'balcony' && (crossed || now - lastPaint > 260)){ lastPaint = now; paintAll(); }
       }
+      if(now - lastPotCheck > 1500){ lastPotCheck = now; try{ potCheck(); }catch(e){} }
       if(typeof onlineTick === 'function') onlineTick(now);
     }catch(e){}
     return;
@@ -2264,7 +2341,8 @@ function show(which){
     hl.textContent = which === 'lobby' ? '大堂'
       : (visiting ? `${visiting} 串门中` : (state.user.room ? `${state.user.room} · ${(state.user.roomName||'我的家').slice(0,4)}` : '大堂'));
   }
-  if(which === 'balcony') fitBalconyStage();
+  if(which === 'balcony'){ fitBalconyStage(); try{ renderMutPending(); }catch(e){} }
+  else { const mb = document.getElementById('mutPendingBar'); if(mb) mb.remove(); }
   if(which === 'lobby') renderLobby();
   if(which === 'room') renderRoom();
   if(which === 'board') renderBoard();
@@ -2457,9 +2535,9 @@ const CHAT = {
 (function chatBoot(){
   const st = document.createElement('style');
   st.textContent = `
-  #chatBar{position:fixed;left:0;right:0;transform:none;
-    bottom:0;width:100%;max-width:none;margin:0;
-    z-index:912;border:none;border-radius:12px 12px 0 0;padding:5px 12px calc(env(safe-area-inset-bottom) + 5px);display:none;
+  #chatBar{position:fixed;left:6px;right:6px;transform:none;
+    bottom:calc(env(safe-area-inset-bottom) + 10px);width:auto;max-width:none;margin:0;
+    z-index:912;border:none;border-radius:12px;padding:6px 12px;display:none;
     background:rgba(12,8,4,.55);backdrop-filter:blur(3px);
     box-shadow:0 4px 14px rgba(0,0,0,.28);text-align:left;font-family:inherit}
   #chatBar.on{display:block}
@@ -3218,6 +3296,17 @@ function openFriends(){ renderFriends(); maskEl.classList.add('show');
 const NOTICES = [];   // 暂无公告
 function openNotice(){
   const box = document.getElementById('noticeList');
+  const live = (state.announce && String(state.announce.text || '').trim()) || '';
+  if (live){
+    box.innerHTML = `<div class="approw" style="align-items:flex-start">
+        <span class="an" style="font-size:11px">●</span>
+        <span class="as" style="color:#5B3D18;white-space:pre-wrap;line-height:1.6"><b style="font-size:12px">公寓公告</b><br>${escapeHtml(live)}</span>
+      </div>`;
+    document.getElementById('soundToggle').textContent = state.muted ? '已关闭' : '已开启';
+    maskEl.classList.add('show'); document.getElementById('noticeSheet').classList.add('show');
+    beep(600,.09,'sine',.04);
+    return;
+  }
   box.innerHTML = NOTICES.length
     ? NOTICES.map(([t,d],i)=>`<div class="approw" style="align-items:flex-start">
         <span class="an" style="font-size:11px">${i===0?'●':'·'}</span>
@@ -3270,6 +3359,11 @@ document.getElementById('waterAllBtn').addEventListener('click', waterAll);
 document.getElementById('fuseBtn').addEventListener('click', ()=>{
   if (window.__openFuse) window.__openFuse();
   else toast('合成功能还没准备好');
+});
+/* 阳台「🌿 后院」快速进入 */
+document.getElementById('yardBtn').addEventListener('click', ()=>{
+  if (window.__openYard) window.__openYard();
+  else toast('后院还没准备好');
 });
 document.getElementById('autoWaterBtn').addEventListener('click', ()=>{
   if(typeof window.__openProperty === 'function') window.__openProperty();
@@ -3473,8 +3567,25 @@ function toLocalPlots(list){
   return out;
 }
 
+/* 把管理端写的线上公告渲染进「游戏公告」面板顶部 */
+function syncNoticeLive(an){
+  const box = document.getElementById('sheetNotice'); if (!box) return;
+  const old = box.querySelector('.ntItem.live'); if (old) old.remove();
+  const txt = String((an && an.text) || '').trim();
+  if (!txt) return;
+  const esc2 = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const d = document.createElement('div');
+  d.className = 'ntItem live';
+  d.style.cursor = 'default';
+  d.innerHTML = '<b>📢 公寓公告</b><span style="display:block;white-space:pre-wrap;line-height:1.6">' + esc2(txt.slice(0, 600)) + '</span>';
+  const first = box.querySelector('.ntItem');
+  if (first) box.insertBefore(d, first); else box.insertBefore(d, box.querySelector('#ntClose'));
+}
+
 function applyState(d, keepVisiting){
   ME = d;
+  if (d.announce) state.announce = d.announce;
+  try{ syncNoticeLive(d.announce); }catch(e){}
   state.uid = d.user.uid;
   state.nickname = d.user.nickname;
   state.hasAccount = !!d.user.hasAccount;
@@ -3590,7 +3701,7 @@ async function onlineTick(now){
   if(!online.ready || online.busy) return;
   if(now < onlineNext) return;
   if(document.querySelector('.sheet.show') || document.querySelector('.mutlayer.show')) return;
-  onlineNext = now + 12000;
+  onlineNext = now + 6000;
   try{
     const d = await api('GET', '/me');
     applyState(d, !!visiting);
@@ -3604,7 +3715,7 @@ async function onlineTick(now){
 async function onlineCell(i, el){
   if(visiting) return onlineVisitCell(i, el, PLOTS[i]);
   if(!state.user.room){ toast('先入住，才有自己的花盆～'); return; }
-  if(online.busy) return;
+  if(online.busy){ toast('上一个操作还在路上，稍等一下～'); return; }
   const p = PLOTS[i];
   if(!p.crop && isSpecial(i) && !potUnlocked(i)) return lockedPotTip(i);
   if(!p.crop && !seedPicked) return openSeedPicker(i, el);
@@ -3657,9 +3768,9 @@ async function onlineCell(i, el){
   }catch(e){
     if(e.code === 'WET'){ SFX.water(); toast('它已经喝饱水了，等它自己长大就行 💧'); }
     else { SFX.no(); toast(e.message || '操作失败了'); }
-    if(e.code === 'RIPE' || e.code === 'NOT_RIPE' || e.code === 'EMPTY' || e.code === 'STOLEN' || e.code === 'WET'){
-      try{ const d = await api('GET','/me'); applyState(d); paintAll(); }catch(_){}
-    }
+    // 不管哪种错误都跟服务端对一次账：弱网超时经常是「其实成功了但没收到回包」，
+    // 不重拉就会一直空着盆，正是「播种后花盆不显示作物」的根因之一
+    try{ const d = await api('GET','/me'); applyState(d); paintAll(); }catch(_){}
   }finally{
     online.busy = false;
   }
@@ -4745,14 +4856,15 @@ window.__onlineBootSkip = true;
 #yard .yPots{position:absolute;left:16.5%;width:32%;bottom:4.5%;display:grid;grid-template-columns:1fr 1fr;
   gap:5%;align-items:end;justify-items:center}
 #yard .yPot{position:relative;width:100%;max-width:68px;height:46px;cursor:pointer}
-#yard .yPot[data-slot="0"] .plant{bottom:58%;width:60%}
-#yard .yPot[data-slot="1"] .plant{bottom:60%;width:58%}
+#yard .yPot[data-slot="0"] .plant{bottom:33%;width:54%}
+#yard .yPot[data-slot="1"] .plant{bottom:33%;width:54%}
 #yard .yPots .yPot[data-slot="1"]{width:100%}
 #yard .yPot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;
   display:block;filter:drop-shadow(0 6px 7px rgba(0,0,0,.4))}
 /* 两只花盆共用同一个 68×46 的框，图片按比例居中，大小严格一致 */
 #yard .yPots .yPot[data-slot="1"] img{object-fit:contain}
-#yard .yPot .plant{position:absolute;left:0;right:0;margin:0 auto;bottom:52%;width:48%;pointer-events:none;
+#yard .yPot .plant{position:absolute;left:0;right:0;margin:0 auto;bottom:33%;width:54%;
+  top:auto;height:auto;max-height:96%;pointer-events:none;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.4));animation:yBob 2.4s ease-in-out infinite}
 @keyframes yBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 #yard .yPot .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -4764,7 +4876,7 @@ window.__onlineBootSkip = true;
 /* 栏杆内：伤害榜第一 */
 #yard .yChamp{position:absolute;left:3.2%;bottom:41%;display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start;
   padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
-#yard .yChamp .plate{position:static;left:auto;top:auto;transform:none;min-width:0;text-align:left;
+#yard .yChamp .plate{position:static;left:auto;top:auto;transform:translateY(33px);min-width:0;text-align:left;
   background:linear-gradient(90deg,#B8741A,#8A4A08);border:1px solid rgba(255,225,150,.95);
   border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:900;color:#FFF1C9;white-space:nowrap;
   box-shadow:0 2px 6px rgba(0,0,0,.4);align-self:flex-start;margin-top:2px}
@@ -4795,10 +4907,10 @@ window.__onlineBootSkip = true;
 #yard .yChamp .hCard{width:96px;height:146px}
 #yard .yChamp .hero{width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
-#yard .yChamp .cpot{position:relative;width:73px;height:56px}
+#yard .yChamp .cpot{position:relative;width:73px;height:56px;top:33px}
 #yard .yChamp .cpot img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block}
 #yard .yChamp .cpot img{width:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
-#yard .yChamp .cpot .plant{position:absolute;left:50%;bottom:58%;translate:-50% 0;width:56%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+#yard .yChamp .cpot .plant{position:absolute;left:50%;bottom:44%;translate:-50% 0;width:52%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
 #yard .yChamp .crown{display:none}
 
 /* 僵尸群 */
@@ -4816,7 +4928,11 @@ window.__onlineBootSkip = true;
   border:1.5px solid rgba(255,214,110,.65);border-radius:12px;padding:6px 8px 7px;backdrop-filter:blur(3px);
   box-shadow:0 8px 18px rgba(0,0,0,.35)}
 #yard .yRank h4{margin:0 0 5px;font-size:11px;font-weight:900;color:#FFE7AE;letter-spacing:.5px;display:flex;align-items:center;gap:4px}
-#yard .yRank h4 em{font-style:normal;font-size:9px;color:#FFC978;font-weight:800;margin-left:auto}
+#yard .yRank h4 em{font-style:normal;font-size:8.5px;color:#FFC978;font-weight:800;margin-left:auto}
+#yard .yRankTabs{display:flex;gap:4px;margin:0 0 5px}
+#yard .yRankTabs button{flex:1;border:none;font-family:inherit;font-size:9.5px;font-weight:900;
+  padding:3px 0;border-radius:7px;color:#FFE2B0;background:rgba(255,214,140,.16)}
+#yard .yRankTabs button.on{background:linear-gradient(180deg,#FFE27A,#F0A424);color:#5A3200}
 #yard .yRank .row{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:7px;font-size:10px;font-weight:800;
   color:#FBECD2;margin-bottom:3px;background:rgba(255,255,255,.05)}
 #yard .yRank .row:nth-child(2){background:linear-gradient(90deg,rgba(255,196,74,.35),rgba(255,196,74,.06));color:#FFF3C4}
@@ -4898,7 +5014,7 @@ window.__onlineBootSkip = true;
 #fusePanel h3{margin:0 0 4px;font-size:15px;font-weight:900}
 #fusePanel .hint2{font-size:10px;font-weight:800;color:#94724A;margin-bottom:9px;line-height:1.5}
 #fusePanel .slotrow{display:flex;gap:9px;margin-bottom:9px}
-#fusePanel .slot{flex:1;min-height:88px;border-radius:13px;border:2px dashed #D9B77F;background:#FFFDF7;
+#fusePanel .slot{position:relative;flex:1;min-height:88px;border-radius:13px;border:2px dashed #D9B77F;background:#FFFDF7;
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:6px;text-align:center}
 #fusePanel .slot.filled{border-style:solid;border-color:#E8A93F;background:#FFF3D8}
 #fusePanel .slot img{width:34px;height:34px;object-fit:contain}
@@ -4979,6 +5095,9 @@ window.__onlineBootSkip = true;
   border:1px solid #E5B768;background:linear-gradient(180deg,#E5B768,#C48E33);color:#2a1a08;font-weight:700}
 #adp button.ghost{background:rgba(255,255,255,.05);color:#DCC9AB;border-color:rgba(214,170,96,.35);font-weight:400}
 #adp button.warn{background:linear-gradient(180deg,#E07A6A,#B8493A);border-color:#F0907F;color:#fff}
+#adp button.danger{background:linear-gradient(180deg,#FF8A8A,#D63C3C);border-color:#FFB0B0;color:#fff}
+#adp textarea{width:100%;font-family:inherit;font-size:12px;border-radius:9px;border:1px solid #6b5330;
+  background:#2a2118;color:#F3E4C8;padding:8px;resize:vertical;box-sizing:border-box}
 #adp .adActs{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 #adp .adList{display:flex;flex-direction:column;gap:6px;max-height:none}
 #adp .adItem{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
@@ -5746,7 +5865,22 @@ window.__onlineBootSkip = true;
     if(on) $('#acTip').textContent = '当前已登录：' + (state.nickname || '住户');
     openSheet('#sheetAcct', !on);       // 未登录时不能点外面关掉
   });
-  $('#gNotice').addEventListener('click', ()=>openSheet('#sheetNotice'));
+  $('#gNotice').addEventListener('click', ()=>{
+    /* 管理端「系统 → 游戏公告」写的线上公告，插到公告列表最前面 */
+    const box = $('#sheetNotice');
+    const old = box.querySelector('.ntItem.live'); if (old) old.remove();
+    let txt = '';
+    try{ txt = String((state && state.announce && state.announce.text) || '').trim(); }catch(e){}
+    try{ if(!txt && typeof ME !== 'undefined' && ME && ME.announce) txt = String(ME.announce.text || '').trim(); }catch(e){}
+    if (txt){
+      const d = document.createElement('div');
+      d.className = 'ntItem live';
+      d.innerHTML = '<b>📢 公寓公告</b><span style="display:block;white-space:pre-wrap;line-height:1.6">' + txt.slice(0, 600).replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</span>';
+      d.style.cursor = 'default';
+      box.insertBefore(d, box.querySelector('.ntItem'));
+    }
+    openSheet('#sheetNotice');
+  });
   $('#gSet').addEventListener('click', ()=>{
     $('#setSound').textContent = '音效：' + ((window.state && state.muted) ? '关' : '开');
     openSheet('#sheetSet');
@@ -6898,7 +7032,7 @@ window.__onlineBootSkip = true;
     if(sellBtn) sellBtn.onclick = async ()=>{
       const can = CROP_KEYS.filter(k=>(state.bag[k]||0) > 0);
       if(!can.length) return toastOr('没有可出售的普通作物');
-      const total = can.reduce((a,k)=>a + state.bag[k]*CROPS[k].unit, 0);
+      const total = Math.round(can.reduce((a,k)=>a + state.bag[k]*CROPS[k].unit, 0)*100)/100;
       const nAll = can.reduce((a,k)=>a+state.bag[k],0);
       for(const k of can){ try{ await sell(k, state.bag[k]); }catch(e){} }
       toastOr(`卖出 ${nAll} 件，约 +${total} 灵犀币`);
@@ -6917,22 +7051,83 @@ window.__onlineBootSkip = true;
   }
 
   window.__openMutBox = (m)=>openMutBox(m);
+
+  /* 异变作物的战斗属性（与后院同一套公式） */
+  function mutStatsOf(score, star){
+    if (typeof window.__yardStats === 'function'){
+      try{ return window.__yardStats(score, star); }catch(e){}
+    }
+    const s = +score || 0, st = Math.max(1, Math.min(5, +star || 1));
+    const b = Math.max(1, Math.min(10, Math.floor(s / 100000) + 1));
+    const coef = b <= 1 ? 1 : 1 + 0.5 * (b - 1);
+    const mul = [0, 1, 1.15, 1.30, 1.45, 1.60][st];
+    return { atk: Math.round((10 + s / 100) * coef * mul), def: Math.round((5 + s / 200) * coef * mul),
+             hp: Math.round((50 + s / 20) * coef * mul), coef: +coef.toFixed(2), starMul: mul, star: st };
+  }
+  function mutSkillText(crop, star){
+    const st = Math.max(1, Math.min(5, star || 1));
+    if (crop === 'cabbage'){
+      const heal = st >= 5 ? 20 : (st >= 3 ? 15 : 10);
+      return `每 3 回合恢复全队 ${heal}% 血量`;
+    }
+    if (crop === 'potato'){
+      if (st >= 5) return '每 3 回合全队减伤 50%，持续 3 回合';
+      if (st >= 3) return '每 4 回合全队减伤 35%，持续 2 回合';
+      return '每 4 回合全队减伤 25%，持续 2 回合';
+    }
+    if (st >= 5) return '每 3 回合火球 300% 攻击 + 焦土（减疗 50%）';
+    if (st >= 3) return '每 4 回合火球 200% 攻击 + 灼烧';
+    return '每 5 回合火球 150% 攻击';
+  }
+  const MNAME_OF = k => ({ cabbage:'阳光普照', potato:'坚固防御', tomato:'烈焰火球' }[k] || '技能');
+  const SPECIAL_INFO = {
+    cabbage: ['生命回流', '治疗溢出量的 50% 转成全队攻击，持续 2 回合'],
+    potato:  ['荆棘壁垒', '减伤期间被攻击会反弹 15% 伤害，并吸引僵尸仇恨'],
+    tomato:  ['末日审判', '每场战斗 1 次，对全部僵尸造成 500% 攻击的真伤']
+  };
+
   function openMutBox(m){
     const cp = CROPS[m.crop] || {name:'作物'};
     const price = Math.max(1, Math.floor((m.score||0)/300));
+    const st = mutStatsOf(m.score, m.star);
+    const star = Math.max(1, Math.min(5, +m.star || 1));
+    const spec = (+m.score > 700000) && star >= 5;
+    const sp = SPECIAL_INFO[m.crop] || ['特殊技能', '达到 70 万分 + 5★ 解锁'];
     const box = document.createElement('div');
     box.className = 'mutBox';
     box.innerHTML = `<div class="mutCard">
       <div class="mutIc">✨</div>
       <b class="mutName">${cp.mutName || ('异变·'+cp.name)}</b>
       <div class="mutScore">评分 ${m.score}</div>
-      <p class="mutDesc">收获时受到神秘力量祝福的产物。</p>
+      <div class="mbAttrList">
+        <div class="mbAttr" data-k="atk"><em class="mbK kA">攻</em><span>攻击</span><b>${fmt(st.atk)}</b><i>▾</i></div>
+        <p class="mbMore" data-for="atk">每次普通攻击造成约 <b>${fmt(Math.max(1, Math.round(st.atk*100/(100+15))))}</b> 点伤害（已按僵尸 15 点防御折算）。番茄的火球按攻击力的 1.5～3 倍结算。</p>
+        <div class="mbAttr" data-k="def"><em class="mbK kD">防</em><span>防御</span><b>${fmt(st.def)}</b><i>▾</i></div>
+        <p class="mbMore" data-for="def">受到的伤害按 <b>100 ÷（100 + 防御）</b> 折算，约减伤 <b>${Math.round(st.def/(100+st.def)*100)}%</b>。土豆还能给全队加护盾。</p>
+        <div class="mbAttr" data-k="hp"><em class="mbK kH">血</em><span>血量</span><b>${fmt(st.hp)}</b><i>▾</i></div>
+        <p class="mbMore" data-for="hp">最多能扛 <b>${fmt(st.hp)}</b> 点伤害。僵尸每 3 回合发起一次攻击；血量归零会重伤退场，<b>6 回合后</b>以 50% 血量归队。</p>
+        <div class="mbAttr" data-k="star"><em class="mbK kS">星</em><span>星级</span><b>${'★'.repeat(star)}</b><i>▾</i></div>
+        <p class="mbMore" data-for="star">${star} 星，战力倍率 <b>×${st.starMul.toFixed(2)}</b>（1★=×1.00 → 5★=×1.60）。评分区间系数 ×${st.coef}。两颗同种、同星级、同评分区间可合成升 1 星。</p>
+        <div class="mbAttr" data-k="skill"><em class="mbK kJ">技</em><span>技能</span><b>${MNAME_OF(m.crop)}</b><i>▾</i></div>
+        <p class="mbMore" data-for="skill">${mutSkillText(m.crop, star)}。技能按回合自动释放，同队同名作物不足 5 星时治疗量减半。</p>
+        <div class="mbAttr ${spec?'':'lock'}" data-k="special"><em class="mbK kX">特</em><span>特殊技能</span><b>${spec ? sp[0] : '未解锁'}</b><i>▾</i></div>
+        <p class="mbMore" data-for="special">${spec ? ('<b>' + sp[0] + '</b>：' + sp[1]) : ('解锁条件：评分 ≥ 70 万分且 5★。当前 ' + fmt(m.score) + ' 分 / ' + star + '★，' + sp[1])}</p>
+      </div>
+      <p class="mutDesc">收获时受到神秘力量祝福的产物，放到后院花盆里就能上场战斗。</p>
       <button class="gxBtn mutSellBtn" id="mutSell2">💰 出售这颗（+${price} 灵犀币）</button>
       <button class="gxBtn mutKeep" id="mutClose">先留着</button>
     </div>`;
     document.body.appendChild(box);
     const shut = ()=>box.remove();
     box.addEventListener('click', e=>{ if(e.target === box) shut(); });
+    box.querySelectorAll('.mbAttr').forEach(row=>{
+      row.onclick = ()=>{
+        const k = row.dataset.k;
+        const more = box.querySelector('.mbMore[data-for="' + k + '"]');
+        const open = row.classList.toggle('on');
+        if(more) more.classList.toggle('on', open);
+      };
+    });
     document.getElementById('mutClose').onclick = shut;
     document.getElementById('mutSell2').onclick = async ()=>{
       const btn = document.getElementById('mutSell2');
@@ -7213,7 +7408,8 @@ window.__onlineBootSkip = true;
   </div>
 
   <div class="yRank">
-    <h4>🏆 输出排行榜 <em>累计</em></h4>
+    <h4>🏆 输出排行榜 <em id="yRankRange">12:00–22:00</em></h4>
+    <div class="yRankTabs"><button data-day="today" class="on">今日</button><button data-day="yesterday">昨日</button></div>
     <div id="yRankList"></div>
   </div>
 
@@ -7329,7 +7525,7 @@ window.__onlineBootSkip = true;
     try{
       const d = await api('/mutations');
       Y.muts = (d.list || []).map(m => ({ id:m.id, crop:m.crop, score:+m.score||0, star:+m.star||1 }));
-    }catch(e){ Y.muts = demoMuts(); }
+    }catch(e){ if (!Y.muts.length) Y.muts = demoMuts(); }
   }
   function demoMuts(){
     return [
@@ -7569,7 +7765,8 @@ window.__onlineBootSkip = true;
     const box = $('#yPots'); if (!box) return;
     box.innerHTML = [0,1].map(i => {
       const m = Y.team[i];
-      const icon = m ? (ICON[m.crop] || '') : '';
+      /* 上场的都是异变作物，图标必须用异变体（不是普通作物） */
+      const icon = m ? (MICON[m.crop] || ICON[m.crop] || '') : '';
       const hpPct = m ? Math.max(0, Math.round(Y.teamHp[i] / Math.max(1, Y.teamMax[i]) * 100)) : 0;
       const dead = m && Y.teamHp[i] <= 0;
       return `<div class="yPot" data-slot="${i}">
@@ -7599,7 +7796,7 @@ window.__onlineBootSkip = true;
 
   function paintRank(){
     const meRow0 = Y.rank.find(x => x.me);
-    if (meRow0){ meRow0.dmg = Y.dmg; meRow0.crop = (Y.team[0] && Y.team[0].crop) || meRow0.crop || 'tomato'; }
+    if (meRow0 && rankDay === 'today'){ meRow0.dmg = Y.dmg; meRow0.crop = (Y.team[0] && Y.team[0].crop) || meRow0.crop || 'tomato'; }
     const list = Y.rank.slice().sort((a,b) => b.dmg - a.dmg);
     const top = list.slice(0, 5);
     const meIdx = list.findIndex(r => r.me);
@@ -7612,11 +7809,17 @@ window.__onlineBootSkip = true;
     paintChamp();
   }
 
-  /* 线上实时榜：把所有人的历史最好输出拉下来替换假数据 */
-  async function syncRank(){
+  /* 线上榜：今日（12:00–22:00 伤害总和）/ 昨日 */
+  let rankDay = 'today';
+  async function syncRank(day){
+    rankDay = (day === 'yesterday' ? 'yesterday' : 'today');
     if (!API || !TOK()) return;
     try{
-      const d = await api('/yard/rank', 'GET');
+      const d = await api('/yard/rank' + (rankDay === 'yesterday' ? '?day=yesterday' : ''), 'GET');
+      syncRank._open = !!(d && d.open);
+      syncRank._date = (d && d.date) || '';
+      const rg = document.getElementById('yRankRange');
+      if (rg) rg.textContent = rankDay === 'yesterday' ? ((d && d.date) || '昨日') : (d && d.open ? '12:00–22:00' : '12:00–22:00 暂停计入');
       const mine = { name:'我', dmg:0, me:true, crop:'tomato' };
       const rows = (d && d.list ? d.list : []).map(r => ({ name: r.name || '住户', dmg: +r.dmg || 0, me: !!r.me, crop:'tomato' }));
       const i = rows.findIndex(r => r.me);
@@ -7628,18 +7831,26 @@ window.__onlineBootSkip = true;
           if (!rows.some(r => r.name === n.name)) rows.push({ name:n.name, dmg:n.dmg, npc:true, crop:'tomato' });
         }
       }
+      if (rankDay === 'today'){
+        /* 今天已有累计伤害时，把它并进本场数值，避免一进后院我的输出被清成 0 */
+        const srv = +((d && d.myDmg) || 0);
+        if (srv > 0 && Y.dmg < srv){ Y.dmg = srv; lastSent = srv; }
+        const m0 = rows.find(r => r.me); if (m0) m0.dmg = Y.dmg;
+      }
       Y.rank = rows;
       paintRank();
     }catch(e){}
   }
 
-  let lastReport = 0;
-  function reportOut(){
+  let lastReport = 0, lastSent = 0;
+  function reportOut(force){
     if (!API || !TOK() || !Y.dmg) return;
+    const delta = Y.dmg - lastSent;
+    if (delta <= 0) return;
     const now = Date.now();
-    if (now - lastReport < 5000) return;
-    lastReport = now;
-    api('/yard/report', 'POST', { dmg: Y.dmg }).catch(()=>{});
+    if (!force && now - lastReport < 4000) return;
+    lastReport = now; lastSent = Y.dmg;
+    api('/yard/report', 'POST', { delta }).catch(() => { lastSent -= delta; });
   }
 
   function paintChamp(){
@@ -7659,7 +7870,9 @@ window.__onlineBootSkip = true;
 
   /* ---------------- 选作物 ---------------- */
   function openPick(slot){
-    const list = Y.muts.slice().sort((a,b) => b.score - a.score);
+    /* 已经站在两个盆里的作物不再出现在可选列表（避免同一个 id 重复放置） */
+    const inPots = [...new Set([0,1].map(i => (Y.team[i] && Y.team[i].id) || '').filter(Boolean))];
+    const list = Y.muts.filter(m => !inPots.includes(m.id)).sort((a,b) => b.score - a.score);
     const other = Y.team[1 - slot];
     const html = `
       <h3>给第 ${slot+1} 个花盆放异变作物</h3>
@@ -7681,17 +7894,18 @@ window.__onlineBootSkip = true;
     pick.querySelector('.box').innerHTML = html;
     pick.classList.add('on');
     pick.onclick = (e) => {
+      if (e.target === pick){ pick.classList.remove('on'); return; }
       const b = e.target.closest('[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       if (act === 'close'){ pick.classList.remove('on'); return; }
-      if (act === 'clear'){ Y.team[slot] = null; Y.teamHp[slot] = 0; Y.teamMax[slot] = 0; pick.classList.remove('on'); paintPots(); return; }
+      if (act === 'clear'){ Y.team[slot] = null; Y.teamHp[slot] = 0; Y.teamMax[slot] = 0; pick.classList.remove('on'); paintPots(); saveTeam(); return; }
       if (act === 'put'){
         const m = Y.muts.find(x => x.id === b.dataset.id);
         if (!m) return;
         const st = stats(m.score, m.star);
         Y.team[slot] = m; Y.teamMax[slot] = st.hp; Y.teamHp[slot] = st.hp;
-        pick.classList.remove('on'); paintPots();
+        pick.classList.remove('on'); paintPots(); saveTeam();
         toastMsg(`${MNAME[m.crop]} 上场！攻 ${fmt(st.atk)} · 血 ${fmt(st.hp)}`);
       }
     };
@@ -7730,14 +7944,48 @@ window.__onlineBootSkip = true;
     if (!Y.rank.find(x => x.me)) Y.rank.push({ name:'我', dmg:0, me:true, crop:'tomato' });
     const meRow = Y.rank.find(x => x.me); meRow.dmg = 0;
     paintRank();
+    lastSent = 0; lastReport = 0;
     await loadMuts();
-    await syncRank();
+    await restoreTeam();
+    await syncRank('today');
     paintRank();
+    document.querySelectorAll('.yRank .yRankTabs button').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.day === rankDay);
+      btn.onclick = async () => {
+        document.querySelectorAll('.yRank .yRankTabs button').forEach(b2 => b2.classList.toggle('on', b2 === btn));
+        await syncRank(btn.dataset.day);
+      };
+    });
     clearInterval(Y.timer);
     Y.timer = setInterval(tickRound, 1100);
     tickRound();
   }
+  /* 上场作物持久化：进后院自动恢复，换盆时写回服务端 */
+  async function restoreTeam(){
+    if (!API || !TOK()) return;
+    try{
+      const d = await api('/yard/team', 'GET');
+      const raw = ((d && d.team) || []).slice(0, 2);
+      for (let i = 0; i < 2; i++){
+        const t = raw[i];
+        const id = t && (typeof t === 'string' ? t : t.id);
+        if (!id) continue;
+        const m = Y.muts.find(x => x.id === id);
+        if (!m) continue;
+        const st = stats(m.score, m.star);
+        Y.team[i] = m; Y.teamMax[i] = st.hp; Y.teamHp[i] = st.hp;
+      }
+      paintPots();
+    }catch(e){}
+  }
+  function saveTeam(){
+    if (!API || !TOK()) return;
+    const ids = [Y.team[0] ? Y.team[0].id : null, Y.team[1] ? Y.team[1].id : null];
+    api('/yard/team', 'POST', { ids }).catch(()=>{});
+  }
+
   function closeYard(){
+    reportOut(true);
     Y.on = false; clearInterval(Y.timer); Y.timer = null;
     saveRank();
     $('#yard').classList.remove('on');
@@ -7829,10 +8077,13 @@ window.__onlineBootSkip = true;
   /* ---------------- 星级合成面板 ---------------- */
   const fuseEl = document.getElementById('fusePanel');
   let fsel = [];
-  function openFuse(){
+  async function openFuse(){
     fsel = [];
     fuseEl.classList.add('on');
+    paintFuse('正在读取背包里最新的异变作物…');
+    try{ await loadMuts(); }catch(e){}
     paintFuse();
+    renderMutCards();
   }
   function closeFuse(){ fuseEl.classList.remove('on'); }
   function paintFuse(log){
@@ -7846,8 +8097,8 @@ window.__onlineBootSkip = true;
       成功概率 ${rate}%（连败 +10%，第 8 次起必成）；失败保留一颗，另一颗按 评分÷300 折成灵犀币。</div>
       ${log ? `<div class="log">${log}</div>` : ''}
       <div class="slotrow">
-        <div class="slot ${chosen[0]?'filled':''}">${chosen[0] ? `<img src="${MICON[chosen[0].crop]||''}"><div class="a">${MNAME[chosen[0].crop]} ${'★'.repeat(chosen[0].star)}</div><div class="b">${fmt(chosen[0].score)}</div>` : '选材料 1'}</div>
-        <div class="slot ${chosen[1]?'filled':''}">${chosen[1] ? `<img src="${MICON[chosen[1].crop]||''}"><div class="a">${MNAME[chosen[1].crop]} ${'★'.repeat(chosen[1].star)}</div><div class="b">${fmt(chosen[1].score)}</div>` : '选材料 2'}</div>
+        <div class="slot ${chosen[0]?'filled':''}" data-slot="0">${chosen[0] ? `<img src="${MICON[chosen[0].crop]||''}"><div class="a">${MNAME[chosen[0].crop]} ${'★'.repeat(chosen[0].star)}</div><div class="b">${fmt(chosen[0].score)}</div><i class="slotX">✕</i>` : '选材料 1'}</div>
+        <div class="slot ${chosen[1]?'filled':''}" data-slot="1">${chosen[1] ? `<img src="${MICON[chosen[1].crop]||''}"><div class="a">${MNAME[chosen[1].crop]} ${'★'.repeat(chosen[1].star)}</div><div class="b">${fmt(chosen[1].score)}</div><i class="slotX">✕</i>` : '选材料 2'}</div>
       </div>
       <div class="ratebox">当前成功率：${chosen.length===2 ? rate + '%' : '—'}</div>
       <div class="mini">
@@ -7861,6 +8112,13 @@ window.__onlineBootSkip = true;
       </div>`;
     fuseEl.querySelector('.fp').innerHTML = html;
     fuseEl.querySelector('.fp').onclick = async (e) => {
+      /* 点上面已经选中的材料 1 / 材料 2，直接取消这个位置 */
+      const sl = e.target.closest('.slot.filled');
+      if (sl){
+        const i = +sl.dataset.slot;
+        fsel = fsel.filter((_, k) => k !== i);
+        paintFuse(); return;
+      }
       const mEl = e.target.closest('.mini .m');
       if (mEl){
         const id = mEl.dataset.id;
@@ -8015,6 +8273,9 @@ window.__onlineBootSkip = true;
           <button data-a="kickUser" class="warn">踢下线</button>
           <button data-a="mailUser" class="ghost">发邮件给他</button>
         </div>
+        <div class="adActs">
+          <button data-a="delUser" class="danger">🗑 删除这个账号及全部数据</button>
+        </div>
         <div class="adTip">房间：${u.room ? (esc(u.room.no) + '「' + esc(u.room.name || '') + '」') : '未入住'} · 异变 ${u.mutations.length} 颗</div>
       </div>
       <div class="adCard">
@@ -8128,7 +8389,14 @@ window.__onlineBootSkip = true;
     try{ cfg = await adm('/admin/config', {}, 'GET'); }catch(e){}
     try{ online = (await adm('/admin/online', {}, 'GET')).list || []; }catch(e){}
     const mt = cfg.maintenance || { on: false, msg: '正在更新维护中' };
-    return `${head('系统', '在线 / 踢人 / 维护')}
+    const an = cfg.announce || { text: '' };
+    return `${head('系统', '公告 / 在线 / 踢人 / 维护')}
+      <div class="adCard">
+        <div class="adSub">📢 游戏公告（玩家点「公告」能看到）</div>
+        <div class="adRow"><textarea id="anText" rows="5" placeholder="留空 = 显示「暂无公告」">${esc(an.text || '')}</textarea></div>
+        <div class="adActs"><button data-a="saveAnnounce">保存公告</button><button data-a="clearAnnounce" class="ghost">清空公告</button></div>
+        <div id="anOut" class="adOut"></div>
+      </div>
       <div class="adCard">
         <div class="adRow"><span class="adState ${mt.on ? 'on' : ''}">${mt.on ? '维护中' : '正常开放'}</span></div>
         <div class="adRow"><input id="mtMsg" value="${esc(mt.msg)}"></div>
@@ -8137,6 +8405,12 @@ window.__onlineBootSkip = true;
           <button data-a="mtOff" class="ghost">恢复正常</button>
         </div>
         <div class="adTip">开启后：未登录的人点「进入公寓」会看到维护提示；已在里面的人可以一键全踢。</div>
+      </div>
+      <div class="adCard">
+        <div class="adSub">⚠️ 危险操作</div>
+        <div class="adActs"><button data-a="delAllUsers" class="danger">🗑 删除所有账号与数据</button></div>
+        <div class="adTip">会清空所有玩家、花盆、异变、展示栏、每日输出记录；房间保留但清空成员。此操作不可恢复。</div>
+        <div id="delOut" class="adOut"></div>
       </div>
       <div class="adCard">
         <div class="adSub">在线玩家（${online.length}）</div>
@@ -8204,6 +8478,35 @@ window.__onlineBootSkip = true;
       if (!confirm('确定把 TA 踢下线？')) return;
       try{ await adm('/admin/kick', { uid: curUser.uid }); alert('已踢下线'); }
       catch(e){ alert(e.message); }
+      return;
+    }
+    if (a === 'delUser'){
+      if (!curUser) return;
+      if (prompt('删除「' + curUser.nickname + '」的账号和全部数据？输入 DELETE 确认') !== 'DELETE') return;
+      try{
+        await adm('/admin/user/del', { uid: curUser.uid });
+        curUser = null; alert('已删除');
+        tab = 'player'; render();
+      }catch(e){ alert(e.message); }
+      return;
+    }
+    if (a === 'saveAnnounce'){
+      const txt = el('anText').value.slice(0, 600);
+      try{ await adm('/admin/announce', { text: txt }); el('anOut').innerHTML = '<span class="ok">公告已保存，玩家下次打开「公告」就能看到</span>'; }
+      catch(e){ el('anOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+      return;
+    }
+    if (a === 'clearAnnounce'){
+      try{ await adm('/admin/announce', { text: '' }); el('anText').value = ''; el('anOut').innerHTML = '<span class="ok">公告已清空</span>'; }
+      catch(e){ el('anOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+      return;
+    }
+    if (a === 'delAllUsers'){
+      if (prompt('这会删除所有玩家与数据，不可恢复。输入 DELETE ALL 确认') !== 'DELETE ALL') return;
+      try{
+        const r = await adm('/admin/users/del-all', {});
+        el('delOut').innerHTML = '<span class="ok">已清空 ' + (r.removed || 0) + ' 条记录</span>';
+      }catch(e){ el('delOut').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
       return;
     }
     if (a === 'mailUser'){
@@ -8419,7 +8722,7 @@ window.__onlineBootSkip = true;
       const got = m.claimed;
       const at = attachText(m.attach);
       return `<div class="mbCard">
-        <div class="mbTop"><b>${esc(m.title || '系统邮件')}</b><span>${new Date(m.createdAt || Date.now()).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>
+        <div class="mbTop"><b>${esc(m.title || '系统邮件')}</b><span>${mailTime(m.createdAt)}</span></div>
         <div class="mbBody">${esc(m.body || '')}</div>
         ${hasAt ? `<div class="mbAtt">${esc(at)}</div>` : ''}
         ${hasAt ? (got ? '<div class="mbGot">已领取</div>' : `<button class="mbGet" data-id="${esc(m.id)}">领取附件</button>`) : ''}
@@ -8434,11 +8737,23 @@ window.__onlineBootSkip = true;
     if (!tok()) return;
     try{
       const d = await call('/mail/list', {}, 'GET');
-      list = d.list || [];
+      const cut = Date.now() - 15*86400*1000;
+      list = (d.list || []).filter(m=>{
+        let n = Number(m.createdAt) || 0; if (n && n < 1e12) n *= 1000;
+        return !n || n >= cut;
+      });
       paint();
     }catch(e){}
   }
 
+  /* createdAt 是「秒」，直接 new Date 会被当成毫秒而显示成 1970 年的错时间 */
+  function mailTime(t){
+    let n = Number(t) || 0;
+    if (n && n < 1e12) n *= 1000;
+    if (!n) n = Date.now();
+    try{ return new Date(n).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+    catch(e){ return ''; }
+  }
   function open(){
     const box = document.getElementById('mailBox');
     box.classList.add('on');
@@ -8454,8 +8769,16 @@ window.__onlineBootSkip = true;
     const g = ev.target.closest && ev.target.closest('.mbGet');
     if (g){
       g.disabled = true; g.textContent = '领取中…';
-      try{ await call('/mail/claim', { id: g.dataset.id }); await refresh(); if (window.__lxRefreshMe) window.__lxRefreshMe(); }
-      catch(e){ g.disabled = false; g.textContent = '领取失败，重试'; }
+      try{
+        const r = await call('/mail/claim', { id: g.dataset.id });
+        await refresh();
+        // 领取后金币/背包要立刻在顶栏和背包里可见
+        try{
+          if (r && typeof r.coins === 'number'){ state.coins = r.coins; renderCoins(true); }
+          if (typeof window.__lxRefreshMe === 'function') await window.__lxRefreshMe();
+        }catch(_){}
+      }
+      catch(e){ g.disabled = false; g.textContent = (e && e.message) ? e.message : '领取失败，重试'; }
     }
   });
 
