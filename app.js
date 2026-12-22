@@ -80,7 +80,9 @@ function idx(r,c){ return r*4 + c; }
 function isSpecial(i){ return i < 4; }
 
 /* ---------- 金纹盆：锁位 + 随机增益 ---------- */
-const POT_DEFAULT_LOCKS = ['gang', 'gang', 'lingxi', 'lingxi'];   // 上排四只金纹盆
+/* 第 77 版：左1 = 2000 灵犀币买断 / 左2 左3 = 帮派认证 / 左4 = 灵犀专属 */
+const POT_DEFAULT_LOCKS = ['coin', 'gang', 'gang', 'lingxi'];
+const POT_COIN_FEE = 2000;
 const BUFFS = {
   double:  {name:'产量翻倍', icon:'🌾', desc:'这一盆收获时产量 ×2'},
   mut:     {name:'必定异变', icon:'🍀', desc:'这一盆收获必定异变，还能抽高分'},
@@ -96,14 +98,33 @@ function potLock(i){
   if(list && list[i] && list[i].lock) return list[i].lock;
   return POT_DEFAULT_LOCKS[i] || 'open';
 }
+function potPaid(i){
+  const list = (state.user && Array.isArray(state.user.pots)) ? state.user.pots : null;
+  return !!(list && list[i] && list[i].paid);
+}
+function entLingxi(){
+  const u = state.user || {};
+  return (u.entLingxi != null) ? !!u.entLingxi : !!u.lingxi;
+}
+function entGang(){
+  const u = state.user || {};
+  if(u.entGang != null) return !!u.entGang;
+  return !!gangNameOf();
+}
 function potUnlocked(i){
   const lk = potLock(i);
   if(lk === 'open') return true;
-  // 灵犀身份一开，四只金纹盆全解锁（左边两只帮派盆跟着开）
-  if(state.user.lingxi) return true;
-  if(lk === 'gang') return !!(state.user.gangName || '').trim();
-  if(lk === 'lingxi') return false;
+  if(lk === 'coin') return potPaid(i);              // 2000 币买断：只认已购，不认身份
+  if(lk === 'gang') return entGang() || entLingxi(); // 帮派盆：同住有人认证帮派 / 有灵犀身份
+  if(lk === 'lingxi') return entLingxi();            // 灵犀专属：同住有人是灵犀身份
   return true;
+}
+function potReqText(i){
+  const lk = potLock(i);
+  if(lk === 'coin') return potPaid(i) ? '' : `🪙${POT_COIN_FEE}`;
+  if(lk === 'gang') return '🏯帮派';
+  if(lk === 'lingxi') return '✨灵犀';
+  return '';
 }
 function gangNameOf(){
   const g = (state.user && state.user.gangName) ? String(state.user.gangName).trim() : '';
@@ -124,13 +145,74 @@ function showBuff(key){
 function lockedPotTip(i){
   const lk = potLock(i);
   SFX.no();
-  if(lk === 'gang'){
+  if(lk === 'coin'){
+    openPotBuy(i);
+  }else if(lk === 'gang'){
     toast('这只金纹盆要认证帮派后解锁 🏯');
     openGangSheet();
   }else{
-    toast('这只金纹盆是灵犀专属 ✨');
+    toast('这只金纹盆是灵犀专属，找管理员开通灵犀身份 ✨');
   }
   return true;
+}
+
+/* 第 77 版：左 1 金纹盆 —— 2000 灵犀币一次性买断 */
+let potBuyIdx = 0;
+function openPotBuy(i){
+  potBuyIdx = i;
+  const have = Math.max(0, Math.round(+state.coins || 0));
+  const gap = POT_COIN_FEE - have;
+  const desc = document.getElementById('potBuyDesc');
+  if(desc) desc.innerHTML =
+    `第一排左起第 ${i + 1} 只是<b>灵犀币金纹盆</b>：一次性支付 <b>${POT_COIN_FEE}</b> 灵犀币即可永久解锁，` +
+    `之后这一盆每次播种都会随机触发一种增益（产量翻倍 / 必定异变 / 立刻成熟 / 成熟减半 / 无法被偷 / 无需浇水）。<br><br>` +
+    `当前余额：<b>${have}</b> 灵犀币` +
+    (gap > 0 ? `<br><span style="color:#C0392B">还差 ${gap} 灵犀币，去卖点作物或兑换再来～</span>` : `<br>解锁后余额：<b>${have - POT_COIN_FEE}</b>`);
+  const btn = document.getElementById('potBuyGo');
+  if(btn) btn.textContent = (gap > 0 ? '灵犀币不够' : `花 ${POT_COIN_FEE} 解锁`);
+  maskEl.classList.add('show');
+  document.getElementById('potBuySheet').classList.add('show');
+  beep(620, .09, 'sine', .04);
+}
+function closePotBuy(){
+  document.getElementById('potBuySheet').classList.remove('show');
+  if(!document.getElementById('sheet').classList.contains('show') &&
+     !document.getElementById('roomSheet').classList.contains('show') &&
+     !document.getElementById('gangSheet').classList.contains('show') &&
+     !document.getElementById('buffSheet').classList.contains('show')) maskEl.classList.remove('show');
+}
+async function buyPotNow(){
+  if(potUnlocked(potBuyIdx)) return closePotBuy();
+  if((+state.coins || 0) < POT_COIN_FEE){ SFX.no(); return toast(`还差 ${POT_COIN_FEE - (+state.coins || 0)} 灵犀币`); }
+  const btn = document.getElementById('potBuyGo');
+  const old = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '解锁中…'; }
+  try{
+    if(ONLINE){
+      const d = await api('POST', '/pots/buy', { i: potBuyIdx });
+      state.coins = +d.coins || 0;
+      if(Array.isArray(d.pots)) state.user.pots = d.pots;
+      renderCoins(true);
+      paintAll();
+      closePotBuy();
+      toast(`🪙 金纹盆解锁成功，余额 ${state.coins}；种下去就会随机出增益 ✨`);
+      SFX.mut();
+    }else{
+      state.coins -= POT_COIN_FEE;
+      const pots = Array.isArray(state.user.pots) ? state.user.pots.slice() : POT_DEFAULT_LOCKS.map((lock, k)=>({i:k, lock}));
+      while(pots.length < 4) pots.push({ i: pots.length, lock: POT_DEFAULT_LOCKS[pots.length] || 'open' });
+      pots[potBuyIdx] = Object.assign({}, pots[potBuyIdx], { i: potBuyIdx, lock: 'coin', paid: true });
+      state.user.pots = pots;
+      save(); renderCoins(true); paintAll(); closePotBuy();
+      toast(`🪙 金纹盆解锁成功，余额 ${state.coins}（本地试玩）`);
+      SFX.mut();
+    }
+  }catch(e){
+    SFX.no();
+    toast(e.message || '解锁失败，稍后再试');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = old || `花 ${POT_COIN_FEE} 解锁`; }
+  }
 }
 function openGangSheet(){
   maskEl.classList.add('show');
@@ -162,7 +244,7 @@ document.getElementById('rsGang').addEventListener('click', ()=>openGangSheet())
     save(); renderRoom(); paintAll();
     document.getElementById('gangSheet').classList.remove('show');
     maskEl.classList.remove('show');
-    toast('试玩：灵犀身份已开通，四只金纹盆全解锁 ✨');
+    toast('试玩：灵犀身份已开通，帮派盆 + 灵犀专属盆解锁（左1 仍需 2000 币） ✨');
   });
 })();
 document.getElementById('gangBtn').addEventListener('click', ()=>openGangSheet());
@@ -170,6 +252,8 @@ document.getElementById('buffClose').addEventListener('click', ()=>{
   document.getElementById('buffSheet').classList.remove('show');
   maskEl.classList.remove('show');
 });
+document.getElementById('potBuyGo').addEventListener('click', buyPotNow);
+document.getElementById('potBuyClose').addEventListener('click', closePotBuy);
 
 function load(){
   if(ONLINE){
@@ -303,6 +387,7 @@ function buildCells(){
         <img class="pot" src="${isSpecial(i)?'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Psd5b0GkAoOsNfxji9EcDVWynmJ':'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/B17ybIoGcoNdAHxWB5xcM32Zn8e'}" alt="">
         <span class="badge"></span>
         <span class="lockicon"></span>
+        <span class="reqtag"></span>
         <span class="buff"></span>
         <div class="bar"><i></i></div>
         <div class="hit"></div>`;
@@ -316,6 +401,7 @@ function buildCells(){
         badge: el.querySelector('.badge'),
         buff: el.querySelector('.buff'),
         lock: el.querySelector('.lockicon'),
+        req: el.querySelector('.reqtag'),
         plant: null
       };
       cellEls[i].buff.addEventListener('click', ev=>{
@@ -388,6 +474,11 @@ function paintCell(i){
       const txt = lk ? '🔒' : '';
       if(el._lock !== txt){ el._lock = txt; el.lock.textContent = txt; }
     }
+    if(el.req){
+      const req = lk ? potReqText(i) : '';
+      if(el._req !== req){ el._req = req; el.req.textContent = req; }
+      el.req.style.display = req ? 'flex' : 'none';
+    }
     if(el.plant){ el.plant.remove(); el.plant=null; }
     if(el._badge){ el._badge=''; el.badge.textContent=''; }
     if(el._w !== 0){ el._w = 0; el.barFill.style.transform='scaleX(0)'; }
@@ -428,6 +519,7 @@ function paintCell(i){
   if(p.buff) cls += ' hasbuff';
   if(p.buff === 'nowater') cls += ' nowater';
   if(el._lock){ el._lock = ''; if(el.lock) el.lock.textContent = ''; }
+  if(el.req && el._req !== ''){ el._req = ''; el.req.textContent = ''; el.req.style.display = 'none'; }
   if(el._cls !== cls){ el._cls = cls; el.root.className = cls; }
   const needWater = p.buff !== 'nowater' && !autoW && p.moist <= 0.5;
   const badgeTxt = visiting
@@ -778,7 +870,7 @@ const goodsEl=document.getElementById('goods'), totalValEl=document.getElementBy
 
 function openSheet(){ renderGoods(); maskEl.classList.add('show'); sheetEl.classList.add('show'); beep(520,.09,'sine',.045); }
 function closeSheet(){ maskEl.classList.remove('show'); sheetEl.classList.remove('show');
-  ['moveSheet','pickSheet','visitSheet','stealSheet','roomSheet','mateSheet','friendSheet','noticeSheet','authSheet','gangSheet','buffSheet','profileSheet'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.remove('show');});
+  ['moveSheet','pickSheet','visitSheet','stealSheet','roomSheet','mateSheet','friendSheet','noticeSheet','authSheet','gangSheet','buffSheet','potBuySheet','profileSheet'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.remove('show');});
   mailSheetEl.classList.remove('show'); rankSheetEl.classList.remove('show'); }
 function openMail(){ if(window.__openMail) return window.__openMail(); maskEl.classList.add('show'); mailSheetEl.classList.add('show'); beep(560,.09,'sine',.04); }
 function openRank(){ renderRank(); maskEl.classList.add('show'); rankSheetEl.classList.add('show'); beep(600,.09,'sine',.04); }
@@ -2753,12 +2845,22 @@ function applyState(d, keepVisiting){
       applicants: (d.room.applicants || []).map(x=>x.nickname),
       applicantIds: (d.room.applicants || []).map(x=>x.uid),
       isOwner: !!d.room.isOwner,
-      gangName: d.room.gangName || '',
+      gangName: (d.user && d.user.gangName) || d.room.gangName || '',
       pots: Array.isArray(d.room.pots) ? d.room.pots : null,
-      lingxi: !!(d.room.flags && d.room.flags.lingxi)
+      lingxi: !!(d.user && d.user.lingxi),
+      /* 第 78 版：房间级资格（同住人并集），决定花盆给不给种 */
+      entLingxi: !!(d.room.ent ? d.room.ent.lingxi : (d.room.flags && d.room.flags.lingxi)),
+      entGang: !!(d.room.ent ? d.room.ent.gang : d.room.gangName),
+      paidPot: !!(d.user && d.user.paidPot),
+      rank: (d.user && d.user.rank) || null
     };
   }else{
-    state.user = {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], applicantIds:[]};
+    state.user = {room:null, roomName:'', mates:[], shareOpen:false, applicants:[], applicantIds:[],
+                  gangName:(d.user && d.user.gangName) || '',
+                  lingxi: !!(d.user && d.user.lingxi),
+                  entLingxi: !!(d.user && d.user.lingxi),
+                  entGang: !!(d.user && d.user.gangName),
+                  rank: (d.user && d.user.rank) || null};
   }
   state.tools = { autoWater: Math.max(0, Math.round(+((d.user && d.user.tools && d.user.tools.autoWater) || 0))) };
   state.plots = toLocalPlots(d.plots);
@@ -4431,10 +4533,14 @@ window.__onlineBootSkip = true;
     setTimeout(()=>{ loading.classList.remove('on'); $('#loadFill').style.width = '0'; }, 260);
   }
 
+  /* 第 76 版：管理员密钥（维护中进楼 / 进控制台都用它） */
+  function adminKey(){ try{ return localStorage.getItem('lx_admin_key') || ''; }catch(e){ return ''; } }
+
   async function enterAfterLogin(){
     const t0 = Date.now();
     try{
-      const g = await api('GET', '/gate');
+      const ak = adminKey();
+      const g = await api('GET', '/gate', ak ? { k: ak } : undefined);
       if(g && g.locked) return showMaintenance(g.message || '正在更新维护中');
     }catch(e){
       if(e.code === 'MAINTENANCE') return showMaintenance(e.message);
@@ -4468,7 +4574,11 @@ window.__onlineBootSkip = true;
     if(!m){
       m = document.createElement('div');
       m.id = 'mtVeil';
-      m.innerHTML = '<div class="mtBox"><div class="mtIco">🛠</div><div class="mtT"><b>正在更新维护中</b><span id="mtTxt"></span></div></div>';
+      m.innerHTML = '<div class="mtBox"><div class="mtIco">🛠</div>'
+        + '<div class="mtT"><b>正在更新维护中</b><span id="mtTxt"></span></div>'
+        + '<div id="mtAdmWrap"><input id="mtAdmKey" placeholder="管理员密钥" autocomplete="off">'
+        + '<button id="mtAdmGo">以管理员进入</button><div id="mtAdmErr"></div></div>'
+        + '<button id="mtAdmToggle">👑 管理员进入</button></div>';
       document.body.appendChild(m);
     }
     const st = document.createElement('style');
@@ -4476,13 +4586,50 @@ window.__onlineBootSkip = true;
       + 'background:radial-gradient(120% 90% at 50% 30%,#2c2118,#120d0a 70%);color:#F3E7D4;text-align:center;padding:0 24px}'
       + '#mtVeil .mtIco{font-size:44px;margin-bottom:14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.5))}'
       + '#mtVeil .mtT b{display:block;font-size:19px;color:#F6D79B;letter-spacing:1px;margin-bottom:10px}'
-      + '#mtVeil .mtT span{display:block;font-size:13px;line-height:1.7;color:#B7A88F;max-width:260px}';
+      + '#mtVeil .mtT span{display:block;font-size:13px;line-height:1.7;color:#B7A88F;max-width:260px}'
+      + '#mtAdmToggle{margin-top:20px;border:1px solid rgba(246,215,155,.5);background:rgba(246,215,155,.12);color:#F6D79B;font-size:12px;padding:8px 14px;border-radius:999px}'
+      + '#mtAdmWrap{display:none;margin-top:16px;flex-direction:column;gap:8px;align-items:center}'
+      + '#mtAdmWrap.on{display:flex}'
+      + '#mtAdmKey{width:200px;padding:9px 12px;border-radius:9px;border:1px solid rgba(246,215,155,.35);background:rgba(0,0,0,.35);color:#F3E7D4;font-size:13px;text-align:center}'
+      + '#mtAdmGo{padding:9px 16px;border:none;border-radius:999px;background:linear-gradient(180deg,#F6D79B,#D9B36C);color:#3A2A12;font-size:13px;font-weight:700}'
+      + '#mtAdmErr{font-size:11px;color:#F09A8A;min-height:14px}';
     document.head.appendChild(st);
     const tx = String(msg || '').trim();
     document.getElementById('mtTxt').textContent = (!tx || tx === '正在更新维护中')
       ? '服务器正在做一次升级，请稍后再进来逛逛～'
       : tx;
     m.style.display = 'flex';
+
+    /* 第 76 版：维护中给管理员留一条进楼通道，避免把自己锁在门外 */
+    if (!m.__bound){
+      m.__bound = true;
+      const wrap = m.querySelector('#mtAdmWrap');
+      const kEl = m.querySelector('#mtAdmKey');
+      const errEl = m.querySelector('#mtAdmErr');
+      const tog = m.querySelector('#mtAdmToggle');
+      /* 有密钥缓存、或 URL 带 admin=1 时才显示这个入口，普通玩家看不到 */
+      const isAdminish = !!adminKey() || /[?&]admin=1/.test(location.search);
+      tog.style.display = isAdminish ? 'inline-block' : 'none';
+      tog.onclick = () => {
+        wrap.classList.add('on');
+        tog.style.display = 'none';
+        if (adminKey()) kEl.value = adminKey();
+        kEl.focus();
+      };
+      const go = async () => {
+        const k = String(kEl.value || '').trim();
+        if (!k){ errEl.textContent = '先输入管理员密钥'; return; }
+        errEl.textContent = '校验中…';
+        try{ await api('GET', '/admin/stats', { k }); }
+        catch(e){ errEl.textContent = (e && e.code === 'NO_ADMIN') ? '密钥不对' : (e.message || '校验失败'); return; }
+        try{ localStorage.setItem('lx_admin_key', k); }catch(e){}
+        errEl.textContent = '';
+        hideMaintenance();
+        enterAfterLogin();
+      };
+      m.querySelector('#mtAdmGo').onclick = go;
+      kEl.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+    }
   }
   function hideMaintenance(){
     const m = document.getElementById('mtVeil');
@@ -6743,6 +6890,7 @@ window.__onlineBootSkip = true;
       const _jy = document.getElementById('joy'); if(_jy) _jy.style.display = 'none';
     }catch(e){}
     $('#yard').classList.add('on');
+    if (window.__paintTierBadge) { try{ window.__paintTierBadge(); }catch(e){} }
     paintPots(); ensureZombies(); paintZombies();
     Y.rank = loadRank();
     if (!Y.rank.find(x => x.me)) Y.rank.push({ name:'我', dmg:0, me:true, crop:'tomato' });
@@ -7083,6 +7231,30 @@ window.__onlineBootSkip = true;
         <div class="adTip">房间：${u.room ? (esc(u.room.no) + '「' + esc(u.room.name || '') + '」') : '未入住'} · 异变 ${u.mutations.length} 颗</div>
       </div>
       <div class="adCard">
+        <div class="adSub">身份与帮派（决定阳台第一排金纹盆能否解锁）</div>
+        ${u.room ? `
+        <div class="adRow"><label>灵犀身份</label>
+          <select id="adLingxi"><option value="0" ${u.lingxi ? '' : 'selected'}>未开通</option><option value="1" ${u.lingxi ? 'selected' : ''}>已开通（灵犀专属）</option></select>
+        </div>
+        <div class="adRow"><label>帮派名</label><input id="adGangName" value="${esc(u.gangName || '')}" placeholder="留空 = 未认证帮派" maxlength="12"></div>
+        <div class="adActs"><button data-a="saveIdentity">保存身份与帮派</button></div>
+        <div class="adTip">灵犀身份会解锁第 4 只「灵犀专属」盆，并连带解锁第 2、3 只帮派盆；帮派名非空即视为帮派认证通过。第 1 只盆固定 2000 灵犀币买断，与身份无关。</div>
+        <div class="adSub" style="margin-top:10px">第一排四只金纹盆</div>
+        <div id="adPotRows">${[0,1,2,3].map(i=>{
+          const p = (Array.isArray(u.pots) ? u.pots : []).find(x => +x.i === i) || { i, lock: 'open', paid: false };
+          const LBL = { coin:'灵犀币 2000', gang:'帮派认证', lingxi:'灵犀专属', open:'直接开放' };
+          return `<div class="adRow" data-pot="${i}">
+            <label>第${i+1}只</label>
+            <select class="potLock">${Object.keys(LBL).map(k=>`<option value="${k}" ${k===p.lock?'selected':''}>${LBL[k]}</option>`).join('')}</select>
+            <label style="width:auto">已买断</label>
+            <input class="potPaid" type="checkbox" ${p.paid?'checked':''} style="width:auto">
+          </div>`;
+        }).join('')}</div>
+        <div class="adActs"><button class="ghost" data-a="savePots">保存花盆锁</button></div>
+        <div class="adTip">「已买断」只对「灵犀币 2000」这只盆生效：勾上＝已付费解锁，取消＝重新锁上（不会退币）。</div>
+        ` : '<div class="adTip err">这个玩家还没入住，先让他选房间入住，才能设置身份、帮派和花盆。</div>'}
+      </div>
+      <div class="adCard">
         <div class="adSub">发放异变作物</div>
         <div class="adRow">
           <select id="adMutCrop"><option value="cabbage">白菜</option><option value="potato">土豆</option><option value="tomato" selected>番茄</option></select>
@@ -7342,7 +7514,7 @@ window.__onlineBootSkip = true;
         const d = await adm('/admin/users', {}, 'GET').catch(() => adm('/admin/users?q=' + encodeURIComponent(q), {}, 'GET'));
         const list = (d.users || []).filter(u => !q || (u.nickname || '').includes(q) || (u.username || '').includes(q) || u.uid.includes(q));
         el('adUsers').innerHTML = list.map(u => `<div class="adItem" data-a="openUser" data-uid="${esc(u.uid)}">
-          <b>${esc(u.nickname)}</b><span>${num(u.coins)} 币 · ${u.room ? esc(u.room) : '未入住'}</span></div>`).join('') || '<div class="adTip">没搜到</div>';
+          <b>${esc(u.nickname)}</b><span>${num(u.coins)} 币 · ${u.room ? esc(u.room) : '未入住'}${u.gangName ? ' · 🏯' + esc(u.gangName) : ''}${u.lingxi ? ' · ✨灵犀' : ''}</span></div>`).join('') || '<div class="adTip">没搜到</div>';
       }catch(e){ out('adUsers', e.message, false); }
       return;
     }
@@ -7365,6 +7537,34 @@ window.__onlineBootSkip = true;
         };
         curUser = await adm('/admin/user/set', { uid: curUser.uid, patch });
         render(); alert('已保存');
+      }catch(e){ alert(e.message); }
+      return;
+    }
+    if (a === 'saveIdentity'){
+      if (!curUser) return;
+      if (!curUser.room) return alert('这个玩家还没入住，先让他选房间');
+      const gangName = (el('adGangName') ? el('adGangName').value : '').trim();
+      const lingxi = !!(el('adLingxi') && el('adLingxi').value === '1');
+      try{
+        curUser = await adm('/admin/user/set', { uid: curUser.uid, patch: { gangName, lingxi } });
+        render();
+        alert('已保存：' + (lingxi ? '灵犀身份已开通' : '灵犀身份未开通') + ' · 帮派 ' + (gangName || '未认证'));
+      }catch(e){ alert(e.message); }
+      return;
+    }
+    if (a === 'savePots'){
+      if (!curUser) return;
+      if (!curUser.room) return alert('这个玩家还没入住，没有花盆可设置');
+      const rows = Array.from(document.querySelectorAll('#adPotRows [data-pot]'));
+      const pots = rows.map(r => ({
+        i: +r.dataset.pot,
+        lock: r.querySelector('.potLock').value,
+        paid: !!(r.querySelector('.potPaid') && r.querySelector('.potPaid').checked)
+      }));
+      try{
+        await adm('/admin/user/set', { uid: curUser.uid, patch: { pots } });
+        curUser = await adm('/admin/user?uid=' + encodeURIComponent(curUser.uid), {}, 'GET');
+        render(); alert('花盆锁已保存，玩家重新进阳台就生效');
       }catch(e){ alert(e.message); }
       return;
     }
@@ -7743,7 +7943,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build75 · 后端 r31」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build78 · 后端 r35」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -7751,7 +7951,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build75 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build78 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -7768,3 +7968,931 @@ window.__onlineBootSkip = true;
   }catch(e){}
 })();
 
+/* =========================================================================
+   第 78 版：段位系统 + 权利争夺（PVP）
+   - 后院左上角段位牌 → 段位中枢（第一名形象 / 我的段位 / 战绩 / 匹配 / 段位榜）
+   - 选择最多 2 颗异变作物 → 3 秒倒计时 → 战斗（普攻冲撞 + 技能特效）
+   - 伤害：乘法叠加 + 防御减免 + 穿透 + 保底 10% + 暴击 1.5 + 真伤/百分比
+   - 能量：双方 50 起、每秒 +5；技能 10 / 30 / 80；释放有 0.5~1 秒后摇
+   ========================================================================= */
+(function(){
+  'use strict';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var RANKS = [
+    { name:'初心萤草', icon:'🌱', color:'#8FD18A' },
+    { name:'百花神农', icon:'🌼', color:'#F0C35A' },
+    { name:'月华圣灵', icon:'🌙', color:'#A9B8F2' },
+    { name:'仙风灵雨', icon:'🌦️', color:'#7ED3CB' },
+    { name:'长生天成', icon:'🌿', color:'#6FC46B' },
+    { name:'星垂云台', icon:'⭐', color:'#F6B45E' },
+    { name:'万象玄机', icon:'🔮', color:'#C78BF0' },
+    { name:'星河万里', icon:'🌌', color:'#7FA8FF' }
+  ];
+  var SKILLS = {
+    cabbage: { name:'生命回流', icon:'🥬', cost:10, cd:7.5, cast:.5, multi:0 },
+    potato:  { name:'荆棘壁垒', icon:'🥔', cost:30, cd:10, cast:.8, multi:0 },
+    tomato:  { name:'末日审判', icon:'🍅', cost:80, cd:12, cast:1.0, multi:3.0 }
+  };
+  var RH = { open:false, board:null, record:null, loadedBoard:false };
+  var PK = { open:false, list:[], sel:[], match:null, loading:false };
+  var B = null;   // 战斗实例
+  var rafId = 0;
+
+  function fmtScore(n){
+    n = Math.max(0, Math.round(+n || 0));
+    if (typeof fmt === 'function') { try{ return fmt(n); }catch(e){} }
+    return n >= 10000 ? (n / 10000).toFixed(1) + ' 万' : String(n);
+  }
+  function rankNow(){
+    var r = (state.user && state.user.rank) || null;
+    if (!r) r = { pts:0, tier:1, icon:'🌱', name:'初心萤草', pct:0, next:100, wins:0, losses:0, hidden:1000, top:false };
+    return r;
+  }
+  window.__paintTierBadge = function(){
+    var r = rankNow();
+    var i = $('yTierIco'), n = $('yTierName'), p = $('yTierPts');
+    if (i) i.textContent = r.icon || '🌱';
+    if (n) n.textContent = r.name || '初心萤草';
+    if (p) p.textContent = (r.pts || 0) + ' 分';
+  };
+
+  /* ---------------- 段位中枢 ---------------- */
+  function paintMe(){
+    var r = rankNow();
+    var ico = $('rhTierIcon'), nm = $('rhTierName'), sub = $('rhTierSub'),
+        fill = $('rhBarFill'), txt = $('rhBarTxt');
+    if (ico) ico.textContent = r.icon || '🌱';
+    if (nm) nm.textContent = r.name || '初心萤草';
+    if (sub){
+      sub.textContent = r.top
+        ? ((r.pts || 0) + ' 分 · 已登顶星河万里')
+        : ((r.pts || 0) + ' 分 · 距晋级还差 ' + (r.next || 0) + ' 分');
+    }
+    if (fill) fill.style.width = (r.top ? 100 : Math.max(0, Math.min(100, r.pct || 0))) + '%';
+    if (txt) txt.textContent = r.top ? 'MAX' : ((r.pct || 0) + '/100');
+    window.__paintTierBadge();
+  }
+
+  function paintChampion(){
+    var pic = $('rhChampPic'), nm = $('rhChampName'), tp = $('rhChampTier');
+    var c = RH.board && RH.board.champion;
+    if (!c){
+      if (pic) pic.innerHTML = '<span class="none">👑</span>';
+      if (nm) nm.textContent = '虚位以待';
+      if (tp) tp.innerHTML = '<i>—</i><em>等待第一位登顶的人</em>';
+      return;
+    }
+    var src = '';
+    try{ src = (c.avatar && typeof cardHeroSrc === 'function') ? cardHeroSrc(c.avatar) : ''; }catch(e){}
+    if (!src) src = (window.LINGXI_ASSETS || {}).avatar || '';
+    if (pic) pic.innerHTML = src ? ('<img src="' + src + '" alt="">') : '<span class="none">👑</span>';
+    if (nm) nm.textContent = c.nickname || '住户';
+    if (tp) tp.innerHTML = '<i>' + (c.icon || '🌱') + '</i><em>' + (c.name || '初心萤草') + ' · ' + (c.pts || 0) + ' 分</em>';
+  }
+
+  async function loadBoard(force){
+    if (!ONLINE){
+      RH.board = { list:[{ no:1, nickname: (state.nickname || '我'), avatar: state.avatar, pts: rankNow().pts, name: rankNow().name, icon: rankNow().icon, wins: rankNow().wins, losses: rankNow().losses, me:true }],
+                   champion:null, me:null, total:1 };
+      RH.board.champion = RH.board.list[0];
+      RH.board.me = RH.board.list[0];
+      return RH.board;
+    }
+    if (RH.board && RH.loadedBoard && !force) return RH.board;
+    try{
+      var d = await api('GET', '/pvp/rank');
+      RH.board = d || null;
+      RH.loadedBoard = true;
+    }catch(e){
+      RH.board = RH.board || { list:[], champion:null, me:null, total:0 };
+      toast(e.message || '段位榜加载失败');
+    }
+    return RH.board;
+  }
+
+  function rowBoard(x, idx){
+    var me = x.me ? ' style="border-color:rgba(255,222,158,.65);background:linear-gradient(90deg,rgba(242,200,118,.16),rgba(255,236,200,.04))"' : '';
+    var top = idx === 0 ? ' top1' : idx === 1 ? ' top2' : idx === 2 ? ' top3' : '';
+    return '<div class="rhRow"' + me + '>' +
+      '<div class="no' + top + '">' + (x.no || idx + 1) + '</div>' +
+      '<div class="who"><b>' + esc(x.nickname || '住户') + (x.me ? '（我）' : '') + '</b>' +
+      '<span>' + (x.icon || '🌱') + ' ' + (x.name || '') + ' · ' + (x.wins || 0) + '胜 ' + (x.losses || 0) + '负</span></div>' +
+      '<div class="val">' + (x.pts || 0) + ' 分</div></div>';
+  }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+
+  async function openBoard(){
+    $('rhBoard').classList.add('on');
+    $('rhBoardList').innerHTML = '<div class="rhEmpty">正在拉取段位榜…</div>';
+    var b = await loadBoard(true);
+    var list = (b && b.list) || [];
+    $('rhBoardSub').textContent = '全服 ' + ((b && b.total) || list.length) + ' 人';
+    $('rhBoardList').innerHTML = list.length
+      ? list.map(rowBoard).join('')
+      : '<div class="rhEmpty">还没有人上榜<br>去打一场，第一名就是你</div>';
+    paintChampion();
+  }
+
+  function rowRecord(x){
+    var win = !!x.win;
+    var d = new Date((x.at || 0) * 1000);
+    var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
+    return '<div class="rhRow ' + (win ? 'win' : 'lose') + '">' +
+      '<div class="no">' + (win ? '胜' : '负') + '</div>' +
+      '<div class="who"><b>' + (win ? '击败 ' : '不敌 ') + esc(x.opp || '对手') + '</b>' +
+      '<span>' + (mm ? hh + ':' + mm + ' · ' : '') + '输出 ' + fmtScore(x.dmg) + ' · 承伤 ' + fmtScore(x.taken) + '</span></div>' +
+      '<div class="val ' + (x.delta >= 0 ? 'up' : 'down') + '">' + (x.delta >= 0 ? '+' : '') + (x.delta || 0) + '</div></div>';
+  }
+
+  async function openRecord(){
+    $('rhRecord').classList.add('on');
+    $('rhRecList').innerHTML = '<div class="rhEmpty">正在读取战绩…</div>';
+    var log = [];
+    try{
+      if (ONLINE){ var d = await api('GET', '/pvp/record'); log = (d && d.log) || []; }
+      else { log = JSON.parse(localStorage.getItem('lingxi_pvp_log') || '[]'); }
+    }catch(e){ toast(e.message || '战绩加载失败'); }
+    RH.record = log;
+    $('rhRecSub').textContent = '最近 ' + log.length + ' 场';
+    $('rhRecList').innerHTML = log.length
+      ? log.map(rowRecord).join('')
+      : '<div class="rhEmpty">还没有战绩<br>点「开始匹配」打第一场</div>';
+  }
+
+  async function openRankHub(){
+    if (RH.open) return;
+    RH.open = true;
+    $('rankHub').classList.add('on');
+    paintMe();
+    paintChampion();
+    loadBoard(false).then(function(){ paintChampion(); });
+    if (ONLINE){
+      try{
+        var d = await api('GET', '/pvp/rank');
+        if (d && d.me){
+          state.user.rank = d.me;
+          paintMe();
+        }
+      }catch(e){}
+    }
+  }
+  function closeRankHub(){
+    RH.open = false;
+    $('rankHub').classList.remove('on');
+    $('rhRecord').classList.remove('on');
+    $('rhBoard').classList.remove('on');
+  }
+
+  /* ---------------- 选人 ---------------- */
+  function mutList(){
+    var out = [];
+    try{
+      if (window.__yardMuts) out = window.__yardMuts() || [];
+    }catch(e){}
+    if (!out.length && state.mut && state.mut.length){
+      out = state.mut.map(function(m, i){ return { id: m.id || ('local_' + i), crop: m.k || m.crop, score: m.score || 0, star: m.star || 1 }; });
+    }
+    return out.slice().sort(function(a, b){ return b.score - a.score; });
+  }
+
+  async function openPick(){
+    PK.open = true; PK.sel = [];
+    $('pvpPick').classList.add('on');
+    $('ppGrid').innerHTML = '<div class="rhEmpty">正在读取异变作物…</div>';
+    if (ONLINE && (!window.__yardMuts || !(window.__yardMuts() || []).length)){
+      try{
+        var d = await api('GET', '/mutations');
+        PK.list = (d.list || []).map(function(m){ return { id:m.id, crop:m.crop, score:+m.score || 0, star:+m.star || 1 }; });
+      }catch(e){ PK.list = []; }
+    }else{
+      PK.list = mutList();
+    }
+    renderPick();
+  }
+
+  function renderPick(){
+    var g = $('ppGrid');
+    if (!PK.list.length){
+      g.innerHTML = '<div class="rhEmpty" style="grid-column:1/3">还没有异变作物<br>先去后院种出异变，再来参加权利争夺</div>';
+    }else{
+      g.innerHTML = PK.list.map(function(m, i){
+        var sel = PK.sel.indexOf(m.id) >= 0;
+        var c = CROPS[m.crop] || {};
+        var stars = '';
+        var st = Math.max(1, Math.min(5, m.star || 1));
+        for (var k = 0; k < st; k++) stars += '★';
+        return '<button class="mutCard' + (sel ? ' sel' : '') + '" data-i="' + i + '">' +
+          '<span class="stars">' + stars + '</span><span class="pick">✓</span>' +
+          '<img src="' + (c.mutIcon || c.icon || '') + '" alt="">' +
+          '<b>' + (c.mutName || c.name || '异变作物') + '</b>' +
+          '<span>' + fmtScore(m.score) + ' 分 · 攻 ' + stBrief(m).atk + ' / 血 ' + stBrief(m).hp + '</span></button>';
+      }).join('');
+      Array.prototype.forEach.call(g.querySelectorAll('.mutCard'), function(el){
+        el.onclick = function(){ toggleSel(el.getAttribute('data-i')); };
+      });
+    }
+    paintPickBar();
+  }
+  function stBrief(m){
+    var s = Math.max(0, +m.score || 0), st = Math.max(1, Math.min(5, +m.star || 1));
+    var b = Math.max(1, Math.min(10, Math.floor(s / 100000) + 1));
+    var coef = b <= 1 ? 1 : 1 + 0.5 * (b - 1);
+    var mul = [0, 1, 1.15, 1.30, 1.45, 1.60][st];
+    return { atk: Math.round((10 + s / 100) * coef * mul), def: Math.round((5 + s / 200) * coef * mul),
+             hp: Math.round((50 + s / 20) * coef * mul) };
+  }
+  function toggleSel(i){
+    var m = PK.list[+i];
+    if (!m) return;
+    var at = PK.sel.indexOf(m.id);
+    if (at >= 0) PK.sel.splice(at, 1);
+    else if (PK.sel.length >= 2){ toast('最多只能选 2 颗'); return; }
+    else PK.sel.push(m.id);
+    beep(600 + PK.sel.length * 80, .06, 'sine', .03);
+    renderPick();
+  }
+  function paintPickBar(){
+    $('ppSel').textContent = '已选 ' + PK.sel.length + '/2';
+    $('ppGo').disabled = PK.sel.length < 1 || PK.loading;
+  }
+
+  /* ---------------- 匹配 → 倒计时 → 战斗 ---------------- */
+  async function startMatch(){
+    if (!PK.sel.length) return toast('先选 1~2 颗异变作物');
+    PK.loading = true; paintPickBar();
+    $('ppGo').textContent = '匹配中…';
+    var payload = PK.sel.slice();
+    var res = null;
+    try{
+      if (ONLINE){
+        res = await api('POST', '/pvp/match', { ids: payload });
+      }else{
+        res = localMatch(payload);
+      }
+    }catch(e){
+      PK.loading = false; paintPickBar(); $('ppGo').textContent = '开始匹配';
+      return toast(e.message || '匹配失败，再试一次');
+    }
+    PK.loading = false; $('ppGo').textContent = '开始匹配'; paintPickBar();
+    PK.match = res;
+    $('pvpPick').classList.remove('on');
+    PK.open = false;
+    openBattleCountdown(res);
+  }
+
+  function localMatch(ids){
+    var team = [];
+    ids.forEach(function(id){
+      var m = PK.list.filter(function(x){ return x.id === id; })[0];
+      if (m){ var st = stBrief(m); team.push({ id:m.id, crop:m.crop, score:m.score, star:m.star, atk:st.atk, def:st.def, hp:st.hp }); }
+    });
+    var avg = team.reduce(function(s, x){ return s + x.score; }, 0) / Math.max(1, team.length);
+    var keys = ['cabbage', 'potato', 'tomato'];
+    var opp = [];
+    for (var i = 0; i < 1 + Math.round(Math.random()); i++){
+      var sc = Math.max(8000, Math.round(avg * (0.8 + Math.random() * 0.45)));
+      var st = stBrief({ score: sc, star: 1 + Math.floor(Math.random() * 4) });
+      opp.push({ id:'bot' + i, crop: keys[Math.floor(Math.random() * 3)], score: sc, star: 2, atk: st.atk, def: st.def, hp: st.hp });
+    }
+    return { matchId:'local_' + Date.now(), me:team,
+             opp:{ nickname:['夜蔷薇','白衣客','樱语','奶糖'][Math.floor(Math.random() * 4)], avatar:null,
+                   rank:{ icon:'🌱', name:'初心萤草' }, team:opp },
+             offline:true };
+  }
+
+  function openBattleCountdown(res){
+    var opp = res.opp || {};
+    var oppRank = opp.rank || (res.oppRank || {});
+    $('pvpBattle').classList.add('on');
+    $('pbResult').classList.remove('on');
+    $('pbResult').innerHTML = '';
+    $('pbCropsMe').innerHTML = '';
+    $('pbCropsFoe').innerHTML = '';
+    $('pbSkills').innerHTML = '';
+    $('pbFx').innerHTML = '';
+    $('pbHeroHpMe').style.width = '100%';
+    $('pbHeroHpFoe').style.width = '100%';
+    $('pbTime').textContent = '03:00';
+    $('pbState').textContent = '倒计时';
+    $('pbDmgMe').textContent = '0';
+    $('pbDmgFoe').textContent = '0';
+    $('pbEnergyMe').querySelector('b').textContent = '50';
+    $('pbEnergyFoe').querySelector('b').textContent = '50';
+    var heroMe = $('pbHeroMe'), heroFoe = $('pbHeroFoe');
+    var myAv = (state.avatar && typeof cardHeroSrc === 'function') ? cardHeroSrc(state.avatar) : '';
+    if (!myAv) myAv = (window.LINGXI_ASSETS || {}).avatar || '';
+    heroMe.src = myAv;
+    var foeAv = '';
+    try{
+      if (opp.avatar && window.__lxChar && window.__lxChar.bodyDataURL)
+        foeAv = window.__lxChar.bodyDataURL(opp.avatar, 0, 300, 495);
+    }catch(e){}
+    if (!foeAv){
+      /* 机器人 / 没捏过脸的对手：用默认身体渲染一张全身立绘，别拿方形头像凑数 */
+      try{
+        var dv = { face:1, hair:2, color:'black' };
+        if (opp.avatar && typeof opp.avatar === 'object') dv = Object.assign(dv, opp.avatar);
+        if (window.__lxChar && window.__lxChar.bodyDataURL) foeAv = window.__lxChar.bodyDataURL(dv, 0, 300, 495);
+      }catch(e){}
+    }
+    if (!foeAv) foeAv = (window.LINGXI_ASSETS || {}).avatar || '';
+    heroFoe.src = foeAv;
+    $('pbHeroHpMe').parentNode.style.display = 'none';
+    $('pbHeroHpFoe').parentNode.style.display = 'none';
+    preload([myAv, foeAv].concat((res.me || []).map(function(c){ return (CROPS[c.crop] || {}).mutIcon; }))
+      .concat((opp.team || res.oppTeam || []).map(function(c){ return (CROPS[c.crop] || {}).mutIcon; })));
+
+    var n = 3;
+    var cnt = $('pbCount');
+    cnt.classList.add('on');
+    function tick(){
+      if (n > 0){
+        cnt.innerHTML = '<b>' + n + '<small>' + (n === 3 ? '对手：' + esc(opp.nickname || '对手') + ' · ' + (oppRank.icon || '') + (oppRank.name || '') : '') + '</small></b>';
+        beep(520 + (3 - n) * 90, .08, 'sine', .05);
+        n--;
+        setTimeout(tick, 900);
+      }else{
+        cnt.classList.remove('on');
+        cnt.innerHTML = '';
+        beginBattle(res);
+      }
+    }
+    tick();
+  }
+
+  function preload(urls){
+    var seen = {};
+    urls.forEach(function(u){
+      if (!u || seen[u]) return; seen[u] = 1;
+      var im = new Image(); im.src = u;
+    });
+  }
+
+  async function beginBattle(res){
+    var data = null;
+    try{
+      if (ONLINE && !res.offline){
+        data = await api('POST', '/pvp/start', { matchId: res.matchId });
+      }
+    }catch(e){
+      toast(e.message || '战斗数据加载失败');
+      return;
+    }
+    var me = (data && data.me) || res.me;
+    var foe = (data && data.opp) || (res.opp && res.opp.team) || null;
+    if (!me || !me.length || !foe || !foe.length){
+      toast('阵容数据不完整，重新匹配一次');
+      closeBattle();
+      return;
+    }
+    $('pvpBattle').classList.remove('over');
+    B = {
+      matchId: res.matchId, offline: !!res.offline,
+      me: mkSide('me', me), foe: mkSide('foe', foe),
+      time: 180, over: false, last: 0, acc: 0, t0: performance.now(),
+      node: { me:[], foe:[] }, fx: $('pbFx')
+    };
+    buildSide('me', B.me);
+    buildSide('foe', B.foe);
+    buildSkills();
+    var sumMe = sumScore(me), sumFoe = sumScore(foe);
+    B.first = sumMe >= sumFoe ? 'me' : 'foe';
+    $('pbState').textContent = (B.first === 'me' ? '我方先手' : '对方先手');
+    setTimeout(function(){ var st = $('pbState'); if (st && B && !B.over) st.textContent = '战斗中'; }, 2200);
+    $('pbTimer').style.color = '';
+    setTimeout(function(){ if (B) B.firstReady = true; }, 700);
+    B.last = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function sumScore(t){ return (t || []).reduce(function(s, x){ return s + (+x.score || 0); }, 0); }
+
+  function mkSide(side, team){
+    return {
+      side: side, team: team.map(function(c){
+        return { crop:c.crop, score:c.score, star:c.star, atk:c.atk, def:c.def,
+                 hp:c.hp, maxHp:c.hp, alive:true, cd:0, scd:0, casting:0, deadAt:0 };
+      }),
+      energy: 50, dmg: 0, taken: 0, silence: 0, scorch: 0, taunt: 0, tauntBy: -1,
+      shield: 0, invuln: 0, barrier: 0, barrierBy: -1, barrierDef: 0
+    };
+  }
+
+  function cropImg(k){ var c = CROPS[k] || {}; return c.mutIcon || c.icon || ''; }
+  function cropName(k){ var c = CROPS[k] || {}; return c.mutName || c.name || '异变作物'; }
+
+  function buildSide(side, S){
+    var box = $(side === 'me' ? 'pbCropsMe' : 'pbCropsFoe');
+    box.innerHTML = '';
+    S.team.forEach(function(c, i){
+      var el = document.createElement('div');
+      el.className = 'pbCrop';
+      el.setAttribute('data-i', i);
+      var st = Math.max(1, Math.min(5, c.star || 1));
+      var stars = ''; for (var k = 0; k < st; k++) stars += '★';
+      el.innerHTML =
+        '<div class="pcTag"><b>' + cropName(c.crop) + '</b><b style="color:#6B3E0E;background:linear-gradient(180deg,#FFD98C,#E0A94E)">' + stars + '</b></div>' +
+        '<img src="' + cropImg(c.crop) + '" alt="">' +
+        '<div class="pcHp"><i style="width:100%"></i></div>' +
+        '<div class="pcShield"></div><div class="pcTaunt">😤</div><div class="pcHit"></div>';
+      box.appendChild(el);
+      B.node[side].push(el);
+    });
+  }
+
+  function buildSkills(){
+    var bar = $('pbSkills');
+    bar.innerHTML = B.me.team.map(function(c, i){
+      var sk = SKILLS[c.crop] || SKILLS.cabbage;
+      var up = (c.star >= 5 && c.score >= 700000);
+      return '<button class="pbSkill" data-i="' + i + '">' +
+        '<span class="si">' + sk.icon + '</span><b>' + sk.name + '</b>' +
+        '<em>⚡' + sk.cost + '</em>' + (up ? '<span class="sp">✦质变</span>' : '') +
+        '<div class="cd"></div></button>';
+    }).join('');
+    Array.prototype.forEach.call(bar.querySelectorAll('.pbSkill'), function(btn){
+      btn.onclick = function(){ manualCast(+btn.getAttribute('data-i')); };
+    });
+  }
+
+  function elOf(side, i){ return B.node[side][i]; }
+  function aliveOf(S){ return S.team.filter(function(c){ return c.alive; }); }
+
+  /* 伤害公式：基础攻击 × 技能倍率 × (1+增伤) × (1-实际减伤) × 暴击；保底 10% */
+  function damage(src, tgt, multi, opt){
+    opt = opt || {};
+    var base = src.atk * (multi || 1);
+    var bonus = 1 + (opt.bonus || 0);
+    var red = tgt.def / (tgt.def + 120);
+    red = Math.min(0.75, red);          /* 减伤封顶 75%，避免高防御＝无敌 */
+    red = red * (1 - (opt.pen || 0));
+    if (opt.trueDmg != null){
+      return { dmg: Math.max(1, opt.trueDmg), crit:false, trueDmg:true };
+    }
+    var crit = Math.random() < (opt.critRate == null ? 0.1 : opt.critRate);
+    var dmg = base * bonus * (1 - red) * (crit ? 1.5 : 1);
+    dmg = Math.max(src.atk * 0.1, dmg);
+    return { dmg: Math.max(1, dmg), crit: crit };
+  }
+
+  function hit(side, idx, amount, opts){
+    opts = opts || {};
+    var S = side === 'me' ? B.me : B.foe;
+    var O = side === 'me' ? B.foe : B.me;
+    var t = S.team[idx];
+    if (!t || !t.alive) return 0;
+    if (S.invuln > 0){
+      fxText(elOf(side, idx), '免疫', 'word');
+      return 0;
+    }
+    var dmg = Math.round(amount);
+    if (opts.capPct){ dmg = Math.min(dmg, Math.round(t.maxHp * opts.capPct)); }
+    t.hp = Math.max(0, t.hp - dmg);
+    O.dmg += dmg; S.taken += dmg;
+    paintCropHp(side, idx);
+    var el = elOf(side, idx);
+    if (el){
+      el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+      fxText(el, (opts.trueDmg ? '真伤 ' : '') + dmg, opts.crit ? 'crit' : (opts.trueDmg ? 'true' : ''));
+    }
+    /* 荆棘壁垒：反弹 50% */
+    if (S.barrier > 0 && S.barrierBy >= 0 && !opts.noReflect){
+      var r = Math.round(dmg * 0.5);
+      if (r > 0){
+        var atkSide = side === 'me' ? 'foe' : 'me';
+        var AS = atkSide === 'me' ? B.me : B.foe;
+        var ai = pickAliveIdx(AS);
+        if (ai >= 0) setTimeout(function(){ if (B && !B.over) hit(atkSide, ai, r, { trueDmg:true, noReflect:true }); }, 90);
+      }
+    }
+    if (t.hp <= 0 && t.alive){
+      t.alive = false; t.deadAt = B.time;
+      var e2 = elOf(side, idx); if (e2) e2.classList.add('dead');
+      fxText(e2, '倒下', 'word');
+      checkEnd();
+    }
+    return dmg;
+  }
+
+  function paintCropHp(side, i){
+    var t = (side === 'me' ? B.me : B.foe).team[i];
+    var el = elOf(side, i);
+    if (!t || !el) return;
+    var bar = el.querySelector('.pcHp i');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, t.hp / t.maxHp * 100)) + '%';
+  }
+
+  function pickAliveIdx(S){
+    var a = [];
+    S.team.forEach(function(c, i){ if (c.alive) a.push(i); });
+    return a.length ? a[Math.floor(Math.random() * a.length)] : -1;
+  }
+
+  function pickTargetIdx(atkSide){
+    var S = atkSide === 'me' ? B.foe : B.me;   // 目标方
+    var alive = [];
+    S.team.forEach(function(c, i){ if (c.alive) alive.push(i); });
+    if (!alive.length) return -1;
+    /* 嘲讽：强制打嘲讽者 */
+    if (S.taunt > 0 && S.tauntBy >= 0 && S.team[S.tauntBy] && S.team[S.tauntBy].alive) return S.tauntBy;
+    return alive[Math.floor(Math.random() * alive.length)];
+  }
+
+  function basicAttack(atkSide){
+    var A = atkSide === 'me' ? B.me : B.foe;
+    var idx = -1;
+    for (var i = 0; i < A.team.length; i++){ if (A.team[i].alive && A.team[i].cd <= 0 && A.team[i].casting <= 0){ idx = i; break; } }
+    if (idx < 0) return;
+    var src = A.team[idx];
+    var ti = pickTargetIdx(atkSide);
+    if (ti < 0) return;
+    var TS = atkSide === 'me' ? B.foe : B.me;
+    var tgt = TS.team[ti];
+    var d = damage(src, tgt, 1, {});
+    var el = elOf(atkSide, idx);
+    if (el){ el.classList.remove('lunge'); void el.offsetWidth; el.classList.add('lunge');
+      setTimeout(function(){ if (el) el.classList.remove('lunge'); }, 460); }
+    setTimeout(function(){
+      if (!B || B.over || !tgt.alive) return;
+      hit(atkSide === 'me' ? 'foe' : 'me', ti, d.dmg, { crit:d.crit });
+    }, 210);
+    src.cd = 1.55 + Math.random() * 0.25;
+  }
+
+  function castSide(side, i, manual){
+    if (!B || B.over) return false;
+    var S = side === 'me' ? B.me : B.foe;
+    var c = S.team[i];
+    if (!c || !c.alive) return false;
+    var sk = SKILLS[c.crop] || SKILLS.cabbage;
+    if (S.silence > 0) { if (manual) toast('被沉默，无法释放技能'); return false; }
+    if (c.casting > 0 || (c.scd || 0) > 0) return false;
+    if (S.energy < sk.cost) { if (manual) toast('能量不足，还差 ' + Math.ceil(sk.cost - S.energy)); return false; }
+    S.energy -= sk.cost;
+    c.casting = sk.cast;
+    c.scd = sk.cd;
+    var el = elOf(side, i);
+    if (el){ el.classList.remove('cast'); void el.offsetWidth; el.classList.add('cast'); }
+    var isUp = (c.star >= 5 && c.score >= 700000);
+    if (c.crop === 'cabbage') skillCabbage(side, i, isUp);
+    else if (c.crop === 'potato') skillPotato(side, i, isUp);
+    else skillTomato(side, i, isUp);
+    paintEnergy();
+    paintSkillBtns();
+    return true;
+  }
+
+  /* 翡翠白菜：立刻回 20% 血 + 驱散负面；70 万 5★ → 血 >80% 时额外 3 秒无敌 */
+  function skillCabbage(side, i, up){
+    var S = side === 'me' ? B.me : B.foe;
+    var c = S.team[i];
+    var highHp = c.hp / c.maxHp > 0.8;
+    S.scorch = 0; S.silence = 0;
+    var heal = Math.round(c.maxHp * 0.2);
+    c.hp = Math.min(c.maxHp, c.hp + heal);
+    paintCropHp(side, i);
+    fxText(elOf(side, i), '+' + heal, 'heal');
+    fxRing(elOf(side, i), 'fxHeal', '💚');
+    if (up && highHp){
+      S.invuln = 3;
+      fxRing(elOf(side, i), 'fxShield');
+      fxText(elOf(side, i), '无敌护盾', 'word');
+    }
+  }
+
+  /* 水晶土豆：4 秒荆棘壁垒（嘲讽 + 反弹 50%）；70 万 5★ → 消失时 200% 防御真伤 + 沉默 2 秒 */
+  function skillPotato(side, i, up){
+    var S = side === 'me' ? B.me : B.foe;
+    var c = S.team[i];
+    S.barrier = 4; S.barrierBy = i; S.barrierDef = c.def; S.taunt = 4; S.tauntBy = i;
+    var el = elOf(side, i);
+    if (el) el.classList.add('shielded', 'taunt');
+    fxRing(el, 'fxShield');
+    fxText(el, '荆棘壁垒', 'word');
+  }
+
+  /* 烈焰番茄：300% 火球 + 焦土（治疗 -50%，5 秒）；70 万 5★ → 低血斩杀，否则 200% 真伤 + 击退 */
+  function skillTomato(side, i, up){
+    var foeSide = side === 'me' ? 'foe' : 'me';
+    var FS = foeSide === 'me' ? B.me : B.foe;
+    var ti = pickTargetIdx(side);
+    if (ti < 0) return;
+    var t = FS.team[ti];
+    var from = elOf(side, i), to = elOf(foeSide, ti);
+    fxBall(from, to);
+    var src = (side === 'me' ? B.me : B.foe).team[i];
+    setTimeout(function(){
+      if (!B || B.over || !t.alive) return;
+      var d = damage(src, t, 3.0, { pen:0.2, critRate:0.15, bonus: up ? 0.15 : 0 });
+      hit(foeSide, ti, d.dmg, { crit:d.crit });
+      FS.scorch = 5;
+      fxText(to, '焦土', 'word');
+      if (up && t.alive){
+        if (t.hp / t.maxHp < 0.3){
+          hit(foeSide, ti, t.hp, { trueDmg:true, noReflect:true });
+          fxText(to, '斩杀！', 'word');
+        }else{
+          hit(foeSide, ti, src.atk * 2, { trueDmg:true });
+          fxText(to, '击退', 'word');
+          if (to){ to.style.transition = 'transform .18s'; to.style.transform = 'translateX(14px)';
+            setTimeout(function(){ if (to) to.style.transform = ''; }, 220); }
+        }
+      }
+    }, 480);
+  }
+
+  function manualCast(i){
+    if (!B || B.over) return;
+    if (!B.firstReady) return;
+    if (!castSide('me', i, true)) return;
+    beep(760, .07, 'sine', .05);
+  }
+
+  /* ---------------- 战斗循环 ---------------- */
+  function loop(ts){
+    if (!B || B.over) return;
+    var dt = Math.min(0.06, Math.max(0, (ts - B.last) / 1000));
+    B.last = ts;
+    B.acc += dt;
+    if (B.time > 0 && B.firstReady){
+      if (B.time <= 180) B.time -= dt;
+    }
+    /* 能量：每秒 +5 */
+    if (B.firstReady){
+      B.me.energy = Math.min(100, B.me.energy + 5 * dt);
+      B.foe.energy = Math.min(100, B.foe.energy + 5 * dt);
+    }
+    /* 计时器与状态衰减 */
+    if (B.firstReady){
+      ['me', 'foe'].forEach(function(side){
+        var S = B[side];
+        S.team.forEach(function(c){ c.scd = Math.max(0, (c.scd || 0) - dt); });
+        S.scorch = Math.max(0, S.scorch - dt);
+        S.silence = Math.max(0, S.silence - dt);
+        S.invuln = Math.max(0, S.invuln - dt);
+        if (S.barrier > 0){
+          S.barrier -= dt;
+          if (S.barrier <= 0){
+            S.barrier = 0; S.taunt = 0; S.tauntBy = -1;
+            if (S.barrierBy >= 0){
+              var el = elOf(side, S.barrierBy);
+              if (el) el.classList.remove('shielded', 'taunt');
+              var c = S.team[S.barrierBy];
+              if (c && c.star >= 5 && c.score >= 700000){
+                var foeSide = side === 'me' ? 'foe' : 'me';
+                var FS = foeSide === 'me' ? B.me : B.foe;
+                var trueDmg = Math.round(S.barrierDef * 2);
+                FS.team.forEach(function(ft, fi){
+                  if (ft.alive) hit(foeSide, fi, trueDmg, { trueDmg:true, noReflect:true });
+                });
+                FS.silence = 2;
+                fxText(el, '壁垒碎裂 ' + trueDmg, 'word');
+              }
+              S.barrierBy = -1;
+            }
+          }
+        }
+        S.team.forEach(function(c){
+          if (c.cd > 0) c.cd = Math.max(0, c.cd - dt);
+          if (c.casting > 0) c.casting = Math.max(0, c.casting - dt);
+        });
+      });
+    }
+    /* 普攻节奏 */
+    if (B.firstReady && B.time > 0){
+      B.me.team.forEach(function(c, i){ if (c.alive && c.casting <= 0 && c.cd <= 0) basicAttack('me'); });
+      B.foe.team.forEach(function(c, i){ if (c.alive && c.casting <= 0 && c.cd <= 0) basicAttack('foe'); });
+      /* 技能：能量够 + 冷却好 自动放；手动点击可提前 */
+      ['me', 'foe'].forEach(function(side){
+        var S = B[side];
+        S.team.forEach(function(c, i){
+          if (!c.alive || c.casting > 0 || c.cd > 0) return;
+          var sk = SKILLS[c.crop] || SKILLS.cabbage;
+          if (S.energy < sk.cost) return;
+          if (S.silence > 0) return;
+          if (c.crop === 'cabbage' && c.hp / c.maxHp > 0.72 && S.scorch <= 0) return;
+          if (side === 'me'){
+            /* 玩家侧：技能留给玩家点，只有残血自救 / 能量顶格才自动放 */
+            if (!(c.crop === 'cabbage' && c.hp / c.maxHp < 0.45) && (S.energy < 99 || Math.random() > 0.01)) return;
+          }else{
+            if (c.crop === 'potato' && B.time > 12 && Math.random() > 0.02) return;
+            if (c.crop === 'tomato' && Math.random() > 0.04) return;
+          }
+          if (side === 'me') castSide('me', i, false);
+          else castSide('foe', i, false);
+        });
+      });
+    }
+    paintEnergy();
+    paintSkillBtns();
+    paintClock();
+    if (B.time <= 0 && !B.over) endBattle(null, 'time');
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function paintClock(){
+    if (!B) return;
+    var t = Math.max(0, Math.ceil(B.time));
+    var m = Math.floor(t / 60), s = t % 60;
+    $('pbTime').textContent = ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2);
+    $('pbDmgMe').textContent = fmtScore(B.me.dmg);
+    $('pbDmgFoe').textContent = fmtScore(B.foe.dmg);
+    if (t <= 30) $('pbTimer').style.color = '#F08A7A';
+  }
+  function paintEnergy(){
+    if (!B) return;
+    var e1 = $('pbEnergyMe'), e2 = $('pbEnergyFoe');
+    e1.querySelector('b').textContent = Math.floor(B.me.energy);
+    e2.querySelector('b').textContent = Math.floor(B.foe.energy);
+    e1.classList.toggle('full', B.me.energy >= 80);
+    e2.classList.toggle('full', B.foe.energy >= 80);
+  }
+  function paintSkillBtns(){
+    if (!B) return;
+    var btns = $('pbSkills').querySelectorAll('.pbSkill');
+    Array.prototype.forEach.call(btns, function(btn, i){
+      var c = B.me.team[i];
+      if (!c) return;
+      var sk = SKILLS[c.crop] || SKILLS.cabbage;
+      var ready = c.alive && (c.scd || 0) <= 0 && c.casting <= 0 && B.me.energy >= sk.cost && B.me.silence <= 0;
+      btn.classList.toggle('ready', ready);
+      btn.classList.toggle('locked', !c.alive || B.me.energy < sk.cost);
+      var cd = btn.querySelector('.cd');
+      if (cd){
+        var pct = (c.scd || 0) > 0 ? Math.min(100, (c.scd || 0) / sk.cd * 100) : (B.me.energy < sk.cost ? Math.min(100, 100 - B.me.energy / sk.cost * 100) : 0);
+        cd.style.height = pct + '%';
+      }
+    });
+  }
+
+  function checkEnd(){
+    if (!B || B.over) return;
+    var meAlive = aliveOf(B.me).length, foeAlive = aliveOf(B.foe).length;
+    if (meAlive === 0 || foeAlive === 0){
+      if (meAlive === 0 && foeAlive === 0) endBattle(null, 'double');
+      else endBattle(foeAlive === 0, 'kill');
+    }
+  }
+
+  async function endBattle(win, reason){
+    if (!B || B.over) return;
+    B.over = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    $('pbState').textContent = '结算中';
+    if (win === null) win = B.me.dmg > B.foe.dmg;
+    var dur = Math.round(180 - Math.max(0, B.time));
+    var payload = { matchId: B.matchId, win: !!win, dmg: Math.round(B.me.dmg), taken: Math.round(B.foe.dmg), dur: dur };
+    var delta = 0, rank = state.user.rank || null;
+    if (ONLINE && !B.offline){
+      try{
+        var d = await api('POST', '/pvp/result', payload);
+        delta = d.delta || 0;
+        rank = d.rank || rank;
+        state.user.rank = rank;
+      }catch(e){
+        toast(e.message || '结算失败，稍后再试');
+      }
+    }else{
+      delta = win ? 20 : -20;
+      var base = rankNow();
+      var pts = Math.max(0, (base.pts || 0) + delta);
+      var ti = Math.min(7, Math.floor(pts / 100));
+      rank = { pts:pts, tier:ti + 1, icon:RANKS[ti].icon, name:RANKS[ti].name,
+               pct: ti >= 7 ? 100 : pts % 100, next: ti >= 7 ? 0 : 100 - pts % 100,
+               wins:(base.wins || 0) + (win ? 1 : 0), losses:(base.losses || 0) + (win ? 0 : 1), top: ti >= 7 };
+      state.user.rank = rank;
+      try{
+        var lg = JSON.parse(localStorage.getItem('lingxi_pvp_log') || '[]');
+        lg.unshift({ win: win, delta: delta, pts: pts, opp: '练习对手', at: Math.floor(Date.now() / 1000),
+                     dmg: payload.dmg, taken: payload.taken, dur: dur });
+        localStorage.setItem('lingxi_pvp_log', JSON.stringify(lg.slice(0, 10)));
+      }catch(e){}
+    }
+    window.__paintTierBadge();
+    paintMe();
+    showResult(win, delta, rank, reason, dur);
+  }
+
+  function showResult(win, delta, rank, reason, dur){
+    $('pvpBattle').classList.add('over');
+    var box = $('pbResult');
+    box.className = 'pbResult on' + (win ? '' : ' lose');
+    var reasonText = reason === 'time' ? '3 分钟到，按总输出判定' : reason === 'double' ? '双方作物同时倒下' : '对方作物全部倒下';
+    box.innerHTML =
+      '<div class="rTitle">' + (win ? '胜 利' : '战 败') + '</div>' +
+      '<div class="rDelta">' + (delta >= 0 ? '+' : '') + delta + ' 分</div>' +
+      '<div class="rSub">' + (rank ? (rank.icon + ' ' + rank.name + ' · ' + rank.pts + ' 分') : '') + '<br>' +
+        reasonText + ' · 用时 ' + dur + ' 秒<br>我方输出 ' + fmtScore(B.me.dmg) + ' / 对方输出 ' + fmtScore(B.foe.dmg) + '<br>对手：' + esc((PK.match && PK.match.opp && PK.match.opp.nickname) || '对手') + '</div>' +
+      '<div class="rBtns"><button class="main" id="pbAgain">再来一局</button><button id="pbBackRank">返回段位</button></div>';
+    $('pbAgain').onclick = function(){
+      $('pbResult').classList.remove('on');
+      $('pvpBattle').classList.remove('on');
+      openPick();
+    };
+    $('pbBackRank').onclick = function(){
+      $('pbResult').classList.remove('on');
+      $('pvpBattle').classList.remove('on');
+      openRankHub();
+    };
+  }
+
+  function closeBattle(){
+    if (rafId) cancelAnimationFrame(rafId);
+    B = null;
+    $('pvpBattle').classList.remove('on');
+    $('pbResult').classList.remove('on');
+  }
+
+  /* ---------------- 特效 ---------------- */
+  function rectInArena(el){
+    var a = $('pbArena').getBoundingClientRect(), r = el.getBoundingClientRect();
+    return { x:r.left - a.left + r.width / 2, y:r.top - a.top + r.height / 2 };
+  }
+  function fxText(el, text, cls){
+    if (!el || !B) return;
+    var p = rectInArena(el);
+    var d = document.createElement('div');
+    d.className = 'fxDmg ' + (cls === 'crit' ? 'crit' : cls === 'heal' ? 'heal' : cls === 'true' ? 'true' : cls === 'word' ? 'fxWord' : '');
+    d.textContent = text;
+    d.style.left = (p.x - 18) + 'px';
+    d.style.top = (p.y - 22) + 'px';
+    $('pbFx').appendChild(d);
+    setTimeout(function(){ try{ d.remove(); }catch(e){} }, 900);
+  }
+  function fxRing(el, cls, txt){
+    if (!el || !B) return;
+    var p = rectInArena(el);
+    var d = document.createElement('div');
+    d.className = cls;
+    if (txt) d.textContent = txt;
+    var s = cls === 'fxShield' ? 64 : 28;
+    d.style.left = (p.x - s / 2) + 'px';
+    d.style.top = (p.y - s / 2) + 'px';
+    if (cls === 'fxShield'){ d.style.width = s + 'px'; d.style.height = s + 'px'; }
+    $('pbFx').appendChild(d);
+    setTimeout(function(){ try{ d.remove(); }catch(e){} }, 950);
+  }
+  function fxBall(from, to){
+    if (!from || !to || !B) return;
+    var f = rectInArena(from), t = rectInArena(to);
+    var d = document.createElement('div');
+    d.className = 'fxBall';
+    d.style.left = (f.x - 17) + 'px';
+    d.style.top = (f.y - 17) + 'px';
+    d.style.setProperty('--tx', (t.x - f.x) + 'px');
+    d.style.setProperty('--ty', (t.y - f.y) + 'px');
+    $('pbFx').appendChild(d);
+    setTimeout(function(){ try{ d.remove(); }catch(e){} }, 620);
+    var s = document.createElement('div');
+    s.className = 'fxSlash';
+    s.style.left = (t.x - 40) + 'px';
+    s.style.top = (t.y - 5) + 'px';
+    $('pbFx').appendChild(s);
+    setTimeout(function(){ try{ s.remove(); }catch(e){} }, 480);
+  }
+
+  /* ---------------- 入口绑定 ---------------- */
+  $('rhClose').onclick = closeRankHub;
+  $('rhRecordBtn').onclick = openRecord;
+  $('rhBoardBtn').onclick = openBoard;
+  $('rhMatchBtn').onclick = function(){
+    closeRankHub();
+    openPick();
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.rhPanel .rhBack'), function(b){
+    b.onclick = function(){ $(b.getAttribute('data-close')).classList.remove('on'); };
+  });
+  $('ppClose').onclick = function(){
+    PK.open = false; PK.sel = []; $('pvpPick').classList.remove('on');
+  };
+  $('ppGo').onclick = startMatch;
+  $('yTier').onclick = openRankHub;
+
+  var guardBtn = $('hGuard'), rankHallBtn = $('hRankHall');
+  if (guardBtn) guardBtn.onclick = function(){
+    if (window.__openYard) window.__openYard();
+    else toast('后院正在加载…');
+  };
+  if (rankHallBtn) rankHallBtn.onclick = function(){
+    if (window.__openYard) window.__openYard();
+    else toast('后院正在加载…');
+  };
+
+  /* 第一版进入时先画一次左上角段位 */
+  try{ window.__paintTierBadge(); }catch(e){}
+  window.__openRankHub = openRankHub;
+  window.__openPvpPick = openPick;
+  /* 调试/自检用（不参与玩法）：读战斗状态、强制结算、手动放技能 */
+  window.__pvpDebug = {
+    state: function(){ return B; },
+    end: function(win){ if (B) endBattle(win === undefined ? null : !!win, 'debug'); },
+    cast: function(i){ if (B) manualCast(i); },
+    energy: function(v){ if (B) B.me.energy = Math.max(0, Math.min(100, +v || 0)); },
+    time: function(v){ if (B) B.time = Math.max(1, +v || 1); }
+  };
+})();
