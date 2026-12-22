@@ -5091,6 +5091,14 @@ window.__onlineBootSkip = true;
   document.addEventListener('click', function(e){
     const lobby = document.getElementById('screenLobby');
     if(!lobby || !lobby.classList.contains('on')) return;
+    /* 只在「择居界面真的露出来」时拦截。加载层 / 门厅 / 创角盖在上面时放行，
+       否则会把「进入公寓」重试按钮也拦掉，玩家只能一直卡在加载页。 */
+    const gateEl = document.getElementById('gate');
+    const loadEl = document.getElementById('loading');
+    const createEl = document.getElementById('create');
+    if((gateEl && gateEl.classList.contains('on')) ||
+       (loadEl && loadEl.classList.contains('on')) ||
+       (createEl && createEl.classList.contains('on'))) return;
     if(!state.user || state.user.room) return;
     const t = e.target;
     if(!t || !t.closest) return;
@@ -7099,15 +7107,11 @@ window.__onlineBootSkip = true;
   }
 
   /* ---------------- 背包异变闪卡增强 ---------------- */
-  let mutFetching = false;
+  /* 第 79 版修正：这里原来在「异变列表为空」时会立刻再请求一次，成功后还是空，
+     于是无限循环打 /mutations（新号没有异变时最明显），把进楼请求和手机都拖死。
+     现在闪卡已在 openBag 里直接渲染，不再需要 2.5 秒补丁轮询，也不在这里自动拉数据。 */
   function renderMutCards(){
-    if (!Y.muts.length){
-      if (!mutFetching && API && TOK()){
-        mutFetching = true;
-        loadMuts().then(()=>{ mutFetching = false; renderMutCards(); }).catch(()=>{ mutFetching = false; });
-      }
-      return;
-    }
+    if (!Y.muts.length) return;
     const byId = {};
     Y.muts.forEach(m => byId[m.id] = m);
     const list = Y.muts.slice().sort((a,b) => b.score - a.score);
@@ -7136,10 +7140,8 @@ window.__onlineBootSkip = true;
     if (crop === 'potato') return '减伤期反伤 + 15% 嘲讽';
     return '每场 1 次 500% 真伤';
   }
-  const obs = new MutationObserver(() => { renderMutCards(); });
-  const bagGrid = document.getElementById('bagGrid') || document.querySelector('.bagGrid');
-  if (bagGrid) obs.observe(bagGrid, { childList:true, subtree:false });
-  setInterval(renderMutCards, 2500);
+  /* 第 79 版：取消 DOM 监听 + 2.5 秒定时补丁。闪卡由 openBag 一次性渲染，
+     不再需要后台轮询，也避免空列表时反复请求接口。 */
 
   /* ---------------- 星级合成面板 ---------------- */
   const fuseEl = document.getElementById('fusePanel');
@@ -9035,3 +9037,4 @@ window.__onlineBootSkip = true;
     time: function(v){ if (B) B.time = Math.max(1, +v || 1); }
   };
 })();
+//（注：内容由AI生成）
