@@ -5102,7 +5102,10 @@ window.__onlineBootSkip = true;
     if(!state.user || state.user.room) return;
     const t = e.target;
     if(!t || !t.closest) return;
-    if(t.closest('.roomcard') || t.closest('#floors button') || t.closest('#accBtn')) return;
+    /* 选房后的「入住」弹窗属于正常入住流程，里面的独居/合住/确认入住/再看看都要放行；
+       之前只放行房间卡，弹窗里的按钮被一起拦了，导致无法选合住、也无法确认入住。 */
+    if(t.closest('.roomcard') || t.closest('#moveSheet') ||
+       t.closest('#floors button') || t.closest('#accBtn')) return;
     if(t.closest('button')){
       e.preventDefault(); e.stopPropagation();
       toast('先选一间空房入住，才能进行其他操作');
@@ -8056,7 +8059,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build79 · 后端 r35」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build80 · 后端 r35」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -8064,7 +8067,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build79 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build80 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -9037,4 +9040,3 @@ window.__onlineBootSkip = true;
     time: function(v){ if (B) B.time = Math.max(1, +v || 1); }
   };
 })();
-//（注：内容由AI生成）
