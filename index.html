@@ -2857,7 +2857,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
           if(res.done){ onp && onp(1); return parts.join(''); }
           got += res.value.length;
           parts.push(dec.decode(res.value, {stream:true}));
-          onp && onp(total ? Math.min(1, got/total) : Math.min(0.98, got/1450000));
+          onp && onp(total ? Math.min(1, got/total) : Math.min(0.98, got/2100000));
           return pump();
         });
       })();
@@ -2865,7 +2865,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   }
 
   /* 备用地址：仅当同目录找不到 app-data.js / app.js 时才用（例如单独把这个 html 发给别人预览） */
-  var FB = { data: 'https://aka.doubaocdn.com/s/iVMF9URtyv', app: 'https://aka.doubaocdn.com/s/AtWs2EVXA8' };
+  var FB = { data: 'https://aka.doubaocdn.com/s/vJHmcuryre', app: 'https://aka.doubaocdn.com/s/lqESiHYx6b' };
   function getFile(name, fb, onp){
     return fetchText(name, onp).catch(function(e){
       if(!fb) throw e;
@@ -2877,7 +2877,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   function loadApp(){
     if(window.__appReady) return Promise.resolve(true);
     if(pending) return pending;
-    showLoading('首次进入要下载约 1.7MB 美术资源，稍等一下（10~30 秒）');
+    showLoading('首次进入要下载约 2MB 美术资源，稍等一下（10~30 秒）');
     pending = getFile('app-data.js?v=80', FB.data, function(r){
       setPct(4 + r*66, '首次进入要下载美术资源，请稍等… ' + Math.round(r*100) + '%');
     }).then(function(code){
@@ -2947,7 +2947,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
 
 <script>
 /* ===== 第 73 版：门厅功能自足 =====
-   以前账号/公告/设置/选区要等 1.7MB 资源下完才点得动；
+   以前账号/公告/设置/选区要等 2MB 资源下完才点得动；
    这一层把它们独立出来，门厅一出现就能用，不依赖 app.js。
    等 app.js 到了（__appReady=true），点击交回给主程序，避免两套逻辑打架。 */
 (function(){

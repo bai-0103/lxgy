@@ -4746,7 +4746,7 @@ window.__onlineBootSkip = true;
   const meNode = $('#hallMe'), meBody = $('#hallMeBody');
   /* 电梯按钮：精确贴在正中那扇门的中间（按背景原图 900×1200 量出的门框中心 0.4926 / 0.4063） */
   /* 第 79 版新大堂：2048×1152，正中木门中心约 (0.5, 0.335)，门底约 0.45 */
-  const DOOR_CX = 0.500, DOOR_CY = 0.335, HALL_SRC_W = 2048, HALL_SRC_H = 1152;
+  const DOOR_CX = 0.500, DOOR_CY = 0.340, HALL_SRC_W = 2048, HALL_SRC_H = 1152;
   function placeElev(){
     const e = document.getElementById('elevBtn'), w = document.getElementById('hallWorld');
     if(!e || !w) return;
@@ -4791,7 +4791,7 @@ window.__onlineBootSkip = true;
   }
   function blocked(x,y){
     if(y > WALK.near || y < WALK.far) return true;
-    if(x < 250 || x > 750) return true;   // 走道左右边界（world 坐标）
+    if(x < HALL_X_MIN || x > HALL_X_MAX) return true;   // 横向世界边界
     return OBSTACLES.some(o=> x>o.x1 && x<o.x2 && y>o.y1 && y<o.y2);
   }
 
@@ -4805,10 +4805,23 @@ window.__onlineBootSkip = true;
 
   let camX = 0, camY = 0, camOn = false, hallWorldW = 0;
   let hallWorldH = 0;
+  /* 第 80 版：大堂改成横向可滚动。背景是 16:9 的宽幅厅堂，手机竖屏只看到中间一截；
+     现在按「高度铺满、宽度按原图比例展开」建世界，整间厅堂都能走到，镜头横向跟人。
+     横向活动范围用世界百分比表示，90~910 大致对应两根边柱以内。 */
+  const HALL_X_MIN = 90, HALL_X_MAX = 910;
+  /* 越靠门（y 小）两侧柱子越近，可走宽度收窄；越靠前台越宽，避免站进柱子和屏风。 */
+  function hallXRange(y){
+    const t = Math.max(0, Math.min(1, (y - WALK.far) / (WALK.near - WALK.far)));
+    const half = 340 + (425 - 340) * t;
+    return [Math.max(HALL_X_MIN, 500 - half), Math.min(HALL_X_MAX, 500 + half)];
+  }
   function hallWorldSize(){
     const vw = window.innerWidth, vh = window.innerHeight;
-    /* 第 79 版：新大堂是一整间正面厅堂，不再做超宽走廊滚动，画面按屏幕铺满 */
-    const ww = vw, wh = vh;
+    const ar = HALL_SRC_W / HALL_SRC_H;
+    /* 竖屏：宽度取屏幕高度 × 16/9（约 1657px），比屏幕宽，产生横向滚动空间；
+       横屏/超宽屏：至少铺满屏幕宽度，避免两侧露底。 */
+    const ww = Math.max(vw, Math.round(vh * ar));
+    const wh = vh;
     hallWorldW = ww; hallWorldH = wh;
     const w = document.getElementById('hallWorld');
     if(w){ w.style.width = ww + 'px'; w.style.height = wh + 'px'; }
@@ -4848,7 +4861,10 @@ window.__onlineBootSkip = true;
     const no = H.roomNo || (rm && (rm.no || rm.roomNo || rm.id)) || '';
     el.textContent = no ? String(no).slice(-4) : '大堂';
   }
-  window.addEventListener('resize', ()=>{ if(hall.classList.contains('on')) placeDoorPlate(); });
+  window.addEventListener('resize', ()=>{
+    if(!hall.classList.contains('on')) return;
+    hallWorldSize(); window.__resetHallCam?.(); placeElev(); placeDoorPlate();
+  });
 
   function applyMe(){
     const sc = depthScale(H.y);
@@ -5173,8 +5189,9 @@ window.__onlineBootSkip = true;
     if(moving){
       const sp = 0.22 * dt;
       // 空气墙贴合大堂真实地面：左右到柱子内侧为止，最远到远处台阶前、最近到近处台阶上沿
-      const nx = Math.max(285, Math.min(705, H.x + vx*sp));
       const ny = Math.max(602, Math.min(884, H.y + vy*sp*0.55));   // 到近处台阶前就停，不上台阶
+      const xr = hallXRange(ny);
+      const nx = Math.max(xr[0], Math.min(xr[1], H.x + vx*sp));
       H.x = nx; H.y = ny;
       if(Math.abs(vx) > 0.15) H.facing = vx > 0 ? 1 : -1;
       H.walking = true;
