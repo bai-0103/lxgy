@@ -241,7 +241,7 @@
     padding:3px 8px 3px 6px;width:auto}
   .ghCol .ghIco2 span{font-size:9.5px;white-space:nowrap}
   /* 择居页（还没入住）先不显示这些入口，入住后再出现 */
-  .ghud.lobbyMode .ghLoc,.ghud.lobbyMode .ghMap,.ghud.lobbyMode .ghCol{display:none}
+  .ghud.lobbyMode .ghLoc,.ghud.lobbyMode .ghMapRow,.ghud.lobbyMode .ghCol{display:none}
   .ghIco2{width:36px;border:none;background:transparent;padding:0;display:flex;flex-direction:column;
     align-items:center;gap:1px;color:#FFF3DA}
   .ghIco2 i{font-style:normal;font-size:15px;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.55);position:relative;display:inline-block}
@@ -250,7 +250,9 @@
     min-width:12px;height:12px;line-height:12px;padding:0 2px;border-radius:7px;background:#FF5A5A;color:#fff;
     font-weight:900;font-size:8.5px;text-align:center;box-shadow:0 0 0 1.5px rgba(255,249,236,.95)}
   .ghIco2 span{font-weight:800;font-size:8px;font-family:inherit;text-shadow:0 1px 3px rgba(0,0,0,.75)}
-  .ghMiniRow{display:flex;gap:6px;justify-content:flex-end;margin:3px 0 3px;flex:none}
+  /* 第 79 版：两个入口挪到地图左边，竖排贴齐地图高度 */
+  .ghMapRow{display:flex;align-items:stretch;gap:6px;flex:none;margin:3px 0}
+  .ghMiniRow{display:flex;flex-direction:column;justify-content:space-between;gap:4px;flex:none;margin:0}
 .ghMini{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;
   border:none;border-radius:10px;padding:3px 7px;color:#FFF3DA;
   background:linear-gradient(180deg,rgba(60,38,16,.62),rgba(24,14,6,.62));
@@ -997,6 +999,10 @@
     border:1px solid rgba(230,190,120,.55);border-radius:18px;padding:18px 16px;text-align:center;
     color:#F2E3C8;box-shadow:0 18px 40px rgba(0,0,0,.5)}
   .mutIc{font-size:38px;line-height:1.1}
+  /* 第 79 版：异变详情顶部显示作物图标 */
+  .mutTop{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 2px}
+  .mutTopIcon{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+  .mutTop span{font-size:12px;color:#F2C876;letter-spacing:1px}
   .mutName{display:block;font-weight:800;font-size:15px;font-family:inherit;color:#FFE1AD;margin-top:4px;white-space:nowrap}
   .mutScore{font-weight:800;font-size:12px;font-family:inherit;color:#F0B94B;margin-top:3px}
   .mutDesc{font-weight:700;font-size:11px;font-family:inherit;line-height:1.7;color:#C9B79B;margin:9px 0 12px;text-align:left}
@@ -1117,7 +1123,7 @@
 <style>
 /* ============ 第 78 版：段位 / 权利争夺 / PVP ============ */
 :root{--rhGold:#F2C876;--rhGold2:#E0A94E;--rhInk:#1b1208;--rhInk2:#2b1b0c}
-#rankHub,#pvpPick,#pvpBattle{position:fixed;inset:0;display:none;z-index:1500;
+#rankHub,#pvpPick,#pvpBattle{position:fixed;inset:0;display:none;z-index:1500;background-color:#140d07;contain:paint;
   font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#FFEBC6}
 #rankHub.on,#pvpPick.on,#pvpBattle.on{display:flex;flex-direction:column}
 #rankHub{background:radial-gradient(circle at 50% 12%,#3b2712,#1a1007 62%,#0d0804);overflow:hidden}
@@ -1133,17 +1139,26 @@
 .rhScroll{position:relative;z-index:2;flex:1;overflow-y:auto;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 20px);
   -webkit-overflow-scrolling:touch}
 .rhChamp{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:4px}
+/* 第 79 版：第一名形象展示区改成淡色背景图，抠图白边不再扎眼 */
+.rhChampBg{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:min(94%,370px);height:228px;
+  object-fit:cover;object-position:center 38%;border-radius:22px;opacity:.92;z-index:0;pointer-events:none;
+  filter:blur(1px) brightness(1.22) saturate(.72)}
+.rhChamp::before{content:"";position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:min(94%,370px);height:228px;
+  border-radius:22px;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,250,240,.55),rgba(255,246,230,.8) 62%,rgba(250,238,218,.96));
+  box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.75)}
+.rhCrown{position:relative;z-index:2}
 .rhCrown{font-size:10.5px;font-weight:900;letter-spacing:2px;color:#F7D79B;
   background:linear-gradient(180deg,rgba(120,80,26,.55),rgba(60,36,10,.55));
   border:1px solid rgba(242,200,118,.45);border-radius:999px;padding:3px 12px}
-.rhChampPic{position:relative;width:152px;height:196px;margin:4px 0 -6px}
+.rhChampPic{position:relative;z-index:2;width:152px;height:196px;margin:4px 0 -6px}
 .rhChampPic::after{content:"";position:absolute;left:50%;bottom:8px;translate:-50% 0;width:150px;height:26px;
-  border-radius:50%;background:radial-gradient(ellipse at center,rgba(242,200,118,.5),transparent 70%)}
+  border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.75),rgba(255,236,196,.25) 55%,transparent 72%)}
 .rhChampPic img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:bottom center;
   filter:drop-shadow(0 8px 12px rgba(0,0,0,.55))}
 .rhChampPic .none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;opacity:.5}
-.rhChampName{font-size:13px;font-weight:900;color:#FFF2D4}
-.rhChampTier{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;font-weight:800;color:#F2C876}
+.rhChampName{position:relative;z-index:2;font-size:13px;font-weight:900;color:#FFF2D4}
+.rhChampTier{position:relative;z-index:2;display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;font-weight:800;color:#F2C876}
 .rhChampTier i{font-style:normal;font-size:14px}
 .rhChampTier em{font-style:normal;color:#B79A6C;font-weight:700}
 .rhMe{position:relative;margin:10px 0 12px;padding:14px 12px 16px;border-radius:18px;
@@ -1226,19 +1241,19 @@
 /* 战斗 */
 #pvpBattle.over .pbHud,#pvpBattle.over .pbEnergy,#pvpBattle.over #pbSkills,
 #pvpBattle.over .pbCrop,#pvpBattle.over .pbHero,#pvpBattle.over .pbVs{opacity:0;transition:opacity .25s}
-#pvpBattle{background:radial-gradient(circle at 50% 20%,#2b4531 0%,#182a1d 46%,#0a110b 100%);z-index:1540;overflow:hidden}
+#pvpBattle{background:#171512;z-index:1540;overflow:hidden}
+/* 第 79 版：段位/战斗打开时把后院整体藏起来，避免两层滤镜+动画互相打架产生闪屏 */
+body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
+/* 第 79 版：换成新的段位战斗地图（走廊），叠一层很淡的暖光让角色更立体 */
+#pvpBattle .pbBg{position:absolute;inset:0;pointer-events:none;background-color:#171512;
+  background-image:var(--pvpbg,none);background-size:cover;background-position:center 46%;background-repeat:no-repeat;
+  transform:translateZ(0);will-change:transform}
 #pvpBattle .pbBg::before{content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 16% 22%,rgba(255,224,150,.12),transparent 20%),
-             radial-gradient(circle at 84% 16%,rgba(160,220,255,.10),transparent 18%),
-             radial-gradient(circle at 50% 52%,rgba(160,240,170,.10),transparent 46%),
-             radial-gradient(circle at 30% 72%,rgba(255,220,140,.06),transparent 26%),
-             radial-gradient(circle at 72% 66%,rgba(255,220,140,.05),transparent 24%)}
+  background:linear-gradient(180deg,rgba(24,18,12,.18),rgba(24,18,12,0) 26%,rgba(20,14,8,.10) 70%,rgba(16,10,6,.38)),
+             radial-gradient(circle at 50% 42%,rgba(255,232,190,.10),transparent 62%)}
 #pvpBattle .pbBg::after{content:"";position:absolute;left:0;right:0;top:30%;height:120px;
-  background:linear-gradient(180deg,rgba(255,255,255,.035),transparent);
+  background:linear-gradient(180deg,rgba(255,246,224,.05),transparent);
   mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent);-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.9),transparent)}
-#pvpBattle .pbBg{position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(circle at 50% 42%,rgba(146,208,140,.18),transparent 58%),
-             repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 2px,transparent 2px 46px)}
 .pbHud{position:relative;z-index:6;display:flex;align-items:center;gap:8px;
   padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 6px}
 .pbTimer{display:flex;flex-direction:column;align-items:center;min-width:66px;padding:4px 10px;border-radius:12px;
@@ -1464,16 +1479,17 @@
         </div>
         <div class="ghLoc" id="ghLoc">大堂</div>
       </div>
-      <div class="ghMiniRow">
-        <button class="ghMini" id="hRankHall" title="权利争夺"><i>🏅</i><span>权利争夺</span></button>
-        <button class="ghMini" id="hGuard" title="保卫公寓"><i>🛡️</i><span>保卫公寓</span></button>
+      <div class="ghMapRow">
+        <div class="ghMiniRow">
+          <button class="ghMini" id="hRankHall" title="权利争夺"><i>🏅</i><span>权利争夺</span></button>
+          <button class="ghMini" id="hGuard" title="保卫公寓"><i>🛡️</i><span>保卫公寓</span></button>
+        </div>
+        <button class="ghMap" id="ghMap"><span>地图</span></button>
       </div>
-      <button class="ghMap" id="ghMap"><span>地图</span></button>
       <div class="ghCol">
         <button class="ghIco2" data-h="friend"><i>👥</i><span>好友</span></button>
         <button class="ghIco2" data-h="bag"><i>🎒</i><span>背包</span></button>
         <button class="ghIco2" data-h="ward"><i>👕</i><span>衣柜</span></button>
-        <button class="ghIco2" data-h="redeem"><i>🎟️</i><span>兑换</span></button>
       </div>
     </div>
   </div>
@@ -1682,7 +1698,7 @@
 
 <div class="sheet" id="gangSheet">
   <h3>🏯 帮派认证</h3>
-  <div class="sub">第一排左起第 2、3 只金纹盆要认证帮派后解锁；帮派名由管理员写入，会显示在你的房间号下面。第 4 只是灵犀专属，需要管理员单独开通灵犀身份。</div>
+  <div class="sub">第一排左起第 2、3 只金纹盆要完成帮派认证后解锁；认证通过后帮派名会显示在你的房间号下面。第 4 只是灵犀专属，需要拥有灵犀身份才能解锁。</div>
   <a class="close" id="gangGo" href="https://wj.qq.com/s2/29085871/iq2w/" target="_blank" rel="noopener"
      style="display:block;text-align:center;text-decoration:none;color:#5B3D18;background:linear-gradient(180deg,#FFDF95,#F6BE55);box-shadow:0 4px 0 #C08B33">去填写认证表</a>
   <button class="close" id="lingxiDemo" style="background:#FFF;box-shadow:0 3px 0 #EBDCC2;margin-top:8px">试玩：开通灵犀身份（解锁第 4 只 + 帮派盆）</button>
@@ -1785,7 +1801,11 @@
     box-shadow:inset 0 0 0 1px rgba(255,220,160,.5);overflow:hidden}
   #loading .fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#FFD98A,#F0A73E);transition:width .2s}
   /* 创角 */
-  #create{z-index:945}
+  #create{z-index:945;background:linear-gradient(165deg,#FFFCF6 0%,#FBF1E2 52%,#F2E3CE 100%)}
+  /* 第 79 版：淡色纯背景，人物抠图的白色边缘不再显眼 */
+  #create #createBg{display:none}
+  #create .charStage img{filter:none}
+  #create #charTip{color:#9A6A3E !important}
   /* ===== 第 37 版：整套服装列表（S/A/B/C/D 分级） ===== */
   .optRow.outfitRow{display:flex;flex-direction:row;align-items:flex-start;gap:6px;height:160px;
     overflow-x:auto;overflow-y:hidden;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
@@ -1925,10 +1945,10 @@
   .vpop .ops{padding:12px 14px calc(env(safe-area-inset-bottom) + 10px);background:#1a1208}
   .vpop .chk{display:flex;align-items:center;gap:6px;font-weight:700;font-size:11px;font-family:inherit;color:#C9B08A;margin-bottom:8px;justify-content:flex-end}
   /* 大堂 */
-  #hall{z-index:520;background:#1b120b}
+  #hall{z-index:520;background:#E9C88F}
   #hall .stage{position:absolute;inset:0;overflow:hidden}
   #hall .hallWorld{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform}
-  #hall .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+  #hall .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
 
   #hall .layer{position:absolute;inset:0}
   .pNode{position:absolute;transform:translate(-50%,-100%);width:116px;text-align:center;pointer-events:none}
@@ -2161,20 +2181,20 @@
 #yard .yPot.ring{box-shadow:0 0 0 3px rgba(255,214,110,.9);border-radius:12px}
 
 /* 栏杆内：伤害榜第一 */
-#yard .yChamp{position:absolute;left:3.2%;bottom:41%;display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start;
-  padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+#yard .yChamp{position:absolute;left:2.4%;bottom:41%;display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start;
+  padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;max-width:47vw;overflow:visible}
 #yard .yChamp .plate{position:static;left:auto;top:auto;transform:translateY(33px);min-width:0;text-align:left;
   background:linear-gradient(90deg,#B8741A,#8A4A08);border:1px solid rgba(255,225,150,.95);
   border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:900;color:#FFF1C9;white-space:nowrap;
   box-shadow:0 2px 6px rgba(0,0,0,.4);align-self:flex-start;margin-top:2px}
 #yard .yChamp .plate b{color:#FFD34D;margin-right:3px}
-#yard .yChamp .grp{display:flex;align-items:flex-end;gap:7px;position:relative}
+#yard .yChamp .grp{display:flex;align-items:flex-end;gap:3px;position:relative;width:max-content;max-width:47vw}
 /* 榜一周围的光环 + 星点（不挡人，纯装饰） */
-#yard .yChamp .grp::before{content:'';position:absolute;left:50%;bottom:-4px;width:210px;height:70px;
-  transform:translateX(-30%);border-radius:50%;pointer-events:none;
-  background:radial-gradient(ellipse at center,rgba(255,214,120,.34),rgba(255,190,90,.16) 44%,rgba(255,170,60,.06) 60%,rgba(255,160,40,0) 76%);
+#yard .yChamp .grp::before{content:'';position:absolute;left:0;bottom:-4px;width:100%;height:64px;
+  transform:none;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 24% 60%,rgba(255,244,214,.62),rgba(255,224,160,.30) 44%,rgba(255,190,90,.10) 62%,rgba(255,160,40,0) 78%);
   animation:champGlow 4s ease-in-out infinite}
-@keyframes champGlow{0%,100%{opacity:.68;transform:translateX(-30%) scale(.985)}50%{opacity:.9;transform:translateX(-30%) scale(1.015)}}
+@keyframes champGlow{0%,100%{opacity:.72;transform:scaleX(.99)}50%{opacity:.95;transform:scaleX(1.01)}}
 #yard .yChamp .hCard{position:relative}
 #yard .yChamp .hCard::after{content:none}
 #yard .yChamp .aura{position:absolute;inset:-14px;pointer-events:none;animation:auraSpin 12s linear infinite}
@@ -2210,10 +2230,14 @@
 #yard .yChamp .aura i:nth-child(4){right:26%;bottom:-6px;animation-delay:1.8s}
 @keyframes auraSpin{0%{transform:rotate(0)}100%{transform:rotate(-360deg)}}
 @keyframes auraTwinkle{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1.1)}}
-#yard .yChamp .hCard{width:96px;height:146px}
-#yard .yChamp .hero{width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;
+#yard .yChamp .hCard{width:20vw;max-width:84px;height:30vw;max-height:126px;position:relative;z-index:2}
+/* 第 79 版：人物背后加一圈柔白光晕，把抠图残留的白点吃进光里 */
+#yard .yChamp .hCard::before{content:'';position:absolute;inset:-9% -12%;z-index:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 64%,rgba(255,255,255,.82),rgba(255,247,226,.55) 42%,rgba(255,236,196,.18) 64%,transparent 78%);
+  filter:blur(5px)}
+#yard .yChamp .hero{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block;
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
-#yard .yChamp .cpot{position:relative;width:73px;height:56px;top:33px}
+#yard .yChamp .cpot{position:relative;width:12.4vw;max-width:53px;height:9.6vw;max-height:42px;top:24px;z-index:2}
 #yard .yChamp .cpot img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:bottom center;display:block}
 #yard .yChamp .cpot img{width:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 #yard .yChamp .cpot .plant{position:absolute;left:50%;bottom:58%;translate:-50% 0;width:58%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
@@ -2311,6 +2335,16 @@
 .cardMut .mcSkill{margin-top:auto;font-size:7px;font-weight:900;line-height:1.2;color:#CFE9FF;background:rgba(10,30,60,.45);
   border-radius:5px;padding:2px 3px}
 .cardMut .mcSkill.lock{color:#9AA7B4;background:rgba(0,0,0,.3)}
+/* 第 79 版：异变闪卡在背包里占两格，内容完整不裁切 */
+.bagGrid2 .bCell.mut.cardMut{grid-column:span 2;height:auto;min-height:152px;padding:0}
+.cardMut .mcWrap{padding:8px 9px;gap:3px}
+.cardMut .mcIcon{width:40px;height:40px}
+.cardMut .mcNm{font-size:12px;line-height:1.2}
+.cardMut .mcStar{font-size:11px;letter-spacing:0}
+.cardMut .mcSc{font-size:12px}
+.cardMut .mcAttrs{gap:4px;margin-top:2px}
+.cardMut .mcAttrs span{font-size:10px;padding:2px 5px;border-radius:5px}
+.cardMut .mcSkill{font-size:9.5px;line-height:1.35;padding:4px 5px;border-radius:6px}
 
 /* 合成面板 */
 #fusePanel{position:fixed;inset:0;z-index:1220;display:none;background:rgba(8,4,2,.6)}
@@ -2573,7 +2607,7 @@
   <input id="acPass" type="password" maxlength="32" placeholder="密码（至少 6 位）" autocomplete="off">
   <div id="acPass2Wrap" style="display:none">
     <input id="acPass2" type="password" maxlength="32" placeholder="再次确认密码" autocomplete="off">
-    <div style="font-weight:700;font-size:11px;font-family:inherit;line-height:1.6;color:#B4693A;margin:-4px 0 8px">请牢记密码，找回请联系管理员</div>
+    <div style="font-weight:700;font-size:11px;font-family:inherit;line-height:1.6;color:#B4693A;margin:-4px 0 8px">请牢记密码，找回请联系公寓客服</div>
   </div>
   <div id="acTip" style="font-weight:700;font-size:11px;font-family:inherit;color:#B4693A;min-height:15px;margin-bottom:4px"></div>
   <button class="gxBtn" id="acGo">登录</button>
@@ -2605,7 +2639,7 @@
     <button id="setRedeem">兑换</button>
   </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
-  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build78 · 心有灵犀</div>
+  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build79 · 心有灵犀</div>
   <div class="sub" id="verLineApi" style="text-align:center;margin-top:4px;font-size:10px;opacity:.7">后端：检测中…</div>
 </div>
 
@@ -2664,10 +2698,11 @@
   <div class="rhTop">
     <button class="rhBack" id="rhClose">←</button>
     <b>权利争夺</b>
-    <span class="rhSeason" id="rhSeason">S1 · 万象赛季</span>
+    <span class="rhSeason" id="rhSeason">有朋自远方来</span>
   </div>
   <div class="rhScroll">
     <div class="rhChamp">
+      <img class="rhChampBg" id="rhChampBg" alt="">
       <div class="rhCrown">👑 段位第一</div>
       <div class="rhChampPic" id="rhChampPic"><span class="none">👑</span></div>
       <div class="rhChampName" id="rhChampName">虚位以待</div>
@@ -2747,7 +2782,7 @@
 
 
 <section id="adp">
-  <div class="adBar"><b>灵犀控制台</b><span class="adKey" id="adpKeyBtn" style="cursor:pointer;text-decoration:underline">密钥</span><button class="adClose2" id="adpClose">✕</button></div>
+  <div class="adBar"><b>灵犀运营台</b><span class="adKey" id="adpKeyBtn" style="cursor:pointer;text-decoration:underline">密钥</span><button class="adClose2" id="adpClose">✕</button></div>
   <div class="adTabs">
     <button data-t="player" class="on">玩家</button>
     <button data-t="room">房间</button>
@@ -2830,7 +2865,7 @@
   }
 
   /* 备用地址：仅当同目录找不到 app-data.js / app.js 时才用（例如单独把这个 html 发给别人预览） */
-  var FB = { data: 'https://aka.doubaocdn.com/s/SsolB2G3Vq', app: 'https://aka.doubaocdn.com/s/DJFitVvdlW' };
+  var FB = { data: 'https://aka.doubaocdn.com/s/iVMF9URtyv', app: 'https://aka.doubaocdn.com/s/IsmhulP8LB' };
   function getFile(name, fb, onp){
     return fetchText(name, onp).catch(function(e){
       if(!fb) throw e;
@@ -2843,12 +2878,12 @@
     if(window.__appReady) return Promise.resolve(true);
     if(pending) return pending;
     showLoading('首次进入要下载约 1.7MB 美术资源，稍等一下（10~30 秒）');
-    pending = getFile('app-data.js?v=78', FB.data, function(r){
+    pending = getFile('app-data.js?v=79', FB.data, function(r){
       setPct(4 + r*66, '首次进入要下载美术资源，请稍等… ' + Math.round(r*100) + '%');
     }).then(function(code){
       setPct(72, '正在启动灵犀公寓…');
       (0, eval)(code);
-      return getFile('app.js?v=78', FB.app, function(r){
+      return getFile('app.js?v=79', FB.app, function(r){
         setPct(72 + r*26, '正在启动灵犀公寓… ' + Math.round(r*100) + '%');
       });
     }).then(function(code){
@@ -3041,7 +3076,7 @@
   var verDone = false;
   function checkVer(){
     var v = $('verLine');
-    if(v) v.textContent = '灵犀公寓 v0.1 · build78 · 心有灵犀';
+    if(v) v.textContent = '灵犀公寓 v0.1 · build79 · 心有灵犀';
     if(verDone) return;
     verDone = true;
     var a = $('verLineApi'); if(a) a.textContent = '后端：检测中…';
