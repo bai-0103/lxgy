@@ -447,6 +447,10 @@
   .quickTools{flex:none;display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;
     padding:0 12px;margin:4px 0 0;}
   .qtCol{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .qtRow{display:flex;align-items:center;gap:5px}
+  .qtPlant{background:linear-gradient(180deg,#E4F7C9,#B8E38A);color:#254A12;
+    box-shadow:0 2px 0 rgba(80,130,50,.5);}
+  .qtPlant:active{box-shadow:0 0 0 rgba(80,130,50,.5);}
   .qtWater{display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 8px;
     background:rgba(214,240,255,.95);box-shadow:0 2px 0 rgba(70,120,160,.5)}
   .qtWater b{font-size:17px;line-height:1.05}
@@ -836,10 +840,10 @@
   .wall-wrap::before{content:"";position:absolute;inset:0;background:rgba(28,14,4,.55);}
   .wall-wrap>*{position:relative;}
   .wall-title{text-align:center;font-size:12px;color:#EBD6B4;letter-spacing:2px;padding-bottom:8px;font-weight:800;}
-  .wall-view{position:relative;width:100%;aspect-ratio:1200/695;
+  .wall-view{position:relative;width:100%;aspect-ratio:1200/800;max-height:58vh;
     background-size:cover;background-position:center;background-repeat:no-repeat;}
   .cardrow{
-    position:absolute;left:9%;right:9%;top:22%;bottom:26%;
+    position:absolute;left:8.5%;right:8.5%;top:19%;bottom:21%;
     display:flex;gap:2.4%;align-items:stretch;
   }
   .fcard{
@@ -847,7 +851,7 @@
     background:linear-gradient(160deg,rgba(255,252,242,.95),rgba(247,231,200,.92));
     box-shadow:0 6px 16px rgba(90,50,10,.28),inset 0 0 0 2px rgba(255,255,255,.6);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-    padding:5% 5%;
+    padding:4% 4%;
   }
   .fcard::after{ /* 闪卡光泽 */
     content:"";position:absolute;inset:-40%;
@@ -861,9 +865,9 @@
     text-shadow:0 1px 0 rgba(255,255,255,.8);margin-top:-1px}
   .fcard .cs{font-size:12px;font-weight:900;color:#C8791C;font-variant-numeric:tabular-nums;
     letter-spacing:.3px;white-space:nowrap;}
-  .fcard .cr{font-size:8.5px;line-height:1.25;color:#8A6A46;font-weight:700;width:100%;
+  .fcard .cr{font-size:8.5px;line-height:1.22;color:#8A6A46;font-weight:700;width:100%;
     text-align:center;word-break:break-all;overflow-wrap:anywhere;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
   .fcard.none{opacity:.72;}
   .fcard.none .cs{color:#B8A488;font-size:11px;}
 
@@ -987,11 +991,41 @@
   .bCell .bQty{position:absolute;right:4px;bottom:2px;font-weight:800;font-size:10px;font-family:inherit;color:#FFE7B8;text-shadow:0 1px 2px #000}
   .bCell.mut{border-color:#F0B94B;box-shadow:inset 0 0 14px rgba(255,190,80,.2)}
   .bagFoot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(180deg,rgba(28,21,15,0),#1C150F 45%)}
-  .bagFootRow{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:stretch}
+  .bagFootRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:stretch}
   .bagFootRow .gxBtn{width:100%;margin:0;padding:11px 6px;font-size:11.5px;line-height:1.25;white-space:nowrap}
   .bFuse{background:linear-gradient(180deg,#FFC7E6,#E96BA8)!important;color:#5A0B33!important;border:none!important}
   .bagFoot:empty{display:none}
   .bSell{background:linear-gradient(180deg,#FFDF95,#F0B550)!important;color:#4A2E0C!important;border:none!important}
+  .bSellMut{background:linear-gradient(180deg,#CFE8FF,#7FB7EE)!important;color:#123A5C!important;border:none!important}
+  .mutBatch{position:fixed;inset:0;z-index:1300;background:rgba(4,2,1,.72);display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .mbWrapBox{width:100%;max-width:520px;max-height:88vh;max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;
+    background:linear-gradient(180deg,#32251A,#1D150E);border:1px solid rgba(230,190,120,.5);
+    padding:16px 14px calc(env(safe-area-inset-bottom) + 14px);color:#F2E3C8;box-sizing:border-box}
+  .mbWrapBox h3{margin:0 0 4px;font-size:16px;font-weight:900;color:#FFE7B8}
+  .mbWrapBox .mbHint{font-size:10px;line-height:1.6;color:#B79A6C;font-weight:700;margin-bottom:10px}
+  .mbThr{display:flex;gap:7px;align-items:center;margin-bottom:10px}
+  .mbThr input{flex:1;min-width:0;border:none;border-radius:11px;padding:10px;font-family:inherit;font-size:13px;font-weight:900;color:#3A2308;background:#FFF6E4}
+  .mbThr button{flex:none;border:none;border-radius:11px;padding:10px 12px;font-family:inherit;font-size:11.5px;font-weight:900;color:#3A2308;background:linear-gradient(180deg,#FFDF95,#F0B550)}
+  .mbListBox{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .mbRow{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:12px;border:1px solid rgba(230,190,120,.22);background:rgba(255,246,228,.05)}
+  .mbRow.sel{border-color:#FFD98C;background:rgba(242,200,118,.14)}
+  .mbRow img{width:30px;height:30px;object-fit:contain;flex:none}
+  .mbRow .nm{flex:1;min-width:0;font-size:11px;font-weight:900;color:#FFE8BE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbRow .nm b{display:block;font-size:11.5px}
+  .mbRow .nm span{font-size:9px;color:#B79A6C;font-weight:700}
+  .mbRow .sc{font-size:11px;font-weight:900;color:#FFD98C;flex:none}
+  .mbRow .ck{width:18px;height:18px;border-radius:6px;border:1.5px solid rgba(255,217,140,.6);flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#3A2308;background:rgba(0,0,0,.2)}
+  .mbRow.sel .ck{background:linear-gradient(180deg,#FFE2A2,#F2BE62);border-color:#FFE2A2}
+  .mbBatchActs{position:sticky;bottom:0;display:flex;gap:8px;padding-top:10px;background:linear-gradient(180deg,rgba(29,21,14,0),#1D150E 35%)}
+  .mbBatchActs button{flex:1;border:none;border-radius:12px;padding:12px 8px;font-family:inherit;font-size:12px;font-weight:900}
+  .mbBatchActs .sell{background:linear-gradient(180deg,#FFB18D,#E56B45);color:#3B1608}
+  .mbBatchActs .close{flex:.7;background:#EAD9BC;color:#5A3A18}
+  .mbConfirm2{border:1px solid rgba(255,140,100,.55);background:rgba(120,36,18,.35);border-radius:12px;padding:10px;margin-bottom:10px}
+  .mbConfirm2 p{margin:0 0 8px;font-size:10.5px;line-height:1.6;color:#FFC8B6;font-weight:800}
+  .mbConfirm2 .row{display:flex;gap:7px}
+  .mbConfirm2 button{flex:1;border:none;border-radius:10px;padding:10px;font-family:inherit;font-size:11.5px;font-weight:900}
+  .mbConfirm2 .yes{background:linear-gradient(180deg,#FF8A6E,#E5533C);color:#fff}
+  .mbConfirm2 .no{background:#EAD9BC;color:#5A3A18}
   .bEmpty{grid-column:1/-1;color:#B7A488;font-weight:700;font-size:12px;font-family:inherit;line-height:1.8;text-align:center;padding:28px 10px}
   .mutBox{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:980;display:flex;align-items:center;
     justify-content:center;padding:22px}
@@ -1192,6 +1226,17 @@
 .rhBtns button.main em{color:#6B4A18}
 .rhBtns button:active{transform:translateY(1px)}
 .rhTips{margin-top:12px;text-align:center;font-size:9.5px;line-height:1.6;color:#9C8055;font-weight:700}
+.rhPreset{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 9px;border-radius:14px;
+  border:1px dashed rgba(242,200,118,.34);background:rgba(255,236,200,.04)}
+.rhPreset .lb{flex:none;font-size:9.5px;font-weight:900;color:#C6A679;line-height:1.35;width:48px;text-align:center}
+.rhSlot{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:5px;padding:5px 6px;border-radius:11px;
+  border:1px solid rgba(242,200,118,.26);background:rgba(0,0,0,.22);font-family:inherit;color:#FFE8BE;min-height:42px}
+.rhSlot.empty{justify-content:center;color:#B79A6C;font-size:10px;font-weight:900;border-style:dashed}
+.rhSlot img{width:27px;height:27px;object-fit:contain;flex:none}
+.rhSlot .tx{min-width:0;text-align:left}
+.rhSlot .tx b{display:block;font-size:9px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhSlot .tx span{display:block;font-size:8px;color:#C6A679;font-weight:800;white-space:nowrap}
+.rhSlot:active{transform:scale(.97)}
 /* 子面板：战绩 / 段位榜 */
 .rhPanel{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;
   background:linear-gradient(180deg,#241608,#140c05);}
@@ -1285,6 +1330,11 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
 .pbSide.foe .pbHero img{transform:scaleX(-1)}
 .pbHero .pbHeroHp{width:76%;height:4px;border-radius:3px;background:rgba(0,0,0,.55);overflow:hidden;margin-top:2px}
 .pbHero .pbHeroHp i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8BE87C,#39C46A)}
+.pbWhoInfo{width:100%;margin-top:5px;text-align:center;line-height:1.3;pointer-events:none;z-index:6;position:relative}
+.pbWhoInfo b{display:block;font-size:10px;font-weight:900;color:#FFF0CE;text-shadow:0 1px 3px #000;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbWhoInfo span{display:block;font-size:8.5px;font-weight:900;color:#F2C876;text-shadow:0 1px 3px #000;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pbCrops{display:flex;flex-direction:column;gap:10px;flex:1;min-width:0}
 .pbCrop{position:relative;border-radius:13px;padding:4px 4px 5px;border:1.5px solid rgba(255,226,166,.28);
   background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,.18));will-change:transform}
@@ -1557,7 +1607,10 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
         </div>
         <div class="qtCol">
           <button class="qt" id="waterAllBtn">💧 一键浇水</button>
-          <button class="qt" id="harvestAllBtn">🌾 一键收获</button>
+          <div class="qtRow">
+            <button class="qt qtPlant" id="plantAllBtn">🌱 一键种植</button>
+            <button class="qt" id="harvestAllBtn">🌾 一键收获</button>
+          </div>
         </div>
         <button class="qt qtWater" id="autoWaterBtn"><b>🚿</b><i>自动浇水</i></button>
       </div>
@@ -2350,7 +2403,8 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
 #fusePanel{position:fixed;inset:0;z-index:1220;display:none;background:rgba(8,4,2,.6)}
 #fusePanel.on{display:flex;align-items:flex-end}
 #fusePanel .fp{width:100%;background:linear-gradient(180deg,#FFF7E6,#F7E3C2);border-radius:18px 18px 0 0;
-  padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);color:#5A3A18;max-height:74%;overflow:auto}
+  padding:12px 12px 0;color:#5A3A18;max-height:90vh;max-height:90dvh;overflow-y:auto;box-sizing:border-box;
+  overscroll-behavior:contain}
 #fusePanel h3{margin:0 0 4px;font-size:15px;font-weight:900}
 #fusePanel .hint2{font-size:10px;font-weight:800;color:#94724A;margin-bottom:9px;line-height:1.5}
 #fusePanel .slotrow{display:flex;gap:9px;margin-bottom:9px}
@@ -2361,7 +2415,12 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
 #fusePanel .slot .a{font-size:9px;font-weight:900}
 #fusePanel .slot .b{font-size:8px;font-weight:800;color:#94724A}
 #fusePanel .ratebox{font-size:10px;font-weight:900;color:#B4460C;margin:2px 0 9px}
-#fusePanel .acts{display:flex;gap:8px}
+#fusePanel .fuseCats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+#fusePanel .fuseCats button{padding:6px 11px;border-radius:999px;background:#EFDCB9;color:#7A5326;font-size:10px;
+  border:1.5px solid transparent;box-shadow:none}
+#fusePanel .fuseCats button.on{background:linear-gradient(180deg,#FFE2A2,#F2BE62);color:#4A2E0C;border-color:#E8A93F}
+#fusePanel .acts{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);
+  background:linear-gradient(180deg,rgba(247,227,194,0),#F7E3C2 24%);box-shadow:0 -8px 14px rgba(247,227,194,.9)}
 #fusePanel button{font-family:inherit;font-weight:900;border:none;border-radius:12px;padding:11px;font-size:12px}
 #fusePanel .go{flex:1;background:linear-gradient(180deg,#FFD774,#F0A83A);color:#5A3200}
 #fusePanel .go:disabled{opacity:.5}
@@ -2639,7 +2698,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
     <button id="setRedeem">兑换</button>
   </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
-  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build80 · 心有灵犀</div>
+  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build81 · 心有灵犀</div>
   <div class="sub" id="verLineApi" style="text-align:center;margin-top:4px;font-size:10px;opacity:.7">后端：检测中…</div>
 </div>
 
@@ -2716,8 +2775,13 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
     </div>
     <div class="rhBtns">
       <button id="rhRecordBtn"><span>📜</span><b>战绩详情</b><em>最近 10 场</em></button>
-      <button class="main" id="rhMatchBtn"><span>⚔️</span><b>开始匹配</b><em>选 2 颗异变作物</em></button>
+      <button class="main" id="rhMatchBtn"><span>⚔️</span><b>开始匹配</b><em id="rhMatchHint">选 2 颗异变作物</em></button>
       <button id="rhBoardBtn"><span>🏆</span><b>段位榜</b><em>全服排名</em></button>
+    </div>
+    <div class="rhPreset">
+      <div class="lb">出战位<br>预设</div>
+      <button class="rhSlot empty" id="rhSlot0" data-slot="0">＋ 点此预设</button>
+      <button class="rhSlot empty" id="rhSlot1" data-slot="1">＋ 点此预设</button>
     </div>
     <div class="rhTips">每段 100 分晋级 · 击败隐藏分更高的对手加分更多 · 输给弱者扣分更狠<br>战斗 3 分钟，双作物全灭或输出低者判负</div>
   </div>
@@ -2760,13 +2824,13 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   <div class="pbArena" id="pbArena">
     <div class="pbSide me" id="pbSideMe">
       <div class="pbEnergy" id="pbEnergyMe"><i>⚡</i><b>50</b></div>
-      <div class="pbHero"><img id="pbHeroMe" alt=""><div class="pbHeroHp"><i id="pbHeroHpMe"></i></div></div>
+      <div class="pbHero"><img id="pbHeroMe" alt=""><div class="pbHeroHp"><i id="pbHeroHpMe"></i></div><div class="pbWhoInfo" id="pbWhoMe"><b>我</b><span>🌱 初心萤草</span></div></div>
       <div class="pbCrops" id="pbCropsMe"></div>
     </div>
     <div class="pbVs">VS</div>
     <div class="pbSide foe" id="pbSideFoe">
       <div class="pbEnergy" id="pbEnergyFoe"><i>⚡</i><b>50</b></div>
-      <div class="pbHero"><img id="pbHeroFoe" alt=""><div class="pbHeroHp"><i id="pbHeroHpFoe"></i></div></div>
+      <div class="pbHero"><img id="pbHeroFoe" alt=""><div class="pbHeroHp"><i id="pbHeroHpFoe"></i></div><div class="pbWhoInfo" id="pbWhoFoe"><b>对手</b><span>🌱 初心萤草</span></div></div>
       <div class="pbCrops" id="pbCropsFoe"></div>
     </div>
     <div class="pbFx" id="pbFx"></div>
@@ -2865,7 +2929,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   }
 
   /* 备用地址：仅当同目录找不到 app-data.js / app.js 时才用（例如单独把这个 html 发给别人预览） */
-  var FB = { data: 'https://aka.doubaocdn.com/s/vJHmcuryre', app: 'https://aka.doubaocdn.com/s/lqESiHYx6b' };
+  var FB = { data: 'https://aka.doubaocdn.com/s/3GmbHEkD1b', app: 'https://aka.doubaocdn.com/s/CMUJKkMTCt' };
   function getFile(name, fb, onp){
     return fetchText(name, onp).catch(function(e){
       if(!fb) throw e;
@@ -2878,12 +2942,12 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
     if(window.__appReady) return Promise.resolve(true);
     if(pending) return pending;
     showLoading('首次进入要下载约 2MB 美术资源，稍等一下（10~30 秒）');
-    pending = getFile('app-data.js?v=80', FB.data, function(r){
+    pending = getFile('app-data.js?v=81', FB.data, function(r){
       setPct(4 + r*66, '首次进入要下载美术资源，请稍等… ' + Math.round(r*100) + '%');
     }).then(function(code){
       setPct(72, '正在启动灵犀公寓…');
       (0, eval)(code);
-      return getFile('app.js?v=80', FB.app, function(r){
+      return getFile('app.js?v=81', FB.app, function(r){
         setPct(72 + r*26, '正在启动灵犀公寓… ' + Math.round(r*100) + '%');
       });
     }).then(function(code){
@@ -3076,7 +3140,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   var verDone = false;
   function checkVer(){
     var v = $('verLine');
-    if(v) v.textContent = '灵犀公寓 v0.1 · build80 · 心有灵犀';
+    if(v) v.textContent = '灵犀公寓 v0.1 · build81 · 心有灵犀';
     if(verDone) return;
     verDone = true;
     var a = $('verLineApi'); if(a) a.textContent = '后端：检测中…';

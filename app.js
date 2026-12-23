@@ -637,11 +637,24 @@ function openSeedPicker(i, el){
         <i>${c.total<90 ? c.total+' 秒' : Math.round(c.total/60)+' 分钟'}</i>
         <em>库存 ${seedsOf(k)} 颗</em>
       </div>`; }).join('')}</div>
-    <div class="tipBox">种子用完了？关掉这里点「🏢 物业」再买，一次最多买 99 颗。</div>
+    <div class="tipBox">种子用完了？可以直接去「🏢 物业」买，一次最多买 99 颗。</div>
+    <button class="gxBtn" id="spProp" style="margin-bottom:7px">🏢 去物业买种子</button>
     <button class="gxBtn ghost" id="spClose">先不种</button></div>`;
   panelEl.classList.remove('bagMode');
   maskEl2.classList.add('on'); panelEl.classList.add('on');
   document.getElementById('spClose').onclick = shut;
+  document.getElementById('spProp').onclick = ()=>{
+    seedPendingPlot = {i, el};
+    shut();
+    const openProp = window.__openProperty || (typeof openProperty === 'function' ? openProperty : null);
+    if(!openProp){ toast('物业界面还没准备好'); seedPendingPlot = null; return; }
+    openProp((k)=>{
+      seedPendingPlot = null;
+      state.seed = k;
+      seedPicked = true;
+      onCell(i, el);
+    });
+  };
   Array.prototype.forEach.call(panelEl.querySelectorAll('.buyCell'), cell=>{
     cell.onclick = ()=>{
       state.seed = cell.dataset.k;
@@ -650,6 +663,112 @@ function openSeedPicker(i, el){
       onCell(i, el);
     };
   });
+}
+
+/* 第 81 版：一键种植 —— 选一种种子，把当前所有空花盆一次种满 */
+function openPlantAllPicker(){
+  if(visiting) return toast('回到自己家再一键种植');
+  if(!state.user.room) return toast('先入住，才有自己的花盆～');
+  if(online.busy) return toast('上一个操作还在路上，稍等一下～');
+  const have = CROP_KEYS.filter(k=>seedsOf(k) > 0);
+  if(!have.length){
+    const openProp = window.__openProperty || (typeof openProperty === 'function' ? openProperty : null);
+    if(!openProp) return toast('背包里没种子啦，先去物业买');
+    toast('背包里没种子啦，先去物业买');
+    return openProp((k)=>{ plantAllWith(k); });
+  }
+  const panelEl = document.getElementById('sheetPanel'), maskEl2 = document.getElementById('gxMask');
+  const shut = ()=>{ maskEl2.classList.remove('on'); panelEl.classList.remove('on'); panelEl.classList.remove('bagMode'); };
+  panelEl.innerHTML = `<div id="panelBody">
+    <h3>🌱 一键种植</h3>
+    <div class="sub">选一种种子，把当前所有空花盆一次种满</div>
+    <div class="buyGrid">${have.map(k=>{ const c = CROPS[k];
+      return `<div class="buyCell" data-k="${k}">
+        <div class="ic">${CROP_EMOJI[k]||'🌱'}</div>
+        <b>${c.name}种子</b>
+        <i>${c.total<90 ? c.total+' 秒' : Math.round(c.total/60)+' 分钟'}</i>
+        <em>库存 ${seedsOf(k)} 颗</em>
+      </div>`; }).join('')}</div>
+    <div class="tipBox">种子不够时，剩余花盆会按灵犀币补种；灵犀币也不够就只种能种的部分。</div>
+    <button class="gxBtn" id="paProp" style="margin-bottom:7px">🏢 去物业买种子</button>
+    <button class="gxBtn ghost" id="paClose">取消</button></div>`;
+  panelEl.classList.remove('bagMode');
+  maskEl2.classList.add('on'); panelEl.classList.add('on');
+  document.getElementById('paClose').onclick = shut;
+  document.getElementById('paProp').onclick = ()=>{
+    shut();
+    const openProp = window.__openProperty || (typeof openProperty === 'function' ? openProperty : null);
+    if(openProp) openProp((k)=>{ plantAllWith(k); });
+  };
+  Array.prototype.forEach.call(panelEl.querySelectorAll('.buyCell'), cell=>{
+    cell.onclick = ()=>{ const k = cell.dataset.k; shut(); plantAllWith(k); };
+  });
+}
+
+async function plantAllWith(k){
+  k = CROP_KEYS.indexOf(k) >= 0 ? k : 'cabbage';
+  if(visiting) return toast('回到自己家再一键种植');
+  if(!state.user.room) return toast('先入住，才有自己的花盆～');
+  if(online.busy) return;
+  const total = Math.min(N, (state.plots || []).length);
+  const empties = [];
+  for(let i=0;i<total;i++){
+    const p = state.plots[i];
+    if(!p || p.crop) continue;
+    if(isSpecial(i) && !potUnlocked(i)) continue;
+    empties.push(i);
+  }
+  if(!empties.length) return toast('现在没有空花盆，等收获后再种吧 🌱');
+  online.busy = true;
+  let done = 0, stopMsg = '';
+  try{
+    for(const i of empties){
+      const p = state.plots[i];
+      if(!p || p.crop) continue;
+      if(ONLINE){
+        if(seedsOf(k) <= 0 && state.coins < CROPS[k].seed){ stopMsg = '种子和灵犀币都不够了'; break; }
+        try{
+          const d = await api('POST', `/plots/${state.user.room}/${i}/action`, {type:'plant', crop:k});
+          const cur = state.plots[i] || p;
+          if(d.coins != null) state.coins = d.coins;
+          if(d.seeds) setSeeds(d.seeds);
+          cur.crop = k; cur.stolen = false; cur.buff = (d.plot && d.plot.buff) || null;
+          cur.growth = d.plot ? (+d.plot.growth || 0) : 0;
+          cur.moist = d.plot ? (+d.plot.moist || 0) : 0;
+          if(cellEls[i]) cellEls[i].root.dataset.art = '';
+          paintCell(i); done++;
+          await new Promise(r=>setTimeout(r, 90));
+        }catch(e){
+          if(e && (e.code === 'NO_COIN' || e.code === 'POT_COIN')){ stopMsg = e.message || '灵犀币不够了'; break; }
+          if(e && e.code === 'OCCUPIED') continue;
+          stopMsg = (e && e.message) || '有一个花盆没种上';
+          break;
+        }
+      }else{
+        if(seedsOf(k) > 0) state.seeds[k] = seedsOf(k) - 1;
+        else if(state.coins >= CROPS[k].seed) state.coins -= CROPS[k].seed;
+        else { stopMsg = '种子和灵犀币都不够了'; break; }
+        p.crop = k; p.growth = 0; p.moist = 0; p.buff = null;
+        if(isSpecial(i)){
+          const key = BUFF_KEYS[Math.floor(Math.random()*BUFF_KEYS.length)];
+          p.buff = key;
+          if(key === 'instant') p.growth = CROPS[k].total;
+          if(key === 'fast') p.growth = CROPS[k].total / 2;
+          if(key !== 'nowater') p.moist = 100;
+        }
+        if(cellEls[i]) cellEls[i].root.dataset.art = '';
+        paintCell(i); done++;
+      }
+    }
+  }finally{
+    online.busy = false;
+  }
+  renderCoins(true); renderSeeds(); save();
+  if(done) SFX.plant();
+  const left = empties.length - done;
+  if(done && !stopMsg) toast(`一键种下 ${done} 盆${CROPS[k].name}，坐等收获 🌱`);
+  else if(done) toast(`种下 ${done} 盆，还有 ${left} 盆没种：${stopMsg}`);
+  else toast(stopMsg || '这次一盆都没种上');
 }
 
 function onCell(i, el){
@@ -1177,6 +1296,20 @@ function fitBalconyStage(){
 }
 window.addEventListener('resize', ()=>{ fitBalconyStage(); });
 
+/* 第 81 版：自身角色只在大堂 / 走廊这两张地图里显示。
+   有些入口会绕过 show() 直接切屏，所以这里做成可重复调用的同步函数。 */
+function syncSelfLayers(){
+  try{
+    const hall = document.getElementById('hall'), floor = document.getElementById('floor');
+    const hallMe = document.getElementById('hallMe'), floorMe = document.getElementById('floorMe');
+    const hallOn = !!(hall && hall.classList.contains('on'));
+    const floorOn = !!(floor && floor.classList.contains('on'));
+    if(hallMe) hallMe.style.display = hallOn ? '' : 'none';
+    if(floorMe) floorMe.style.display = floorOn ? '' : 'none';
+  }catch(e){}
+}
+window.__syncSelfLayers = syncSelfLayers;
+
 function show(which){
   view = which;
   /* 第 67 版：进房间/阳台/展示栏等室内界面时收掉大堂与走廊这一层，
@@ -1218,6 +1351,12 @@ function show(which){
   if(which === 'board') renderBoard();
   state.pos = visiting ? 'visit' : which;
   paintHud(which);
+  syncSelfLayers();
+  /* 第 81 版：登录/回到大堂后补拉一次邮件，保证新通知的红点不用等 60 秒轮询 */
+  if((which === 'lobby' || which === 'floor') && typeof window.__refreshMail === 'function'){
+    clearTimeout(window.__mailBootT);
+    window.__mailBootT = setTimeout(function(){ try{ window.__refreshMail(); }catch(e){} }, 600);
+  }
   save();
 }
 
@@ -2567,6 +2706,8 @@ document.getElementById('moveGo').addEventListener('click', ()=>{
   toast(moveShare ? `入住成功！已开放合住，邻居申请要你点头 🤝` : `入住成功！这里是 ${id}「${nm}」`);
 });
 document.getElementById('harvestAllBtn').addEventListener('click', harvestAll);
+const _plantAllBtn = document.getElementById('plantAllBtn');
+if(_plantAllBtn) _plantAllBtn.addEventListener('click', ()=>openPlantAllPicker());
 document.getElementById('rankBtn').addEventListener('click', openRank);
 document.getElementById('closeRank').addEventListener('click', closeSheet);
 document.getElementById('mailBtn').addEventListener('click', openMail);
@@ -4805,20 +4946,22 @@ window.__onlineBootSkip = true;
 
   let camX = 0, camY = 0, camOn = false, hallWorldW = 0;
   let hallWorldH = 0;
-  /* 第 80 版：大堂改成横向可滚动。背景是 16:9 的宽幅厅堂，手机竖屏只看到中间一截；
+  /* 第 81 版：大堂改成横向可滚动。背景是 16:9 的宽幅厅堂，手机竖屏只看到中间一截；
      现在按「高度铺满、宽度按原图比例展开」建世界，整间厅堂都能走到，镜头横向跟人。
      横向活动范围用世界百分比表示，90~910 大致对应两根边柱以内。 */
-  const HALL_X_MIN = 90, HALL_X_MAX = 910;
+  const HALL_X_MIN = 70, HALL_X_MAX = 930;
   /* 越靠门（y 小）两侧柱子越近，可走宽度收窄；越靠前台越宽，避免站进柱子和屏风。 */
   function hallXRange(y){
     const t = Math.max(0, Math.min(1, (y - WALK.far) / (WALK.near - WALK.far)));
-    const half = 340 + (425 - 340) * t;
+    const half = 350 + (440 - 350) * t;
     return [Math.max(HALL_X_MIN, 500 - half), Math.min(HALL_X_MAX, 500 + half)];
   }
   function hallWorldSize(){
     const vw = window.innerWidth, vh = window.innerHeight;
-    const ar = HALL_SRC_W / HALL_SRC_H;
-    /* 竖屏：宽度取屏幕高度 × 16/9（约 1657px），比屏幕宽，产生横向滚动空间；
+    /* 第 81 版：在 16:9 原图基础上再放宽到 1.95:1，横向可走范围更大；
+       背景用 cover 轻微裁掉上下边缘，人物和木门仍然对齐。 */
+    const ar = Math.max(HALL_SRC_W / HALL_SRC_H, 1.95);
+    /* 竖屏：宽度取屏幕高度 × 1.95（约 1817px），比屏幕宽，产生横向滚动空间；
        横屏/超宽屏：至少铺满屏幕宽度，避免两侧露底。 */
     const ww = Math.max(vw, Math.round(vh * ar));
     const wh = vh;
@@ -5078,6 +5221,7 @@ window.__onlineBootSkip = true;
     startPresence('hall');
     if(fromLogin && shouldShowVerPop()) showVerPop();
     else if(!state.user.room) setTimeout(()=>openPickRoom(), 400);
+    syncSelfLayers();
   }
 
   function shouldShowVerPop(){ try{ return localStorage.getItem('lingxi_ver_nomore') !== '1'; }catch(e){ return true; } }
@@ -5093,6 +5237,7 @@ window.__onlineBootSkip = true;
     hall.classList.remove('on'); floorS.classList.remove('on');
     syncJoy();
     if(typeof show === 'function') show('lobby');
+    syncSelfLayers();
     /* 第 79 版：还没入住时不给「回大堂」通道，必须先选一间房 */
     if(!state.user || !state.user.room) return;
     const head = document.querySelector('#screenLobby .apart-head');
@@ -5419,6 +5564,7 @@ window.__onlineBootSkip = true;
     paintFloor();
     window.__floorNo = fl;
     if(typeof paintHud === 'function') paintHud('floor');
+    syncSelfLayers();
     pushMsg('系统', `来到 ${fl} 楼，走走看，点门就能敲门`);
   }
 
@@ -5977,6 +6123,7 @@ window.__onlineBootSkip = true;
       ? `<div class="bagFootRow">
            <button class="gxBtn bSell" id="bagSell">🧺 出售普通作物</button>
            <button class="gxBtn bFuse" id="bagFuse">✨ 星级合成</button>
+           <button class="gxBtn bSellMut" id="bagSellMut">💠 出售异变作物</button>
          </div>` : '';
     $('#sheetPanel').innerHTML = `<div class="bagDark">
       <div class="bagHead2">
@@ -5998,6 +6145,8 @@ window.__onlineBootSkip = true;
     });
     const fuseBtn = document.getElementById('bagFuse');
     if(fuseBtn) fuseBtn.onclick = ()=>{ if(window.__openFuse) window.__openFuse(); };
+    const sellMutBtn = document.getElementById('bagSellMut');
+    if(sellMutBtn) sellMutBtn.onclick = ()=>openMutBatch(muts);
     const sellBtn = document.getElementById('bagSell');
     if(sellBtn) sellBtn.onclick = async ()=>{
       const can = CROP_KEYS.filter(k=>(state.bag[k]||0) > 0);
@@ -6021,6 +6170,106 @@ window.__onlineBootSkip = true;
   }
 
   window.__openMutBox = (m)=>openMutBox(m);
+
+  /* 第 81 版：批量出售异变作物
+     - 可以按自定义评分上限一键勾选（含等于），也可以手动多选
+     - 只要选中里有一颗 ≥ 60 万分，整体只弹一次二次确认，不会每颗弹一遍 */
+  function openMutBatch(muts){
+    muts = (muts || []).filter(m=>m && m.id);
+    if(!muts.length) return toastOr('还没有可出售的异变作物');
+    let selected = new Set();
+    let confirming = false;
+    const box = document.createElement('div');
+    box.className = 'mutBatch';
+    box.innerHTML = `<div class="mbWrapBox">
+      <h3>💠 出售异变作物</h3>
+      <div class="mbHint">按评分上限勾选，或点下面的卡片手动选中。评分 ≥ 60 万分的异变作物，整批只确认一次。</div>
+      <div class="mbThr"><input id="mbThr" type="number" min="0" placeholder="评分上限，例如 200000"><button id="mbPickThr">勾选 ≤ 该评分</button></div>
+      <div class="mbListBox" id="mbList"></div>
+      <div class="mbConfirm2" id="mbConfirm2" hidden>
+        <p id="mbConfirmTxt"></p>
+        <div class="row"><button class="yes" id="mbYes">确认出售</button><button class="no" id="mbNo">再想想</button></div>
+      </div>
+      <div class="mbBatchActs"><button class="sell" id="mbSell">出售选中（0）</button><button class="close" id="mbxClose">关闭</button></div>
+    </div>`;
+    document.body.appendChild(box);
+    const $b = id => box.querySelector('#' + id);
+    const iconOf = m => (window.__lxIcons || {})[m.crop] || '';
+    const nameOf = m => (window.__lxMutNames || {})[m.crop] || (CROPS[m.crop] && (CROPS[m.crop].mutName || CROPS[m.crop].name)) || '异变作物';
+    const paintList = ()=>{
+      $b('mbList').innerHTML = muts.map(m=>{
+        const on = selected.has(m.id);
+        const st = Math.max(1, Math.min(5, +m.star || 1));
+        return `<div class="mbRow${on?' sel':''}" data-id="${m.id}">
+          <img src="${iconOf(m)}" alt="">
+          <div class="nm"><b>${nameOf(m)} ${'★'.repeat(st)}</b><span>评分 ${fmt(m.score)}</span></div>
+          <div class="sc">+${fmt(Math.max(1, Math.floor((+m.score||0)/300)))}</div>
+          <div class="ck">${on?'✓':''}</div>
+        </div>`;
+      }).join('');
+      $b('mbSell').textContent = '出售选中（' + selected.size + '）';
+      $b('mbSell').disabled = selected.size === 0;
+      $b('mbSell').style.opacity = selected.size ? '1' : '.5';
+    };
+    const close = ()=>box.remove();
+    const doSell = async (ids)=>{
+      const btn = $b('mbSell'); if(btn) btn.disabled = true;
+      if($b('mbYes')) $b('mbYes').disabled = true;
+      let gain = 0, sold = 0, lastCoins = null;
+      try{
+        for(const id of ids){
+          const d = await api('POST', `/mutations/${id}/sell`);
+          if(d && d.coins != null) lastCoins = d.coins;
+          gain += (+d.gain || 0); sold++;
+        }
+        if(lastCoins != null) state.coins = lastCoins;
+      }catch(e){
+        toastOr(e.message || '有一顆没卖出去，剩下的已停止');
+      }
+      if(sold){
+        toastOr(`卖掉 ${sold} 颗异变作物，共 +${Math.round(gain*100)/100} 灵犀币`);
+        close(); renderCoins(true); openBag('crop');
+      }else{
+        if(btn) btn.disabled = false;
+        if($b('mbYes')) $b('mbYes').disabled = false;
+      }
+    };
+    const askSell = ()=>{
+      if(confirming) return;   /* 二次确认期间只认「确认出售 / 再想想」，避免底部按钮绕过 */
+      const ids = [...selected];
+      if(!ids.length) return toastOr('先勾选要出售的异变作物');
+      const picked = muts.filter(m=>selected.has(m.id));
+      const high = picked.filter(m=>(+m.score||0) >= 600000);
+      if(high.length && !confirming){
+        confirming = true;
+        const maxSc = Math.max(...high.map(m=>+m.score||0));
+        $b('mbConfirmTxt').textContent = `⚠️ 选中 ${ids.length} 颗，其中 ${high.length} 颗评分 ≥ 60 万（最高 ${fmt(maxSc)} 分），卖掉就找不回来了。确认整批出售？`;
+        $b('mbConfirm2').hidden = false;
+        return;
+      }
+      doSell(ids);
+    };
+    $b('mbList').onclick = e=>{
+      const row = e.target.closest('.mbRow'); if(!row) return;
+      const id = row.dataset.id;
+      if(selected.has(id)) selected.delete(id); else selected.add(id);
+      paintList();
+    };
+    $b('mbPickThr').onclick = ()=>{
+      const raw = ($b('mbThr').value || '').trim();
+      const n = Number(raw);
+      if(!raw || !Number.isFinite(n) || n < 0) return toastOr('先填一个评分上限');
+      selected = new Set(muts.filter(m=>(+m.score||0) <= n).map(m=>m.id));
+      if(!selected.size) return toastOr('没有评分低于这个上限的异变作物');
+      paintList();
+    };
+    $b('mbSell').onclick = askSell;
+    $b('mbYes').onclick = ()=>doSell([...selected]);
+    $b('mbNo').onclick = ()=>{ confirming = false; $b('mbConfirm2').hidden = true; };
+    $b('mbxClose').onclick = close;
+    box.addEventListener('click', e=>{ if(e.target === box) close(); });
+    paintList();
+  }
 
   /* 异变作物的战斗属性（与后院同一套公式） */
   function mutStatsOf(score, star){
@@ -6679,7 +6928,13 @@ window.__onlineBootSkip = true;
     Y.grave = Y.grave || {};
     Object.keys(Y.grave).forEach(function(id){ if (Y.grave[id] > 0) Y.grave[id]--; if (Y.grave[id] <= 0) delete Y.grave[id]; });
     Y.shieldTurns = Y.shieldTurns || [0,0];
-    for (let i = 0; i < 2; i++) if (Y.shieldTurns[i] > 0) Y.shieldTurns[i]--;
+    for (let i = 0; i < 2; i++){
+      if (Y.shieldTurns[i] > 0){
+        Y.shieldTurns[i]--;
+        /* 第 81 版：盾的回合数归零必须同时把减伤清掉，否则减伤会永久挂着 */
+        if (Y.shieldTurns[i] <= 0) Y.shields[i] = 0;
+      }
+    }
     for (let i = 0; i < 2; i++){
       if (Y.team[i] && Y.teamHp[i] <= 0 && Y.down[i] > 0){
         Y.down[i]--;
@@ -6700,9 +6955,11 @@ window.__onlineBootSkip = true;
       if (!m || Y.teamHp[i] <= 0) continue;
       const st = stats(m.score, m.star);
       const st5 = m.star >= 5, spec = hasSpecial(m);
+      let skillCast = false;
 
       if (m.crop === 'cabbage'){
         if (Y.round % 3 === 0){
+          skillCast = true;
           let pct = st5 ? 20 : (m.star >= 3 ? 15 : 10);
           if (!st5 && healSeen > 0) pct = pct / 2;      // 同名递减
           if (!st5) healSeen++;
@@ -6717,6 +6974,7 @@ window.__onlineBootSkip = true;
       } else if (m.crop === 'potato'){
         const every = st5 ? 3 : 4;
         if (Y.round % every === 0){
+          skillCast = true;
           const cut = st5 ? 0.50 : (m.star >= 3 ? 0.35 : 0.25);
           const dur = st5 ? 3 : 2;
           for (let j = 0; j < 2; j++){ if (Y.team[j] && Y.teamHp[j] > 0){ Y.shields[j] = cut; Y.shieldTurns[j] = dur; fx(j, 'def'); } }
@@ -6736,6 +6994,12 @@ window.__onlineBootSkip = true;
           attackOne(i, st);
         }
       } else {
+        attackOne(i, st);
+      }
+
+      /* 第 81 版：白菜 / 土豆在非技能回合也要攻击。
+         技能回合按技能效果结算（治疗、减伤不带攻击），非技能回合才补一次普攻。 */
+      if ((m.crop === 'cabbage' || m.crop === 'potato') && !skillCast){
         attackOne(i, st);
       }
     }
@@ -7002,6 +7266,7 @@ window.__onlineBootSkip = true;
       const _jy = document.getElementById('joy'); if(_jy) _jy.style.display = 'none';
     }catch(e){}
     $('#yard').classList.add('on');
+    if (window.__syncSelfLayers) window.__syncSelfLayers();
     if (window.__paintTierBadge) { try{ window.__paintTierBadge(); }catch(e){} }
     paintPots(); ensureZombies(); paintZombies();
     Y.rank = loadRank();
@@ -7166,8 +7431,14 @@ window.__onlineBootSkip = true;
   /* ---------------- 星级合成面板 ---------------- */
   const fuseEl = document.getElementById('fusePanel');
   let fsel = [];
+  let fuseCat = 'all';
+  const FUSE_CATS = [
+    { k:'all', n:'全部' }, { k:'cabbage', n:'🥬 白菜' },
+    { k:'potato', n:'🥔 土豆' }, { k:'tomato', n:'🍅 番茄' }
+  ];
   async function openFuse(){
     fsel = [];
+    fuseCat = 'all';
     fuseEl.classList.add('on');
     paintFuse('正在读取背包里最新的异变作物…');
     try{ await loadMuts(); }catch(e){}
@@ -7176,7 +7447,15 @@ window.__onlineBootSkip = true;
   }
   function closeFuse(){ fuseEl.classList.remove('on'); }
   function paintFuse(log){
-    const usable = Y.muts.filter(m => m.score >= 100000 && m.star < 5);
+    const usableAll = Y.muts.filter(m => m.score >= 100000 && m.star < 5);
+    /* 第 81 版：先按作物大类筛选；选中第一颗后，只留下同种、同星级、同评分区间、可合成的材料 */
+    let usable = usableAll;
+    if(fuseCat !== 'all') usable = usable.filter(m => m.crop === fuseCat);
+    const first = fsel.length ? Y.muts.find(m => m.id === fsel[0]) : null;
+    if(first){
+      usable = usable.filter(m => m.crop === first.crop && m.star === first.star
+        && bandOf(m.score) === bandOf(first.score));
+    }
     const chosen = fsel.map(id => Y.muts.find(m => m.id === id)).filter(Boolean);
     const failCount = +(localStorage.getItem('lingxi_fuse_fail') || 0);
     const rate = Math.min(100, 30 + failCount * 10);
@@ -7184,6 +7463,7 @@ window.__onlineBootSkip = true;
       <h3>✨ 异变星级合成</h3>
       <div class="hint2">规则：2 颗<b>同种、同星级、同评分区间（每 10 万分一段）</b>的异变作物 → 1 颗高一星。<br>
       成功概率 ${rate}%（连败 +10%，第 8 次起必成）；失败时保留评分高的那颗，评分低的那颗自动卖出，价格 = 评分 ÷ 500。</div>
+      <div class="fuseCats">${FUSE_CATS.map(c=>`<button data-cat="${c.k}" class="${fuseCat===c.k?'on':''}">${c.n}</button>`).join('')}</div>
       ${log ? `<div class="log">${log}</div>` : ''}
       <div class="slotrow">
         <div class="slot ${chosen[0]?'filled':''}" data-slot="0">${chosen[0] ? `<img src="${MICON[chosen[0].crop]||''}"><div class="a">${MNAME[chosen[0].crop]} ${'★'.repeat(chosen[0].star)}</div><div class="b">${fmt(chosen[0].score)}</div><i class="slotX">✕</i>` : '选材料 1'}</div>
@@ -7193,7 +7473,7 @@ window.__onlineBootSkip = true;
       <div class="mini">
         ${usable.length ? usable.map(m => `<div class="m${fsel.includes(m.id)?' on':''}" data-id="${m.id}">
           <img src="${MICON[m.crop]||''}"><div class="a">${'★'.repeat(m.star)}</div><div class="b">${fmt(m.score)}</div></div>`).join('')
-          : '<div class="b" style="font-size:10px;color:#94724A">还没有可合成的异变作物（需 10 万分以上、未满 5 星）</div>'}
+          : `<div class="b" style="font-size:10px;color:#94724A;line-height:1.6;padding:6px 2px">${first ? '没有符合同种、同星级、同评分区间的材料了' : '这一类还没有可合成的异变作物（需 10 万分以上、未满 5 星）'}</div>`}
       </div>
       <div class="acts">
         <button class="go" ${chosen.length===2?'':'disabled'} data-act="go">开始合成</button>
@@ -7201,6 +7481,15 @@ window.__onlineBootSkip = true;
       </div>`;
     fuseEl.querySelector('.fp').innerHTML = html;
     fuseEl.querySelector('.fp').onclick = async (e) => {
+      /* 第 81 版：点面板空白处 / 遮罩也能关闭 */
+      if (e.target === fuseEl || e.target.classList.contains('fp')) return closeFuse();
+      const ct = e.target.closest('[data-cat]');
+      if (ct){
+        fuseCat = ct.dataset.cat;
+        const base = fsel.length ? Y.muts.find(m => m.id === fsel[0]) : null;
+        if (base && fuseCat !== 'all' && base.crop !== fuseCat) fsel = [];
+        paintFuse(); return;
+      }
       /* 点上面已经选中的材料 1 / 材料 2，直接取消这个位置 */
       const sl = e.target.closest('.slot.filled');
       if (sl){
@@ -8002,10 +8291,13 @@ window.__onlineBootSkip = true;
         ${hasAt ? (got ? '<div class="mbGot">已领取</div>' : `<button class="mbGet" data-id="${esc(m.id)}">领取附件</button>`) : ''}
       </div>`;
     }).join('');
-    const n = list.filter(m => !m.claimed && m.attach && (m.attach.coins || m.attach.bag || m.attach.seeds || m.attach.mut
-      || (m.attach.tools && m.attach.tools.autoWater))).length;
+    /* 第 81 版：红点按「未读」算，合住申请这类没有附件的通知也会亮 */
+    const n = list.filter(m => !m.read).length;
     const b = document.getElementById('mailCount');
     if (b){ b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('zero', n === 0); }
+    /* 第 81 版：新 HUD 的邮件按钮用 i[data-unread] 画红点 */
+    const hi = document.querySelector('.ghIco[data-h="mail"] i');
+    if (hi){ if (n > 0) hi.dataset.unread = n > 99 ? '99+' : String(n); else hi.removeAttribute('data-unread'); }
   }
 
   async function refresh(){
@@ -8029,11 +8321,18 @@ window.__onlineBootSkip = true;
     try{ return new Date(n).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
     catch(e){ return ''; }
   }
-  function open(){
+  async function open(){
     const box = document.getElementById('mailBox');
     box.classList.add('on');
     paint();
-    refresh();
+    await refresh();
+    /* 打开收件箱就把当前列表标为已读，红点立即消失 */
+    try{
+      const ids = list.map(m=>m.id).filter(Boolean);
+      if(ids.length) await call('/mail/read', { ids }, 'POST');
+      list.forEach(m=>{ m.read = true; });
+      paint();
+    }catch(e){}
   }
   function close(){ document.getElementById('mailBox').classList.remove('on'); }
 
@@ -8064,7 +8363,7 @@ window.__onlineBootSkip = true;
 
   window.__openMail = open;
   window.__refreshMail = refresh;
-  setTimeout(refresh, 4000);
+  setTimeout(refresh, 1500);
   setInterval(refresh, 60000);
 })();
 
@@ -8076,7 +8375,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build80 · 后端 r35」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build81 · 后端 r35」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -8084,7 +8383,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build80 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build81 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -8128,7 +8427,7 @@ window.__onlineBootSkip = true;
     tomato:  { name:'末日审判', icon:'🍅', cost:80, cd:12, cast:1.0, multi:3.0 }
   };
   var RH = { open:false, board:null, record:null, loadedBoard:false };
-  var PK = { open:false, list:[], sel:[], match:null, loading:false };
+  var PK = { open:false, list:[], sel:[], match:null, loading:false, team:[], presetMode:false };
   var B = null;   // 战斗实例
   var rafId = 0;
 
@@ -8283,6 +8582,7 @@ window.__onlineBootSkip = true;
     $('rankHub').classList.add('on');
     paintMe();
     paintChampion();
+    loadPreset().catch(function(){});
     loadBoard(false).then(function(){ paintChampion(); });
     if (ONLINE){
       try{
@@ -8314,9 +8614,14 @@ window.__onlineBootSkip = true;
     return out.slice().sort(function(a, b){ return b.score - a.score; });
   }
 
-  async function openPick(){
-    PK.open = true; PK.sel = [];
+  async function openPick(presetMode){
+    PK.open = true;
+    PK.presetMode = !!presetMode;
+    PK.sel = PK.presetMode ? PK.team.map(x=>x.id).slice(0,2) : [];
     $('pvpPick').classList.add('on');
+    const top = document.querySelector('#pvpPick .ppTop span');
+    if(top) top.textContent = PK.presetMode ? '预设出战位' : '最多 2 颗';
+    $('ppGo').textContent = PK.presetMode ? '保存出战' : '开始匹配';
     $('ppGrid').innerHTML = '<div class="rhEmpty">正在读取异变作物…</div>';
     if (ONLINE && (!window.__yardMuts || !(window.__yardMuts() || []).length)){
       try{
@@ -8327,6 +8632,7 @@ window.__onlineBootSkip = true;
       PK.list = mutList();
     }
     renderPick();
+    $('ppGo').textContent = PK.presetMode ? '保存出战' : '开始匹配';
   }
 
   function renderPick(){
@@ -8375,35 +8681,131 @@ window.__onlineBootSkip = true;
     $('ppGo').disabled = PK.sel.length < 1 || PK.loading;
   }
 
-  /* ---------------- 匹配 → 倒计时 → 战斗 ---------------- */
-  async function startMatch(){
-    if (!PK.sel.length) return toast('先选 1~2 颗异变作物');
-    PK.loading = true; paintPickBar();
-    $('ppGo').textContent = '匹配中…';
-    var payload = PK.sel.slice();
-    var res = null;
+  /* ---------------- 第 81 版：出战位预设 ---------------- */
+  function teamFromLocal(){
     try{
-      if (ONLINE){
-        res = await api('POST', '/pvp/match', { ids: payload });
-      }else{
-        res = localMatch(payload);
-      }
-    }catch(e){
-      PK.loading = false; paintPickBar(); $('ppGo').textContent = '开始匹配';
-      return toast(e.message || '匹配失败，再试一次');
+      const ids = JSON.parse(localStorage.getItem('lingxi_pvp_team') || '[]');
+      const all = mutList();
+      return ids.map(id=>all.find(m=>String(m.id)===String(id))).filter(Boolean).slice(0,2)
+        .map(m=>({ id:m.id, crop:m.crop, score:+m.score||0, star:+m.star||1 }));
+    }catch(e){ return []; }
+  }
+  async function loadPreset(){
+    if(ONLINE){
+      try{
+        const d = await api('GET','/pvp/team');
+        PK.team = (d && d.team) ? d.team : [];
+      }catch(e){ PK.team = PK.team || []; }
+    }else{
+      PK.team = teamFromLocal();
     }
-    PK.loading = false; $('ppGo').textContent = '开始匹配'; paintPickBar();
-    PK.match = res;
-    $('pvpPick').classList.remove('on');
-    PK.open = false;
-    openBattleCountdown(res);
+    paintPreset();
+    return PK.team;
+  }
+  function presetSlotHtml(m, i){
+    if(!m) return `＋ 点此预设`;
+    const c = CROPS[m.crop] || {};
+    const st = Math.max(1, Math.min(5, +m.star || 1));
+    return `<img src="${c.mutIcon || c.icon || ''}" alt=""><div class="tx"><b>${c.mutName || c.name || '异变作物'} ${'★'.repeat(st)}</b><span>${fmtScore(m.score)} 分</span></div>`;
+  }
+  function paintPreset(){
+    [0,1].forEach(i=>{
+      const el = $('rhSlot' + i);
+      if(!el) return;
+      const m = PK.team[i];
+      el.classList.toggle('empty', !m);
+      el.innerHTML = presetSlotHtml(m, i);
+      el.onclick = ()=>openPick(true);
+    });
+    const hint = $('rhMatchHint');
+    if(hint) hint.textContent = PK.team.length ? ('已预设 ' + PK.team.length + ' 颗 · 点上方可换') : '选 2 颗异变作物';
+  }
+  async function savePresetAndClose(){
+    const ids = PK.sel.slice(0,2);
+    if(!ids.length) return toast('先选 1~2 颗异变作物');
+    PK.loading = true; paintPickBar();
+    $('ppGo').textContent = '保存中…';
+    try{
+      if(ONLINE){
+        const d = await api('POST','/pvp/team',{ ids });
+        PK.team = (d && d.team) ? d.team : [];
+      }else{
+        PK.team = ids.map(id=>PK.list.find(m=>m.id===id)).filter(Boolean).slice(0,2);
+        try{ localStorage.setItem('lingxi_pvp_team', JSON.stringify(ids)); }catch(e){}
+      }
+      PK.loading = false; PK.presetMode = false;
+      $('pvpPick').classList.remove('on'); PK.open = false;
+      paintPreset();
+      toast('出战位已保存，下次开始匹配直接用这套 ⚔️');
+    }catch(e){
+      PK.loading = false; paintPickBar();
+      $('ppGo').textContent = '保存出战';
+      toast(e.message || '保存失败');
+    }
+  }
+
+  /* ---------------- 匹配 → 倒计时 → 战斗 ---------------- */
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function mmss(sec){
+    sec = Math.max(0, Math.round(sec));
+    return ('0' + Math.floor(sec/60)).slice(-2) + ':' + ('0' + (sec%60)).slice(-2);
+  }
+
+  async function startMatch(presetIds, fromHub){
+    const ids = (presetIds || PK.sel).slice(0, 2);
+    if(!ids.length) return toast('先选 1~2 颗异变作物');
+    if(PK.loading) return;
+    PK.loading = true;
+    const btn = fromHub ? $('rhMatchBtn') : $('ppGo');
+    const original = btn.innerHTML;
+    const t0 = performance.now();
+    const paintMatching = function(){
+      const sec = (performance.now() - t0) / 1000;
+      btn.innerHTML = '正在匹配中…<br><small style="display:block;font-size:8px;font-weight:800;opacity:.82;letter-spacing:0;margin-top:2px">预计 00:05 · 实际 ' + mmss(sec) + '</small>';
+    };
+    paintMatching();
+    const timer = setInterval(paintMatching, 120);
+    if(fromHub) btn.disabled = true; else paintPickBar();
+    let res = null;
+    try{
+      /* 第 81 版：至少匹配 3 秒；3 秒内没有真人就由服务端/本地兜底成人机 */
+      await sleep(3000);
+      if(ONLINE){
+        res = await api('POST', '/pvp/match', { ids: ids });
+      }else{
+        res = localMatch(ids);
+      }
+      const used = (performance.now() - t0) / 1000;
+      clearInterval(timer);
+      btn.innerHTML = original;
+      btn.disabled = false;
+      PK.loading = false;
+      if(!fromHub) paintPickBar();
+      PK.match = res;
+      if(fromHub) closeRankHub();
+      $('pvpPick').classList.remove('on');
+      PK.open = false;
+      toast('匹配成功，实际用时 ' + mmss(used) + (res && res.opp && res.opp.bot ? ' · 对手是人机' : ''));
+      openBattleCountdown(res);
+    }catch(e){
+      clearInterval(timer);
+      btn.innerHTML = original;
+      btn.disabled = false;
+      PK.loading = false;
+      if(!fromHub) paintPickBar();
+      toast(e.message || '匹配失败，再试一次');
+    }
   }
 
   function localMatch(ids){
     var team = [];
     ids.forEach(function(id){
-      var m = PK.list.filter(function(x){ return x.id === id; })[0];
-      if (m){ var st = stBrief(m); team.push({ id:m.id, crop:m.crop, score:m.score, star:m.star, atk:st.atk, def:st.def, hp:st.hp }); }
+      var m = PK.list.filter(function(x){ return x.id === id; })[0]
+        || PK.team.filter(function(x){ return String(x.id) === String(id); })[0];
+      if (m){
+        var st = (m.atk != null) ? { atk:m.atk, def:m.def, hp:m.hp } : stBrief(m);
+        team.push({ id:m.id, crop:m.crop, score:m.score, star:m.star, atk:st.atk, def:st.def, hp:st.hp });
+      }
     });
     var avg = team.reduce(function(s, x){ return s + x.score; }, 0) / Math.max(1, team.length);
     var keys = ['cabbage', 'potato', 'tomato'];
@@ -8463,6 +8865,11 @@ window.__onlineBootSkip = true;
     }
     if (!foeAv) foeAv = (window.LINGXI_ASSETS || {}).avatar || '';
     heroFoe.src = foeAv;
+    /* 第 81 版：双方人物下方显示名字 + 段位 */
+    var myR = rankNow();
+    var meWho = $('pbWhoMe'), foeWho = $('pbWhoFoe');
+    if(meWho) meWho.innerHTML = '<b>' + esc(state.nickname || '我') + '</b><span>' + (myR.icon || '🌱') + ' ' + (myR.name || '初心萤草') + '</span>';
+    if(foeWho) foeWho.innerHTML = '<b>' + esc(opp.nickname || '对手') + '</b><span>' + (oppRank.icon || '🌱') + ' ' + (oppRank.name || '初心萤草') + '</span>';
     $('pbHeroHpMe').parentNode.style.display = 'none';
     $('pbHeroHpFoe').parentNode.style.display = 'none';
     preload([myAv, foeAv].concat((res.me || []).map(function(c){ return (CROPS[c.crop] || {}).mutIcon; }))
@@ -9022,16 +9429,20 @@ window.__onlineBootSkip = true;
   $('rhRecordBtn').onclick = openRecord;
   $('rhBoardBtn').onclick = openBoard;
   $('rhMatchBtn').onclick = function(){
-    closeRankHub();
-    openPick();
+    /* 第 81 版：已经预设过出战位就直接用，不用每次都重新选 */
+    if(PK.team.length) return startMatch(PK.team.map(function(x){ return x.id; }), true);
+    openPick(false);
   };
   Array.prototype.forEach.call(document.querySelectorAll('.rhPanel .rhBack'), function(b){
     b.onclick = function(){ $(b.getAttribute('data-close')).classList.remove('on'); };
   });
   $('ppClose').onclick = function(){
-    PK.open = false; PK.sel = []; $('pvpPick').classList.remove('on');
+    PK.open = false; PK.sel = []; PK.presetMode = false; $('pvpPick').classList.remove('on');
   };
-  $('ppGo').onclick = startMatch;
+  $('ppGo').onclick = function(){
+    if(PK.presetMode) return savePresetAndClose();
+    startMatch(null, false);
+  };
   $('yTier').onclick = openRankHub;
 
   var guardBtn = $('hGuard'), rankHallBtn = $('hRankHall');
