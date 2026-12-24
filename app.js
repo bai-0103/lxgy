@@ -665,7 +665,7 @@ function openSeedPicker(i, el){
   });
 }
 
-/* 第 81 版：一键种植 —— 选一种种子，把当前所有空花盆一次种满 */
+/* 第 82 版：一键种植 —— 选一种种子，把当前所有空花盆一次种满 */
 function openPlantAllPicker(){
   if(visiting) return toast('回到自己家再一键种植');
   if(!state.user.room) return toast('先入住，才有自己的花盆～');
@@ -1296,7 +1296,7 @@ function fitBalconyStage(){
 }
 window.addEventListener('resize', ()=>{ fitBalconyStage(); });
 
-/* 第 81 版：自身角色只在大堂 / 走廊这两张地图里显示。
+/* 第 82 版：自身角色只在大堂 / 走廊这两张地图里显示。
    有些入口会绕过 show() 直接切屏，所以这里做成可重复调用的同步函数。 */
 function syncSelfLayers(){
   try{
@@ -1352,7 +1352,7 @@ function show(which){
   state.pos = visiting ? 'visit' : which;
   paintHud(which);
   syncSelfLayers();
-  /* 第 81 版：登录/回到大堂后补拉一次邮件，保证新通知的红点不用等 60 秒轮询 */
+  /* 第 82 版：登录/回到大堂后补拉一次邮件，保证新通知的红点不用等 60 秒轮询 */
   if((which === 'lobby' || which === 'floor') && typeof window.__refreshMail === 'function'){
     clearTimeout(window.__mailBootT);
     window.__mailBootT = setTimeout(function(){ try{ window.__refreshMail(); }catch(e){} }, 600);
@@ -4946,7 +4946,7 @@ window.__onlineBootSkip = true;
 
   let camX = 0, camY = 0, camOn = false, hallWorldW = 0;
   let hallWorldH = 0;
-  /* 第 81 版：大堂改成横向可滚动。背景是 16:9 的宽幅厅堂，手机竖屏只看到中间一截；
+  /* 第 82 版：大堂改成横向可滚动。背景是 16:9 的宽幅厅堂，手机竖屏只看到中间一截；
      现在按「高度铺满、宽度按原图比例展开」建世界，整间厅堂都能走到，镜头横向跟人。
      横向活动范围用世界百分比表示，90~910 大致对应两根边柱以内。 */
   const HALL_X_MIN = 70, HALL_X_MAX = 930;
@@ -4958,7 +4958,7 @@ window.__onlineBootSkip = true;
   }
   function hallWorldSize(){
     const vw = window.innerWidth, vh = window.innerHeight;
-    /* 第 81 版：在 16:9 原图基础上再放宽到 1.95:1，横向可走范围更大；
+    /* 第 82 版：在 16:9 原图基础上再放宽到 1.95:1，横向可走范围更大；
        背景用 cover 轻微裁掉上下边缘，人物和木门仍然对齐。 */
     const ar = Math.max(HALL_SRC_W / HALL_SRC_H, 1.95);
     /* 竖屏：宽度取屏幕高度 × 1.95（约 1817px），比屏幕宽，产生横向滚动空间；
@@ -6114,7 +6114,7 @@ window.__onlineBootSkip = true;
             </div>
             <div class="mcSc">${fmt(m.score)}</div>
             <div class="mcAttrs"><span>⚔${fmt(st.atk)}</span><span>🛡${fmt(st.def)}</span><span>❤${fmt(st.hp)}</span></div>
-            <div class="mcSkill${spec?'':' lock'}">${spec ? ('✦ ' + spName + '：' + spText) : '🔒 特殊技能（70 万分 + 5★ 解锁）'}</div>
+            <div class="mcSkill">✦ ${escapeHtml(skillSummary(m.crop, +m.star, spec))}</div>
           </div>
         </div>`;
       }).join('');
@@ -6171,7 +6171,7 @@ window.__onlineBootSkip = true;
 
   window.__openMutBox = (m)=>openMutBox(m);
 
-  /* 第 81 版：批量出售异变作物
+  /* 第 82 版：批量出售异变作物
      - 可以按自定义评分上限一键勾选（含等于），也可以手动多选
      - 只要选中里有一颗 ≥ 60 万分，整体只弹一次二次确认，不会每颗弹一遍 */
   function openMutBatch(muts){
@@ -6305,6 +6305,86 @@ window.__onlineBootSkip = true;
     tomato:  ['末日审判', '每场战斗 1 次，对全部僵尸造成 500% 攻击的真伤']
   };
 
+
+  /* ===== 第 82 版：异变作物技能面板（PVP / PVE 双表，全部读 1.xlsx 生成的数据） =====
+     数据结构来自 window.LX_SKILLS（app-data.js 末尾，由 1.xlsx 直接导出）：
+       pvp[{id,crop,star,mut,name,target,coef,main,sub,effect,dur,cost,cd,note}]
+       pve[{id,crop,star,mut,name,interval,scope,ratio,effect,dur,note}] */
+  const SKILL_DB = () => (window.LX_SKILLS || { pvp: [], pve: [] });
+  const SKILL_CROP_ID = { cabbage: '1001', potato: '1002', tomato: '1003' };
+  const SKILL_KIND_NAME = { pvp: 'PVP（180 秒即时制）', pve: 'PVE（自动回合触发）' };
+
+  function skillSummary(crop, star, mut){
+    try{
+      const p = skillOf(crop, star, mut, 'pvp').cur, v = skillOf(crop, star, mut, 'pve').cur;
+      if (!p && !v) return '技能数据加载中…';
+      const tag = mut ? '质变' : ((Math.max(1, Math.min(5, star || 1))) + '★');
+      return 'PVP ' + (p ? p.name : '—') + ' · PVE ' + (v ? v.name : '—') + '（' + tag + '）';
+    }catch(e){ return '技能数据加载中…'; }
+  }
+
+  function skillOf(crop, star, mut, kind){
+    const db = SKILL_DB()[kind] || [];
+    const cid = SKILL_CROP_ID[crop];
+    const st = Math.max(1, Math.min(5, star || 1));
+    const rows = db.filter(r => String(r.crop) === cid && !r.mut);
+    const mutRow = db.find(r => String(r.crop) === cid && r.mut);
+    if (mut && mutRow && st >= 5) return { cur: mutRow, rows, mut: true };
+    const cur = rows.find(r => Number(r.star) === st) || rows[0] || null;
+    return { cur, rows, mut: false };
+  }
+
+  function skillPaneHTML(crop, star, mut, kind){
+    const { cur, rows, mut: isMut } = skillOf(crop, star, mut, kind);
+    if (!cur) return '<div class="mbSkillEmpty">这一档还没有技能数据</div>';
+    let body;
+    if (kind === 'pvp'){
+      const dash = v => (v == null || v === '' || v === '-' || Number.isNaN(Number(v))) ? '—' : v;
+      body = `
+        <div class="mbSkRow"><span>作用对象</span><b>${escapeHtml(cur.target || '—')}</b></div>
+        <div class="mbSkRow"><span>目标数系数</span><b>${escapeHtml(dash(cur.coef))}</b></div>
+        <div class="mbSkRow"><span>主 / 次目标倍率</span><b>${escapeHtml(dash(cur.main))} / ${escapeHtml(dash(cur.sub))}</b></div>
+        <div class="mbSkEff"><span>附加效果</span><p>${escapeHtml(cur.effect || '—')}</p></div>
+        <div class="mbSkRow"><span>能量消耗</span><b>${escapeHtml(dash(cur.cost))}</b></div>
+        <div class="mbSkRow"><span>冷却</span><b>${escapeHtml(dash(cur.cd))}${dash(cur.cd) !== '—' ? ' 秒' : ''}</b></div>`;
+    } else {
+      const dash = v => (v == null || v === '' || v === '-' || Number.isNaN(Number(v))) ? '—' : v;
+      body = `
+        <div class="mbSkRow"><span>触发间隔</span><b>${escapeHtml(dash(cur.interval))} 回合</b></div>
+        <div class="mbSkRow"><span>作用范围</span><b>${escapeHtml(cur.scope || '—')}</b></div>
+        <div class="mbSkRow"><span>伤害倍率</span><b>${escapeHtml(dash(cur.ratio))}</b></div>
+        <div class="mbSkEff"><span>附加效果</span><p>${escapeHtml(cur.effect || '—')}</p></div>
+        <div class="mbSkRow"><span>持续</span><b>${escapeHtml(dash(cur.dur))} 回合</b></div>`;
+    }
+    const tier = rows.map(r => `<div class="mbSkTier ${r.id === cur.id ? 'on' : ''}">
+        <i>${r.mut ? '质变' : (r.star + '★')}</i><span>${escapeHtml(r.name)}</span>
+        <em>${escapeHtml((r.effect || '').slice(0, 26))}</em></div>`).join('');
+    const unlock = (!isMut && Number(star) >= 5)
+      ? (mut ? '' : '<div class="mbSkHint">质变技能需「评分 ≥ 70 万分 + 5★」：当前评分未达线，先按 5★ 普通档结算。</div>')
+      : '';
+    return `
+      <div class="mbSkCur">
+        <div class="mbSkName">${escapeHtml(cur.name)}<span>${cur.mut ? '质变档' : (cur.star + '★')}</span></div>
+        ${body}
+        ${cur.note ? `<div class="mbSkNote">${escapeHtml(cur.note)}</div>` : ''}
+        ${unlock}
+      </div>
+      <div class="mbSkList">${tier}</div>
+      <div class="mbSkSrc">数据来源：1.xlsx · ${escapeHtml((SKILL_DB().version) || 'v1.0')} · ${escapeHtml((SKILL_DB().date) || '')} · ${SKILL_KIND_NAME[kind]}</div>`;
+  }
+
+  function bindSkillTabs(box){
+    const pane = box.querySelector('.mbSkillPane');
+    if (!pane) return;
+    const crop = pane.dataset.crop, star = +pane.dataset.star || 1, mut = pane.dataset.mut === '1';
+    const draw = kind => { pane.innerHTML = skillPaneHTML(crop, star, mut, kind); };
+    draw('pvp');
+    box.querySelectorAll('.mbTab').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.mbTab').forEach(x => x.classList.toggle('on', x === b));
+      draw(b.dataset.tab);
+    });
+  }
+
   function openMutBox(m){
     const cp = CROPS[m.crop] || {name:'作物'};
     const price = Math.max(1, Math.floor((m.score||0)/300));
@@ -6327,10 +6407,12 @@ window.__onlineBootSkip = true;
         <p class="mbMore" data-for="hp">最多能扛 <b>${fmt(st.hp)}</b> 点伤害。僵尸每 3 回合发起一次攻击；血量归零会重伤退场，<b>6 回合后</b>以 50% 血量归队。</p>
         <div class="mbAttr" data-k="star"><em class="mbK kS">星</em><span>星级</span><b>${'★'.repeat(star)}</b><i>▾</i></div>
         <p class="mbMore" data-for="star">${star} 星，战力倍率 <b>×${st.starMul.toFixed(2)}</b>（1★=×1.00 → 5★=×1.60）。评分区间系数 ×${st.coef}。两颗同种、同星级、同评分区间可合成升 1 星。</p>
-        <div class="mbAttr" data-k="skill"><em class="mbK kJ">技</em><span>技能</span><b>${MNAME_OF(m.crop)}</b><i>▾</i></div>
-        <p class="mbMore" data-for="skill">${mutSkillText(m.crop, star)}。技能按回合自动释放，同队同名作物不足 5 星时治疗量减半。</p>
-        <div class="mbAttr ${spec?'':'lock'}" data-k="special"><em class="mbK kX">特</em><span>特殊技能</span><b>${spec ? sp[0] : '未解锁'}</b><i>▾</i></div>
-        <p class="mbMore" data-for="special">${spec ? ('<b>' + sp[0] + '</b>：' + sp[1]) : ('解锁条件：评分 ≥ 70 万分且 5★。当前 ' + fmt(m.score) + ' 分 / ' + star + '★，' + sp[1])}</p>
+        <div class="mbSkillHead"><em class="mbK kJ">技</em><span>技能（1.xlsx 数值表）</span></div>
+        <div class="mbSkillTabs">
+          <button class="mbTab on" data-tab="pvp">⚔️ PVP 技能</button>
+          <button class="mbTab" data-tab="pve">🌱 PVE 技能</button>
+        </div>
+        <div class="mbSkillPane" data-crop="${m.crop}" data-star="${star}" data-mut="${spec ? 1 : 0}"></div>
       </div>
       <p class="mutDesc">收获时受到神秘力量祝福的产物，放到后院花盆里就能上场战斗。</p>
       <button class="gxBtn mutSellBtn" id="mutSell2">💰 出售这颗（+${price} 灵犀币）</button>
@@ -6344,6 +6426,7 @@ window.__onlineBootSkip = true;
       <button class="gxBtn mutKeep" id="mutClose">先留着</button>
     </div>`;
     document.body.appendChild(box);
+    bindSkillTabs(box);
     const shut = ()=>box.remove();
     box.addEventListener('click', e=>{ if(e.target === box) shut(); });
     box.querySelectorAll('.mbAttr').forEach(row=>{
@@ -6931,7 +7014,7 @@ window.__onlineBootSkip = true;
     for (let i = 0; i < 2; i++){
       if (Y.shieldTurns[i] > 0){
         Y.shieldTurns[i]--;
-        /* 第 81 版：盾的回合数归零必须同时把减伤清掉，否则减伤会永久挂着 */
+        /* 第 82 版：盾的回合数归零必须同时把减伤清掉，否则减伤会永久挂着 */
         if (Y.shieldTurns[i] <= 0) Y.shields[i] = 0;
       }
     }
@@ -6997,7 +7080,7 @@ window.__onlineBootSkip = true;
         attackOne(i, st);
       }
 
-      /* 第 81 版：白菜 / 土豆在非技能回合也要攻击。
+      /* 第 82 版：白菜 / 土豆在非技能回合也要攻击。
          技能回合按技能效果结算（治疗、减伤不带攻击），非技能回合才补一次普攻。 */
       if ((m.crop === 'cabbage' || m.crop === 'potato') && !skillCast){
         attackOne(i, st);
@@ -7415,7 +7498,7 @@ window.__onlineBootSkip = true;
         <div class="mcAttrs">
           <span>⚔${fmt(st.atk)}</span><span>🛡${fmt(st.def)}</span><span>❤${fmt(st.hp)}</span>
         </div>
-        <div class="mcSkill${spec?'':' lock'}">${spec ? ('✦ ' + SPECIAL[m.crop] + '：' + specialText(m.crop)) : '🔒 特殊技能（70 万分 + 5★ 解锁）'}</div>
+        <div class="mcSkill">✦ ${escapeHtml(skillSummary(m.crop, m.star, spec))}</div>
       </div>`;
     });
   }
@@ -7448,7 +7531,7 @@ window.__onlineBootSkip = true;
   function closeFuse(){ fuseEl.classList.remove('on'); }
   function paintFuse(log){
     const usableAll = Y.muts.filter(m => m.score >= 100000 && m.star < 5);
-    /* 第 81 版：先按作物大类筛选；选中第一颗后，只留下同种、同星级、同评分区间、可合成的材料 */
+    /* 第 82 版：先按作物大类筛选；选中第一颗后，只留下同种、同星级、同评分区间、可合成的材料 */
     let usable = usableAll;
     if(fuseCat !== 'all') usable = usable.filter(m => m.crop === fuseCat);
     const first = fsel.length ? Y.muts.find(m => m.id === fsel[0]) : null;
@@ -7481,7 +7564,7 @@ window.__onlineBootSkip = true;
       </div>`;
     fuseEl.querySelector('.fp').innerHTML = html;
     fuseEl.querySelector('.fp').onclick = async (e) => {
-      /* 第 81 版：点面板空白处 / 遮罩也能关闭 */
+      /* 第 82 版：点面板空白处 / 遮罩也能关闭 */
       if (e.target === fuseEl || e.target.classList.contains('fp')) return closeFuse();
       const ct = e.target.closest('[data-cat]');
       if (ct){
@@ -7802,8 +7885,10 @@ window.__onlineBootSkip = true;
           <input id="mlMutCount" type="number" value="1"></div>
         <div class="adRow"><label>自动浇水</label><input id="mlToolW" type="number" value="0" min="0" title="第 66 版：邮件附件里附几个自动浇水道具"></div>
         <div class="adRow"><label>皮肤</label><select id="mlSkin">${window.__skinOptionsHtml()}</select></div>
-        <div class="adActs"><button data-a="sendMail">发送邮件</button></div>
+        <div class="adActs"><button data-a="sendMail">发送邮件</button><button class="ghost" data-a="loadGlobal">全服邮件记录</button></div>
         <div id="mlOut" class="adOut"></div>
+        <div class="adSub">全服邮件（global_mail）· 撤回后未领取的玩家立刻看不到、也领不到</div>
+        <div id="adGlobalMails" class="adList"><div class="adTip">点「全服邮件记录」加载</div></div>
       </div>`;
   }
 
@@ -8167,6 +8252,28 @@ window.__onlineBootSkip = true;
       setTimeout(() => { b.textContent = '复制'; }, 1200);
       return;
     }
+    if (a === 'loadGlobal'){
+      try{
+        const d = await adm('/admin/global-mails', {}, 'GET');
+        const rows = (d && d.list) || [];
+        el('adGlobalMails').innerHTML = rows.length ? rows.map(m =>
+          `<div class="adItem"><b>${esc(m.title)}</b>
+            <span>${m.status === 'revoked' ? '已撤回' : '生效中'} · 阅读 ${m.readCount || 0} 人 · ${new Date((m.createdAt || 0) * 1000).toLocaleString('zh-CN')}</span>
+            ${m.status === 'active' ? `<button class="ghost" data-a="revokeMail" data-id="${esc(m.id)}">撤回</button>` : ''}
+          </div>`).join('') : '<div class="adTip">没有全服邮件</div>';
+      }catch(e){ el('adGlobalMails').innerHTML = '<div class="adTip err">' + esc(e.message) + '</div>'; }
+      return;
+    }
+    if (a === 'revokeMail'){
+      if (!confirm('撤回这封全服邮件？撤回后未领取的玩家将看不到、也领不到（已领取的不回收）')) return;
+      b.disabled = true;
+      try{
+        await adm('/admin/mail/revoke', { id: b.dataset.id, reason: '控制台撤回' });
+        alert('已撤回');
+        document.querySelector('[data-a="loadGlobal"]')?.click();
+      }catch(e){ b.disabled = false; alert(e.message || '撤回失败'); }
+      return;
+    }
     if (a === 'sendMail'){
       const rawTo = el('mlTo').value === 'one' ? el('mlUid').value.trim() : 'all';
       if (!rawTo) return alert('请填写玩家 UID / 昵称 / 房间号');
@@ -8188,7 +8295,9 @@ window.__onlineBootSkip = true;
       };
       try{
         const d = await adm('/admin/mail', body);
-        el('mlOut').innerHTML = `<div class="adTip ok">邮件已发送（${(d && d.count) || 1} 位收件人，离线玩家下次进公寓也能收到）</div>`;
+        el('mlOut').innerHTML = d && d.mode === 'global'
+          ? '<div class="adTip ok">全服邮件已写入 global_mail 一条记录（不遍历玩家表），玩家拉取时自动合并</div>'
+          : `<div class="adTip ok">个人邮件已写入 player_mail（${(d && d.count) || 1} 位收件人，在线红点即时提示）</div>`;
       }
       catch(e){ el('mlOut').innerHTML = `<div class="adTip err">${esc(e.message)}</div>`; }
       return;
@@ -8284,18 +8393,20 @@ window.__onlineBootSkip = true;
         || (m.attach.tools && m.attach.tools.autoWater)));
       const got = m.claimed;
       const at = attachText(m.attach);
+      /* 第 82 版：全服邮件（拉模式）/ 个人邮件（推模式）分别带来源标签 */
+      const tag = `<span class="mbTag ${m.kind === 'global' ? 'g' : 'p'}">${m.kind === 'global' ? '全服' : '个人'}</span>`;
       return `<div class="mbCard">
-        <div class="mbTop"><b>${esc(m.title || '系统邮件')}</b><span>${mailTime(m.createdAt)}</span></div>
+        <div class="mbTop"><b>${tag}${esc(m.title || '系统邮件')}</b><span>${mailTime(m.createdAt)}</span></div>
         <div class="mbBody">${esc(m.body || '')}</div>
         ${hasAt ? `<div class="mbAtt">${esc(at)}</div>` : ''}
-        ${hasAt ? (got ? '<div class="mbGot">已领取</div>' : `<button class="mbGet" data-id="${esc(m.id)}">领取附件</button>`) : ''}
+        ${hasAt ? (got ? '<div class="mbGot">已领取</div>' : `<button class="mbGet" data-id="${esc(m.id)}" data-kind="${esc(m.kind || 'personal')}">领取附件</button>`) : ''}
       </div>`;
     }).join('');
-    /* 第 81 版：红点按「未读」算，合住申请这类没有附件的通知也会亮 */
+    /* 第 82 版：红点按「未读」算，合住申请这类没有附件的通知也会亮 */
     const n = list.filter(m => !m.read).length;
     const b = document.getElementById('mailCount');
     if (b){ b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('zero', n === 0); }
-    /* 第 81 版：新 HUD 的邮件按钮用 i[data-unread] 画红点 */
+    /* 第 82 版：新 HUD 的邮件按钮用 i[data-unread] 画红点 */
     const hi = document.querySelector('.ghIco[data-h="mail"] i');
     if (hi){ if (n > 0) hi.dataset.unread = n > 99 ? '99+' : String(n); else hi.removeAttribute('data-unread'); }
   }
@@ -8344,7 +8455,7 @@ window.__onlineBootSkip = true;
     if (g){
       g.disabled = true; g.textContent = '领取中…';
       try{
-        const r = await call('/mail/claim', { id: g.dataset.id });
+        const r = await call('/mail/claim', { id: g.dataset.id, kind: g.dataset.kind || 'personal' });
         await refresh();
         // 领取后金币/背包要立刻在顶栏和背包里可见
         try{
@@ -8364,7 +8475,28 @@ window.__onlineBootSkip = true;
   window.__openMail = open;
   window.__refreshMail = refresh;
   setTimeout(refresh, 1500);
-  setInterval(refresh, 60000);
+
+  /* 第 82 版：新邮件通知（等价 WebSocket 的实时红点）
+     服务端在写 player_mail 时同步写 mail_notify；客户端每 10 秒读一次通知表，
+     ts 变了就立刻刷新列表并弹一条「收到新邮件」，比 60 秒整表轮询更轻也更及时。 */
+  let _mailTs = 0, _mailUnread = -1;
+  async function pollNotify(){
+    if (!tok() || document.hidden) return;
+    try{
+      const d = await call('/mail/notify', {}, 'GET');
+      const ts = Number(d && d.ts) || 0;
+      const un = Number(d && d.unread) || 0;
+      const fresh = (ts > _mailTs) || (un > _mailUnread && _mailUnread >= 0);
+      _mailTs = ts; _mailUnread = un;
+      if (fresh){
+        await refresh();
+        if (ts > 0) toastOr('📩 收到新邮件' + (d.title ? '：' + d.title : ''));
+      }
+    }catch(e){}
+  }
+  setTimeout(pollNotify, 1000);
+  setInterval(pollNotify, 10000);
+  setInterval(()=>{ if(!document.hidden) refresh(); }, 60000);
 })();
 
 
@@ -8375,7 +8507,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build81 · 后端 r35」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build82 · 后端 r35」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -8383,7 +8515,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build81 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build82 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -8681,7 +8813,7 @@ window.__onlineBootSkip = true;
     $('ppGo').disabled = PK.sel.length < 1 || PK.loading;
   }
 
-  /* ---------------- 第 81 版：出战位预设 ---------------- */
+  /* ---------------- 第 82 版：出战位预设 ---------------- */
   function teamFromLocal(){
     try{
       const ids = JSON.parse(localStorage.getItem('lingxi_pvp_team') || '[]');
@@ -8768,7 +8900,7 @@ window.__onlineBootSkip = true;
     if(fromHub) btn.disabled = true; else paintPickBar();
     let res = null;
     try{
-      /* 第 81 版：至少匹配 3 秒；3 秒内没有真人就由服务端/本地兜底成人机 */
+      /* 第 82 版：至少匹配 3 秒；3 秒内没有真人就由服务端/本地兜底成人机 */
       await sleep(3000);
       if(ONLINE){
         res = await api('POST', '/pvp/match', { ids: ids });
@@ -8865,7 +8997,7 @@ window.__onlineBootSkip = true;
     }
     if (!foeAv) foeAv = (window.LINGXI_ASSETS || {}).avatar || '';
     heroFoe.src = foeAv;
-    /* 第 81 版：双方人物下方显示名字 + 段位 */
+    /* 第 82 版：双方人物下方显示名字 + 段位 */
     var myR = rankNow();
     var meWho = $('pbWhoMe'), foeWho = $('pbWhoFoe');
     if(meWho) meWho.innerHTML = '<b>' + esc(state.nickname || '我') + '</b><span>' + (myR.icon || '🌱') + ' ' + (myR.name || '初心萤草') + '</span>';
@@ -9429,7 +9561,7 @@ window.__onlineBootSkip = true;
   $('rhRecordBtn').onclick = openRecord;
   $('rhBoardBtn').onclick = openBoard;
   $('rhMatchBtn').onclick = function(){
-    /* 第 81 版：已经预设过出战位就直接用，不用每次都重新选 */
+    /* 第 82 版：已经预设过出战位就直接用，不用每次都重新选 */
     if(PK.team.length) return startMatch(PK.team.map(function(x){ return x.id; }), true);
     openPick(false);
   };
@@ -9467,4 +9599,119 @@ window.__onlineBootSkip = true;
     energy: function(v){ if (B) B.me.energy = Math.max(0, Math.min(100, +v || 0)); },
     time: function(v){ if (B) B.time = Math.max(1, +v || 1); }
   };
+})();
+
+/* =========================================================================
+   第 82 版 · 可视化编辑器运行时（editor.html 保存的覆盖配置在这里生效）
+   -------------------------------------------------------------------------
+   配置结构（localStorage.lx_editor_overrides 或同目录 editor-overrides.json）：
+   {
+     "assets": { "assets/cabbage-3.png": "data:image/png;base64,..." },   // 替换 ASSET
+     "imgs":   { "hall": "data:image/webp;base64,..." },                  // 替换资源包大图
+     "boxes":  { "#someId": { "dx":10, "dy":-4, "w":120, "h":40, "fs":14,
+                              "op":100, "r":8, "z":3, "hide":true } },     // 布局/尺寸
+     "texts":  [ { "sel": "#plantAllBtn", "text": "一键种植" } ],          // 文本
+     "css":    ".xxx{...}"                                                // 自定义 CSS
+   }
+   ========================================================================= */
+(function(){
+  const KEY = 'lx_editor_overrides';
+  let OV = null;
+  try{ OV = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){ OV = null; }
+  /* 供 editor.html 读取素材清单——即使没有任何覆盖也要暴露 */
+  window.__LX_ASSET = ASSET;
+  window.__LX_ASSET_KEYS = Object.keys(ASSET);
+  window.__LX_IMG_KEYS = Object.keys(window.LINGXI_ASSETS || {});
+  if (!OV) return;
+
+  function applyAssets(){
+    try{
+      const a = OV.assets || {};
+      Object.keys(a).forEach(function(k){
+        const old = ASSET[k];
+        ASSET[k] = a[k];
+        if (old){
+          document.querySelectorAll('img').forEach(function(im){
+            if (im.getAttribute('src') === old) im.src = a[k];
+          });
+        }
+      });
+      const g = OV.imgs || {};
+      Object.keys(g).forEach(function(k){
+        const old = (window.LINGXI_ASSETS || {})[k];
+        if (window.LINGXI_ASSETS) window.LINGXI_ASSETS[k] = g[k];
+        if (old){
+          document.querySelectorAll('img').forEach(function(im){
+            if (im.getAttribute('src') === old) im.src = g[k];
+          });
+        }
+      });
+    }catch(e){}
+  }
+
+  function applyCss(){
+    try{
+      let st = document.getElementById('lx-editor-css');
+      if (!st){ st = document.createElement('style'); st.id = 'lx-editor-css'; (document.head || document.documentElement).appendChild(st); }
+      const rules = [];
+      const boxes = OV.boxes || {};
+      Object.keys(boxes).forEach(function(sel){
+        const b = boxes[sel] || {}, r = [];
+        if (b.dx || b.dy) r.push('margin-left:' + (b.dx || 0) + 'px !important', 'margin-top:' + (b.dy || 0) + 'px !important');
+        if (b.w) r.push('width:' + b.w + 'px !important', 'max-width:none !important');
+        if (b.h) r.push('height:' + b.h + 'px !important', 'max-height:none !important');
+        if (b.fs) r.push('font-size:' + b.fs + 'px !important');
+        if (b.op != null && b.op !== '') r.push('opacity:' + (Number(b.op) / 100) + ' !important');
+        if (b.r) r.push('border-radius:' + b.r + 'px !important');
+        if (b.z) r.push('z-index:' + b.z + ' !important');
+        if (b.hide) r.push('display:none !important');
+        if (r.length) rules.push(sel + '{' + r.join(';') + '}');
+      });
+      st.textContent = rules.join('\n') + '\n' + (OV.css || '');
+    }catch(e){}
+  }
+
+  function applyTexts(){
+    try{
+      (OV.texts || []).forEach(function(t){
+        if (!t || !t.sel) return;
+        document.querySelectorAll(t.sel).forEach(function(el){
+          if (el.getAttribute('data-lx-txt') === t.text) return;
+          /* 只替换元素里最长的那段文字节点（文字可能在子 span 里，图标不能被冲掉） */
+          var nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false), n;
+          while ((n = w.nextNode())){
+            /* 跳过纯符号/emoji 的节点（按钮图标就是这种，不能被当成文字改掉） */
+            if (n.nodeValue && /[\p{L}\p{N}]/u.test(n.nodeValue)) nodes.push(n);
+          }
+          if (nodes.length){
+            var best = nodes[0];
+            nodes.forEach(function(x){ if (x.nodeValue.trim().length > best.nodeValue.trim().length) best = x; });
+            best.nodeValue = t.text;
+          } else if (!el.children.length){
+            el.textContent = t.text;
+          }
+          el.setAttribute('data-lx-txt', t.text);
+        });
+      });
+    }catch(e){}
+  }
+
+  function applyAll(){ applyAssets(); applyCss(); applyTexts(); }
+  window.__lxApplyEditorOverrides = applyAll;
+  applyAll();
+
+  /* 列表/背包会反复重渲染，文字覆盖每 2.5 秒补一次（没配置就不跑） */
+  if ((OV.texts || []).length) setInterval(applyTexts, 2500);
+
+  /* 同目录放 editor-overrides.json 时自动读取（方便给玩家发“皮肤包”） */
+  try{
+    fetch('editor-overrides.json', { cache: 'no-store' }).then(function(r){
+      return r && r.ok ? r.json() : null;
+    }).then(function(j){
+      if (!j) return;
+      OV = j;
+      try{ localStorage.setItem(KEY, JSON.stringify(j)); }catch(e){}
+      applyAll();
+    }).catch(function(){});
+  }catch(e){}
 })();
