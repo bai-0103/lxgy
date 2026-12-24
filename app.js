@@ -1490,13 +1490,47 @@ function openUserPanel(){
     +     '<div class="hintline" style="margin-top:6px">房间设置里能改房间名、开启合住、看合住申请；音效开关管所有提示音。</div>'
     +   '</div>'
     + '</div>'
+    + '<div class="avaPickBox"><div class="avaPickTitle">🖼 选择头像</div><div class="avaPickRow" id="uAvaRow"></div>'
+    +   '<div class="avaPickHint">点一下立即换上，大厅、聊天、资料卡同步显示。</div></div>'
     + '<button class="gxBtn ghost" id="uClose" style="margin-top:10px">关闭</button>';
   const shut = ()=>{ maskEl.classList.remove('show'); el.classList.remove('show'); };
   maskEl.classList.add('show'); el.classList.add('show');
   beep(600,.09,'sine',.04);
   el.querySelector('#uClose').onclick = shut;
   const ua = el.querySelector('#uAvaImg');
-  if(ua){ const src = (document.getElementById('hAva') || {}).src || (window.LINGXI_ASSETS || {}).avatar || ''; if(src) ua.src = src; }
+  if(ua){ const src = (window.__avatarSrc && window.__avatarSrc()) || (document.getElementById('hAva') || {}).src || ''; if(src) ua.src = src; }
+  /* 第 84 版：头像选择器 */
+  (function(){
+    const row = el.querySelector('#uAvaRow');
+    if(!row) return;
+    function paintAvaRow(){
+      const arr = window.LINGXI_AVATARS || [];
+      const cur = Math.max(0, Math.min(arr.length - 1, (state.avaPick) | 0));
+      row.innerHTML = arr.map(function(a, i){
+        return '<button class="avaOpt' + (i === cur ? ' on' : '') + '" data-i="' + i + '" title="' + escapeHtml(a.n || ('头像' + (i+1))) + '">'
+          + '<img src="' + a.src + '" alt=""><span class="avaCheck">✓</span><em>' + escapeHtml(a.n || ('头像' + (i+1))) + '</em></button>';
+      }).join('');
+      row.querySelectorAll('.avaOpt').forEach(function(b){
+        b.onclick = async function(){
+          if(b.disabled) return;
+          const i = +b.dataset.i;
+          window.__setAvaPickLocal(i);
+          paintAvaRow();
+          if(ua) ua.src = window.__avatarSrc();
+          if(!(ONLINE && TOKEN)) return toast('头像已换上（本地试玩）');
+          try{
+            await api('POST', '/me/ava-pick', { pick: i });
+            toast('头像已保存，换设备也会保留');
+          }catch(e){
+            if(/接口不存在|NO_ROUTE|404/i.test(String(e.message || ''))){
+              toast('已在本机换上；云函数还是旧版，重新部署「api」后才会跨设备保存');
+            } else toast('已在本机换上，但云端保存失败：' + (e.message || '网络问题'));
+          }
+        };
+      });
+    }
+    paintAvaRow();
+  })();
   el.querySelector('#uAvaTap').onclick = ()=>{ shut(); if(typeof openProfile === 'function') openProfile(); };
   el.querySelector('#uEdit').onclick = ()=>{ shut(); if(typeof openProfile === 'function') openProfile(); };
   el.querySelector('#uGang').onclick = ()=>{ shut(); if(typeof openGangSheet === 'function') openGangSheet(); };
@@ -2974,6 +3008,10 @@ function applyState(d, keepVisiting){
   state.hasAccount = !!d.user.hasAccount;
   state.hasChar = !!(d.user.hasChar || d.user.nickname && d.user.hasAccount && d.user.avatar);
   state.avatar = d.user.avatar || null;
+  /* 第 84 版：头像选择（0 默认 / 1 古风）。老后端没有该字段时沿用本机选择 */
+  if (d.user.avaPick !== undefined) state.avaPick = Math.max(0, Math.min(9, Number(d.user.avaPick) || 0));
+  else { try{ state.avaPick = Math.max(0, Number(localStorage.getItem('lingxi_avapick')) || 0); }catch(e){ state.avaPick = 0; } }
+  try{ localStorage.setItem('lingxi_avapick', String(state.avaPick || 0)); }catch(e){}
   state.skins = Array.isArray(d.user.skins) ? d.user.skins.slice() : [];
   /* 第 70 版：本机没有存档时，服装沿用服务器上存的那套（换装后重进不会变回默认款） */
   try{ if(window.__applyServerOutfit) window.__applyServerOutfit(d.user.avatar, state.skins); }catch(e){}
@@ -3459,7 +3497,21 @@ async function onlineSteal(){
     renderBag(); paintCell(i); SFX.coin();
     if(cellEls[i]) floater(cellEls[i].root, `+1 ${CROPS[k].name}`);
     toast(`顺手摘走 1 个${CROPS[k].name}，别让主人发现 🕶`);
-    if(d.mutation) setTimeout(()=>pushMut(d.mutation.crop, d.mutation.score), 420);
+    if(d.mutation){
+      /* 第 84 版：偷到 60 万分以上，广播必须当场出现——不依赖轮询，也不怕弹窗盖住 */
+      if((+d.mutation.score || 0) >= 600000){
+        const c = CROPS[d.mutation.crop] || { mutName: '异变作物' };
+        const b = d.mutation.broadcast || {};
+        const item = {
+          id: b.id || ('steal_' + Date.now()),
+          text: b.text || ('赚麻了，' + (state.nickname || '我') + '在' + visiting + '意外获得' + d.mutation.score + '的' + c.mutName + '！'),
+          at: b.at || Math.floor(Date.now() / 1000),
+          score: d.mutation.score, crop: d.mutation.crop
+        };
+        if(window.__showBroadcast) window.__showBroadcast(item);
+      }
+      setTimeout(()=>pushMut(d.mutation.crop, d.mutation.score), 420);
+    }
   }catch(e){ SFX.no(); toast(e.message || '没偷到'); }
   online.busy = false;
 }
@@ -4509,7 +4561,20 @@ window.__onlineBootSkip = true;
     return url;
   }
   /* 第 29 版：头像固定用图一，和衣柜/创角的面部发型彻底解耦 */
-  const avatarUrl = () => A.avatar;
+  const avatarUrl = () => {
+    const arr = window.LINGXI_AVATARS || [];
+    const p = Math.max(0, Math.min(arr.length - 1, (state && state.avaPick) | 0));
+    return (arr[p] && arr[p].src) || A.avatar;
+  };
+  window.__avatarSrc = avatarUrl;
+  window.__setAvaPickLocal = (i)=>{
+    state.avaPick = Math.max(0, Math.min((window.LINGXI_AVATARS || []).length - 1, Number(i) || 0));
+    try{ localStorage.setItem('lingxi_avapick', String(state.avaPick)); }catch(e){}
+    try{ const h = document.getElementById('hAva'); if(h) h.src = avatarUrl(); }catch(e){}
+    try{ const g = document.getElementById('ghAvaImg'); if(g) g.src = avatarUrl(); }catch(e){}
+    try{ const w = document.getElementById('wsAva'); if(w) w.src = avatarUrl(); }catch(e){}
+    try{ const u = document.getElementById('uAvaImg'); if(u) u.src = avatarUrl(); }catch(e){}
+  };
 
   /* ---- 弹窗基础 ---- */
   let sheetOpen = null;
@@ -6213,25 +6278,27 @@ window.__onlineBootSkip = true;
     };
     const close = ()=>box.remove();
     const doSell = async (ids)=>{
-      const btn = $b('mbSell'); if(btn) btn.disabled = true;
+      const btn = $b('mbSell'); if(btn){ btn.disabled = true; btn.textContent = '出售中…'; }
       if($b('mbYes')) $b('mbYes').disabled = true;
-      let gain = 0, sold = 0, lastCoins = null;
+      if($b('mbNo')) $b('mbNo').disabled = true;
+      let gain = 0, sold = 0;
       try{
-        for(const id of ids){
-          const d = await api('POST', `/mutations/${id}/sell`);
-          if(d && d.coins != null) lastCoins = d.coins;
-          gain += (+d.gain || 0); sold++;
-        }
-        if(lastCoins != null) state.coins = lastCoins;
+        /* 第 84 版：整批只发一次请求，服务端一次结算、并行删除，避免逐颗等待造成卡顿 */
+        const d = await api('POST', '/mutations/sell-batch', { ids: ids });
+        if(d && d.coins != null) state.coins = d.coins;
+        gain = (+d.gain || 0); sold = (+d.sold || 0);
       }catch(e){
-        toastOr(e.message || '有一顆没卖出去，剩下的已停止');
+        const msg = String(e.message || '');
+        if(/接口不存在|NO_ROUTE|404/i.test(msg)) toastOr('云函数还是旧版，请重新部署「2-CloudBase云函数/api」后再批量出售');
+        else toastOr(msg || '批量出售失败，请稍后重试');
       }
       if(sold){
         toastOr(`卖掉 ${sold} 颗异变作物，共 +${Math.round(gain*100)/100} 灵犀币`);
         close(); renderCoins(true); openBag('crop');
       }else{
-        if(btn) btn.disabled = false;
+        if(btn){ btn.disabled = false; btn.textContent = '出售选中（' + selected.size + '）'; }
         if($b('mbYes')) $b('mbYes').disabled = false;
+        if($b('mbNo')) $b('mbNo').disabled = false;
       }
     };
     const askSell = ()=>{
@@ -7448,6 +7515,8 @@ window.__onlineBootSkip = true;
     wrap.appendChild(el);
     setTimeout(()=>{ el.style.opacity = '0'; el.style.transition = 'opacity .5s'; setTimeout(()=>el.remove(), 600); }, 8000);
   }
+  /* 第 84 版：偷菜拿到高分异变时，直接用接口返回值立即播一条，不等 15 秒轮询 */
+  window.__showBroadcast = function(item){ try{ showBc(item); }catch(e){} };
   async function pollBroadcast(){
     if (!API || !TOK()) return;
     try{
@@ -7547,7 +7616,7 @@ window.__onlineBootSkip = true;
         && bandOf(m.score) === bandOf(first.score));
     }
     const chosen = fsel.map(id => Y.muts.find(m => m.id === id)).filter(Boolean);
-    /* 第 83 版：服务端按「作物 + 星级」分别记连败，前端不能再读一个全局计数，
+    /* 第 84 版：服务端按「作物 + 星级」分别记连败，前端不能再读一个全局计数，
        否则界面显示 40% 而实际只有 30%，合成结果和提示会对不上 */
     const failCount = fuseFailsOf(chosen[0] || Y.muts.find(m => m.score >= 100000 && m.star < 5));
     const rate = Math.min(100, 30 + failCount * 10);
@@ -8517,7 +8586,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build83 · 后端 r35」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build84 · 后端 r36」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -8525,7 +8594,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build83 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build84 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -9515,9 +9584,11 @@ window.__onlineBootSkip = true;
       const lastIds = ((PK.match && PK.match.me) || []).map(function(x){ return x.id; }).filter(Boolean).slice(0, 2);
       $('pbResult').classList.remove('on');
       document.body.classList.remove('pvpOpen'); $('pvpBattle').classList.remove('on');
+      /* 第 84 版：再来一局先回到「权利争夺」段位界面，匹配期间也不露出后院 */
+      openRankHub();
       if(!lastIds.length) return openPick();
-      /* 第 83 版：直接沿用上一轮出战的异变作物，不再让玩家重新选一遍 */
-      startMatch(lastIds, false, { silent: true, tip: '沿用上一轮出战阵容，正在匹配…' });
+      /* 沿用上一轮出战的异变作物，不再让玩家重新选一遍 */
+      startMatch(lastIds, true, { silent: true, tip: '再来一局 · 沿用上一轮阵容，正在匹配…' });
     };
     $('pbBackRank').onclick = function(){
       $('pbResult').classList.remove('on');
