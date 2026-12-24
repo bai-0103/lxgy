@@ -1027,8 +1027,13 @@
   .mbConfirm2 .yes{background:linear-gradient(180deg,#FF8A6E,#E5533C);color:#fff}
   .mbConfirm2 .no{background:#EAD9BC;color:#5A3A18}
   .bEmpty{grid-column:1/-1;color:#B7A488;font-weight:700;font-size:12px;font-family:inherit;line-height:1.8;text-align:center;padding:28px 10px}
-  .mutBox{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:980;display:flex;align-items:center;
-    justify-content:center;padding:22px}
+  .mutBox{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:980;display:flex;align-items:flex-start;
+    justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 26px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .mutDetail{width:100%;max-width:320px;margin:0 auto;overflow:visible;text-align:center;
+    background:linear-gradient(180deg,#33261B,#211810);border-color:rgba(230,190,120,.55);
+    box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .mutDetail .mutTopIcon{width:54px;height:54px;flex:none}
   .mutCard{width:100%;max-width:320px;background:linear-gradient(180deg,#33261B,#211810);
     border:1px solid rgba(230,190,120,.55);border-radius:18px;padding:18px 16px;text-align:center;
     color:#F2E3C8;box-shadow:0 18px 40px rgba(0,0,0,.5)}
@@ -1073,7 +1078,6 @@
     color:#CBB79A;margin:0 2px 6px;padding:0 2px}
   .mbMore.on{display:block}
   /* ===== 第 82 版：异变技能 PVP / PVE 双表 ===== */
-  .mutCard{max-height:calc(100% - 4px);overflow-y:auto;-webkit-overflow-scrolling:touch}
   .mbSkillHead{display:flex;align-items:center;gap:6px;margin:7px 0 6px;text-align:left}
   .mbSkillHead span{font-weight:800;font-size:11px;color:#E9D6B6}
   .mbSkillHead em{font-style:normal}
@@ -1303,17 +1307,18 @@
 .ppTop span{margin-left:auto;font-size:10px;color:#B99B6E;font-weight:800}
 .ppInfo{margin:2px 16px 8px;font-size:10px;line-height:1.6;color:#A98D63;font-weight:700}
 .ppGrid{flex:1;overflow-y:auto;padding:2px 14px 8px;display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
-.mutCard{position:relative;border-radius:15px;padding:8px 8px 9px;border:1.5px solid rgba(242,200,118,.22);
-  background:linear-gradient(180deg,rgba(60,38,16,.9),rgba(26,16,7,.94));font-family:inherit;color:#FFEBC6;text-align:left}
-.mutCard.sel{border-color:#FFDE9E;box-shadow:0 0 0 2px rgba(255,222,158,.25),0 8px 18px rgba(0,0,0,.4);
-  background:linear-gradient(180deg,rgba(92,60,22,.95),rgba(40,24,10,.96))}
-.mutCard img{width:100%;height:72px;object-fit:contain;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
-.mutCard b{display:block;font-size:11.5px;font-weight:900;margin-top:3px}
-.mutCard span{display:block;font-size:9px;color:#B99B6E;font-weight:800;margin-top:1px}
-.mutCard .stars{position:absolute;left:8px;top:7px;font-size:9px;color:#FFD35C;letter-spacing:-1px}
-.mutCard .pick{position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;
+.pickCard{position:relative;border-radius:15px;padding:8px 8px 9px;border:1.5px solid rgba(242,200,118,.22);
+  background:linear-gradient(180deg,rgba(60,38,16,.96),rgba(26,16,7,.98));font-family:inherit;color:#FFEBC6;text-align:left;
+  min-height:138px;overflow:hidden}
+.pickCard.sel{border-color:#FFDE9E;box-shadow:0 0 0 2px rgba(255,222,158,.25),0 8px 18px rgba(0,0,0,.4);
+  background:linear-gradient(180deg,rgba(92,60,22,.97),rgba(40,24,10,.98))}
+.pickCard img{width:100%;height:64px;object-fit:contain;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.pickCard b{display:block;font-size:11.5px;font-weight:900;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickCard .sub{display:block;font-size:8.5px;line-height:1.45;color:#B99B6E;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickCard .stars{position:absolute;left:8px;top:7px;font-size:9px;color:#FFD35C;letter-spacing:-1px;z-index:2}
+.pickCard .pick{position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;
   border:1.5px solid rgba(242,200,118,.5);display:flex;align-items:center;justify-content:center;font-size:10px;color:transparent}
-.mutCard.sel .pick{background:#F2C876;color:#3A2308;border-color:#FFE7B6}
+.pickCard.sel .pick{background:#F2C876;color:#3A2308;border-color:#FFE7B6}
 .ppBar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);
   background:linear-gradient(180deg,rgba(20,12,5,.2),rgba(20,12,5,.95))}
 .ppBar #ppSel{font-size:11px;font-weight:900;color:#C6A679}
@@ -2739,7 +2744,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
     <button id="setRedeem">兑换</button>
   </div>
   <button class="gxBtn ghost" id="setClose">关闭</button>
-  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build82 · 心有灵犀</div>
+  <div class="sub" id="verLine" style="text-align:center;margin-top:10px">灵犀公寓 v0.1 · build83 · 心有灵犀</div>
   <div class="sub" id="verLineApi" style="text-align:center;margin-top:4px;font-size:10px;opacity:.7">后端：检测中…</div>
 </div>
 
@@ -2970,7 +2975,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   }
 
   /* 备用地址：仅当同目录找不到 app-data.js / app.js 时才用（例如单独把这个 html 发给别人预览） */
-  var FB = { data: 'https://aka.doubaocdn.com/s/msnp7A7guz', app: 'https://aka.doubaocdn.com/s/ruMwuW3pP9' };
+  var FB = { data: 'https://aka.doubaocdn.com/s/msnp7A7guz', app: 'https://aka.doubaocdn.com/s/bT57eXwIWO' };
   function getFile(name, fb, onp){
     return fetchText(name, onp).catch(function(e){
       if(!fb) throw e;
@@ -2983,12 +2988,12 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
     if(window.__appReady) return Promise.resolve(true);
     if(pending) return pending;
     showLoading('首次进入要下载约 2MB 美术资源，稍等一下（10~30 秒）');
-    pending = getFile('app-data.js?v=82', FB.data, function(r){
+    pending = getFile('app-data.js?v=83', FB.data, function(r){
       setPct(4 + r*66, '首次进入要下载美术资源，请稍等… ' + Math.round(r*100) + '%');
     }).then(function(code){
       setPct(72, '正在启动灵犀公寓…');
       (0, eval)(code);
-      return getFile('app.js?v=82', FB.app, function(r){
+      return getFile('app.js?v=83', FB.app, function(r){
         setPct(72 + r*26, '正在启动灵犀公寓… ' + Math.round(r*100) + '%');
       });
     }).then(function(code){
@@ -3181,7 +3186,7 @@ body.rhOpen #yard,body.pvpOpen #yard{visibility:hidden !important}
   var verDone = false;
   function checkVer(){
     var v = $('verLine');
-    if(v) v.textContent = '灵犀公寓 v0.1 · build82 · 心有灵犀';
+    if(v) v.textContent = '灵犀公寓 v0.1 · build83 · 心有灵犀';
     if(verDone) return;
     verDone = true;
     var a = $('verLineApi'); if(a) a.textContent = '后端：检测中…';

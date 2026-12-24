@@ -6394,7 +6394,7 @@ window.__onlineBootSkip = true;
     const sp = SPECIAL_INFO[m.crop] || ['特殊技能', '达到 70 万分 + 5★ 解锁'];
     const box = document.createElement('div');
     box.className = 'mutBox';
-    box.innerHTML = `<div class="mutCard">
+    box.innerHTML = `<div class="mutCard mutDetail">
       <div class="mutTop"><img class="mutTopIcon" src="${(window.__lxIcons||{})[m.crop]||''}" alt=""><span>${'★'.repeat(star)}</span></div>
       <b class="mutName">${cp.mutName || ('异变·'+cp.name)}</b>
       <div class="mutScore">评分 ${m.score}</div>
@@ -7529,6 +7529,13 @@ window.__onlineBootSkip = true;
     renderMutCards();
   }
   function closeFuse(){ fuseEl.classList.remove('on'); }
+  /* 读服务端返回的 fuseFail（键 = crop_star），没有就按 0 次连败 */
+  function fuseFailsOf(m){
+    if(!m) return 0;
+    const key = m.crop + '_' + (m.star || 1);
+    const map = (ME && ME.user && ME.user.fuseFail) || {};
+    return Math.max(0, Number(map[key]) || 0);
+  }
   function paintFuse(log){
     const usableAll = Y.muts.filter(m => m.score >= 100000 && m.star < 5);
     /* 第 82 版：先按作物大类筛选；选中第一颗后，只留下同种、同星级、同评分区间、可合成的材料 */
@@ -7540,7 +7547,9 @@ window.__onlineBootSkip = true;
         && bandOf(m.score) === bandOf(first.score));
     }
     const chosen = fsel.map(id => Y.muts.find(m => m.id === id)).filter(Boolean);
-    const failCount = +(localStorage.getItem('lingxi_fuse_fail') || 0);
+    /* 第 83 版：服务端按「作物 + 星级」分别记连败，前端不能再读一个全局计数，
+       否则界面显示 40% 而实际只有 30%，合成结果和提示会对不上 */
+    const failCount = fuseFailsOf(chosen[0] || Y.muts.find(m => m.score >= 100000 && m.star < 5));
     const rate = Math.min(100, 30 + failCount * 10);
     const html = `
       <h3>✨ 异变星级合成</h3>
@@ -7631,6 +7640,7 @@ window.__onlineBootSkip = true;
     try{
       const d = await api('/mutations/fuse', 'POST', { a: a.id, b: b.id, keep: a.score >= b.score ? a.id : b.id });
       await loadMuts();
+      try{ const me = await api('GET', '/me'); if(me) applyState(me, !!visiting); }catch(_){}
       if (d.ok){
         paintFuse(`合成成功！${MNAME[a.crop]} 升到 ${'★'.repeat(d.star)}`);
       } else {
@@ -8414,7 +8424,7 @@ window.__onlineBootSkip = true;
   async function refresh(){
     if (!tok()) return;
     try{
-      const d = await call('/mail/list', {}, 'GET');
+      const d = await call('/mail/list?fresh=1', {}, 'GET');
       const cut = Date.now() - 15*86400*1000;
       list = (d.list || []).filter(m=>{
         let n = Number(m.createdAt) || 0; if (n && n < 1e12) n *= 1000;
@@ -8507,7 +8517,7 @@ window.__onlineBootSkip = true;
   window.__lxReady = true;
   try{ if(window.__lxBootMask) window.__lxBootMask(false); }catch(e){}
   document.documentElement.setAttribute('data-lx-ready', '1');
-  /* 版本自检：设置页显示「前端 build82 · 后端 r35」，一眼看出云函数有没有更新 */
+  /* 版本自检：设置页显示「前端 build83 · 后端 r35」，一眼看出云函数有没有更新 */
   setTimeout(function(){
     var el = document.getElementById('verLineApi');
     if(!el) return;
@@ -8515,7 +8525,7 @@ window.__onlineBootSkip = true;
     p.then(function(d){
       var b = (d && d.build) || '未知';
       var okVer = /r3[1-9]/.test(String(b));
-      el.textContent = '前端 build82 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
+      el.textContent = '前端 build83 · 后端 ' + b + (okVer ? '' : '（云函数还是旧版，请重新部署）');
       el.style.color = okVer ? '' : '#C0392B';
     }).catch(function(e){
       el.textContent = '后端连不上：' + ((e && e.message) || '');
@@ -8778,13 +8788,14 @@ window.__onlineBootSkip = true;
         var stars = '';
         var st = Math.max(1, Math.min(5, m.star || 1));
         for (var k = 0; k < st; k++) stars += '★';
-        return '<button class="mutCard' + (sel ? ' sel' : '') + '" data-i="' + i + '">' +
+        return '<button class="pickCard' + (sel ? ' sel' : '') + '" data-i="' + i + '">' +
           '<span class="stars">' + stars + '</span><span class="pick">✓</span>' +
           '<img src="' + (c.mutIcon || c.icon || '') + '" alt="">' +
           '<b>' + (c.mutName || c.name || '异变作物') + '</b>' +
-          '<span>' + fmtScore(m.score) + ' 分 · 攻 ' + stBrief(m).atk + ' / 血 ' + stBrief(m).hp + '</span></button>';
+          '<span class="sub">' + fmtScore(m.score) + ' 分</span>' +
+          '<span class="sub">攻 ' + stBrief(m).atk + ' / 血 ' + stBrief(m).hp + '</span></button>';
       }).join('');
-      Array.prototype.forEach.call(g.querySelectorAll('.mutCard'), function(el){
+      Array.prototype.forEach.call(g.querySelectorAll('.pickCard'), function(el){
         el.onclick = function(){ toggleSel(el.getAttribute('data-i')); };
       });
     }
@@ -8883,21 +8894,32 @@ window.__onlineBootSkip = true;
     return ('0' + Math.floor(sec/60)).slice(-2) + ':' + ('0' + (sec%60)).slice(-2);
   }
 
-  async function startMatch(presetIds, fromHub){
+  async function startMatch(presetIds, fromHub, opts){
+    const o = opts || {};
     const ids = (presetIds || PK.sel).slice(0, 2);
     if(!ids.length) return toast('先选 1~2 颗异变作物');
     if(PK.loading) return;
     PK.loading = true;
     const btn = fromHub ? $('rhMatchBtn') : $('ppGo');
     const original = btn.innerHTML;
+    let tipEl = null;
+    if(o.silent){
+      tipEl = document.createElement('div');
+      tipEl.id = 'mmTip';
+      tipEl.style.cssText = 'position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:1600;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 26px;border-radius:16px;background:rgba(20,12,5,.94);border:1px solid rgba(242,200,118,.5);color:#FFE2A6;font-weight:900;font-size:15px;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+      tipEl.innerHTML = '<b>' + (o.tip || '正在匹配中…') + '</b><span style="font-size:11px;color:#C6A679;font-weight:800">预计 00:05 · 实际 00:00</span>';
+      document.body.appendChild(tipEl);
+    }
     const t0 = performance.now();
     const paintMatching = function(){
       const sec = (performance.now() - t0) / 1000;
-      btn.innerHTML = '正在匹配中…<br><small style="display:block;font-size:8px;font-weight:800;opacity:.82;letter-spacing:0;margin-top:2px">预计 00:05 · 实际 ' + mmss(sec) + '</small>';
+      const html = '正在匹配中…<br><small style="display:block;font-size:8px;font-weight:800;opacity:.82;letter-spacing:0;margin-top:2px">预计 00:05 · 实际 ' + mmss(sec) + '</small>';
+      if(tipEl){ const sp = tipEl.querySelector('span'); if(sp) sp.textContent = '预计 00:05 · 实际 ' + mmss(sec); }
+      else btn.innerHTML = html;
     };
     paintMatching();
     const timer = setInterval(paintMatching, 120);
-    if(fromHub) btn.disabled = true; else paintPickBar();
+    if(fromHub) btn.disabled = true; else if(!o.silent) paintPickBar();
     let res = null;
     try{
       /* 第 82 版：至少匹配 3 秒；3 秒内没有真人就由服务端/本地兜底成人机 */
@@ -8909,10 +8931,10 @@ window.__onlineBootSkip = true;
       }
       const used = (performance.now() - t0) / 1000;
       clearInterval(timer);
-      btn.innerHTML = original;
-      btn.disabled = false;
+      if(tipEl) tipEl.remove();
+      else { btn.innerHTML = original; btn.disabled = false; }
       PK.loading = false;
-      if(!fromHub) paintPickBar();
+      if(!fromHub && !o.silent) paintPickBar();
       PK.match = res;
       if(fromHub) closeRankHub();
       $('pvpPick').classList.remove('on');
@@ -8921,10 +8943,10 @@ window.__onlineBootSkip = true;
       openBattleCountdown(res);
     }catch(e){
       clearInterval(timer);
-      btn.innerHTML = original;
-      btn.disabled = false;
+      if(tipEl) tipEl.remove();
+      else { btn.innerHTML = original; btn.disabled = false; }
       PK.loading = false;
-      if(!fromHub) paintPickBar();
+      if(!fromHub && !o.silent) paintPickBar();
       toast(e.message || '匹配失败，再试一次');
     }
   }
@@ -9490,9 +9512,12 @@ window.__onlineBootSkip = true;
         reasonText + ' · 用时 ' + dur + ' 秒<br>我方输出 ' + fmtScore(B.me.dmg) + ' / 对方输出 ' + fmtScore(B.foe.dmg) + '<br>对手：' + esc((PK.match && PK.match.opp && PK.match.opp.nickname) || '对手') + '</div>' +
       '<div class="rBtns"><button class="main" id="pbAgain">再来一局</button><button id="pbBackRank">返回段位</button></div>';
     $('pbAgain').onclick = function(){
+      const lastIds = ((PK.match && PK.match.me) || []).map(function(x){ return x.id; }).filter(Boolean).slice(0, 2);
       $('pbResult').classList.remove('on');
       document.body.classList.remove('pvpOpen'); $('pvpBattle').classList.remove('on');
-      openPick();
+      if(!lastIds.length) return openPick();
+      /* 第 83 版：直接沿用上一轮出战的异变作物，不再让玩家重新选一遍 */
+      startMatch(lastIds, false, { silent: true, tip: '沿用上一轮出战阵容，正在匹配…' });
     };
     $('pbBackRank').onclick = function(){
       $('pbResult').classList.remove('on');
